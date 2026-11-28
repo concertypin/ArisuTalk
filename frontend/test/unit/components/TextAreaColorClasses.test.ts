@@ -15,7 +15,7 @@ const entries = [
     ),
 ].map((match) => ({ color: match[1], className: match[2] }));
 
-describe("TextArea color classes in the source", () => {
+describe.concurrent("TextArea color classes in the source", () => {
     softTest("the colorClass map could be read from the component", () => {
         // Hard check: the soft checks below would otherwise check nothing.
         expect(entries.map((entry) => entry.color)).toContain("primary");

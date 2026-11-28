@@ -2,8 +2,9 @@
  * @fileoverview Unit tests for SystemPromptBuilder.
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { buildSystemPrompt, type SystemPromptContext } from "@/lib/prompts/systemPromptBuilder";
+import { parseMagicPatterns } from "@/lib/parsers/magicPatternParser";
 import { createTestCharacter } from "@test/utils/character";
 import { createTestLoreEntry } from "@test/utils/lorebook";
 
@@ -37,11 +38,7 @@ function makeCtx(overrides?: Partial<SystemPromptContext>): SystemPromptContext 
     };
 }
 
-describe("SystemPromptBuilder", () => {
-    beforeEach(() => {
-        vi.clearAllMocks();
-    });
-
+describe.concurrent("SystemPromptBuilder", () => {
     it("assembles all sections by default", async () => {
         const result = await buildSystemPrompt(makeCtx());
         expect(result).not.toBeNull();
@@ -128,36 +125,6 @@ describe("SystemPromptBuilder", () => {
         expect(result).not.toContain("[User Persona]");
     });
 
-    it("preserves original pattern text when magic pattern parsing fails", async () => {
-        // Negative test: when parseMagicPatterns throws, the original text
-        // with the literal `{| ... |}` syntax must be preserved (not swallowed).
-        const { parseMagicPatterns } = await import("@/lib/parsers/magicPatternParser");
-        vi.mocked(parseMagicPatterns).mockRejectedValueOnce(new Error("parse crash"));
-        const result = await buildSystemPrompt(makeCtx({ generationPrompt: "text {| bad |}" }));
-        expect(result).not.toBeNull();
-        expect(result).toContain("text {| bad |}");
-    });
-    it("handles magic pattern when character is undefined (graceful degradation)", async () => {
-        // Regression: ctx.character may be undefined when magic patterns
-        // reference it. The try/catch around parseMagicPatterns preserves
-        // the original `{| ... |}` text instead of crashing.
-        // This locks the behavior described in the comment at
-        // systemPromptBuilder.ts:163-167.
-        const { parseMagicPatterns } = await import("@/lib/parsers/magicPatternParser");
-        vi.mocked(parseMagicPatterns).mockRejectedValueOnce(
-            new Error("Cannot read properties of undefined (reading 'name')")
-        );
-        const result = await buildSystemPrompt(
-            makeCtx({
-                character: undefined,
-                generationPrompt: "Hello {| character.name |}",
-            })
-        );
-        expect(result).not.toBeNull();
-        // Original pattern text must be preserved when parse fails
-        expect(result).toContain("Hello {| character.name |}");
-    });
-
     it("omits system section but includes character and persona when generationPrompt is empty", async () => {
         const result = await buildSystemPrompt(makeCtx({ generationPrompt: "" }));
         expect(result).not.toBeNull();
@@ -187,5 +154,38 @@ describe("SystemPromptBuilder", () => {
         // @ts-expect-error — "memory" is not in the source PromptSection union
         const _unknown: SourceKey = "memory";
         void _unknown;
+    });
+});
+
+// A once-rejection on the shared parser mock must be spent by the test that queued it, so these run
+// apart from the concurrent group.
+describe("SystemPromptBuilder when magic pattern parsing fails", () => {
+    it("preserves original pattern text when magic pattern parsing fails", async () => {
+        // Negative test: when parseMagicPatterns throws, the original text
+        // with the literal `{| ... |}` syntax must be preserved (not swallowed).
+        vi.mocked(parseMagicPatterns).mockRejectedValueOnce(new Error("parse crash"));
+        const result = await buildSystemPrompt(makeCtx({ generationPrompt: "text {| bad |}" }));
+        expect(result).not.toBeNull();
+        expect(result).toContain("text {| bad |}");
+    });
+
+    it("handles magic pattern when character is undefined (graceful degradation)", async () => {
+        // Regression: ctx.character may be undefined when magic patterns
+        // reference it. The try/catch around parseMagicPatterns preserves
+        // the original `{| ... |}` text instead of crashing.
+        // This locks the behavior described in the comment at
+        // systemPromptBuilder.ts:163-167.
+        vi.mocked(parseMagicPatterns).mockRejectedValueOnce(
+            new Error("Cannot read properties of undefined (reading 'name')")
+        );
+        const result = await buildSystemPrompt(
+            makeCtx({
+                character: undefined,
+                generationPrompt: "Hello {| character.name |}",
+            })
+        );
+        expect(result).not.toBeNull();
+        // Original pattern text must be preserved when parse fails
+        expect(result).toContain("Hello {| character.name |}");
     });
 });

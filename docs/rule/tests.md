@@ -268,6 +268,8 @@ Use `.concurrent` only for tests that share no state: no global spies or stubs (
 
 Exception: tests whose bodies are fully synchronous (no `await`) cannot interleave, so they may share state if each test sets up the state it reads at its start (for example `test/unit/lib/theme.test.ts`, which stubs its own `matchMedia`). Drop `.concurrent` as soon as such a test gains an `await`.
 
+`beforeEach` and `afterEach` hooks are not part of the synchronous body, so the exception does not cover state set there: all hooks finish first and every body then sees the last one's result, so build such state inside the test (see `test/unit/workers/scripting/IsolatedStorage.test.ts`). In a `.concurrent` test, use the `onTestFinished` from the test context (`it('...', ({ onTestFinished }) => {})`), because the global one cannot tell concurrent tests apart. A test that triggers a dynamic `import()` of a `vi.mock`ed package stays sequential (the LangChain provider tests): concurrent ones loaded the real package and sent real requests.
+
 ### Cleanup
 
 Restore global state with `onTestFinished()` right where the state is changed, instead of `try`/`finally`. The cleanup then sits next to the change, and it still runs when an assertion fails.

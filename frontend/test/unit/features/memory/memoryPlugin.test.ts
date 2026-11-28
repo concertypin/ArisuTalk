@@ -23,7 +23,7 @@ vi.mock("@/features/memory/stores/memoryStore.svelte", () => ({
 // The plugin is imported statically on purpose. A dynamic import inside a hook runs under the 10s
 // hookTimeout, and on a cold, CPU-starved CI shard the Vite transform can exceed it. A static import
 // is resolved while the file is collected, so the hook has nothing slow left to wait for.
-describe.concurrent("memoryPlugin", () => {
+describe("memoryPlugin", () => {
     beforeEach(() => {
         vi.clearAllMocks();
     });

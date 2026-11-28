@@ -26,7 +26,7 @@ function createMockArray(): MockIdentifiable[] {
 }
 
 describe.concurrent("characterState utilities", () => {
-    describe.concurrent("withCharacter", () => {
+    describe("withCharacter", () => {
         it("creates a deep clone and applies mutations", () => {
             const original = createTestCharacter({ name: "Original" });
             const updated = withCharacter(original, (draft) => {
@@ -73,7 +73,7 @@ describe.concurrent("characterState utilities", () => {
         });
     });
 
-    describe.concurrent("updateArrayItem", () => {
+    describe("updateArrayItem", () => {
         it("updates an item by id with shallow merge", () => {
             const arr = createMockArray();
             const result = updateArrayItem(arr, "2", { name: "Updated" });
@@ -114,7 +114,7 @@ describe.concurrent("characterState utilities", () => {
         });
     });
 
-    describe.concurrent("removeArrayItem", () => {
+    describe("removeArrayItem", () => {
         it("removes an item by id", () => {
             const arr = createMockArray();
             const result = removeArrayItem(arr, "2");
@@ -143,7 +143,7 @@ describe.concurrent("characterState utilities", () => {
         });
     });
 
-    describe.concurrent("replaceArrayItem", () => {
+    describe("replaceArrayItem", () => {
         it("replaces an item at the specified index", () => {
             const arr = createMockArray();
             const newItem: MockIdentifiable = { id: "99", name: "New", value: 99 };
@@ -178,7 +178,7 @@ describe.concurrent("characterState utilities", () => {
         });
     });
 
-    describe.concurrent("moveArrayItem", () => {
+    describe("moveArrayItem", () => {
         it("moves an item from one index to another", () => {
             const arr = createMockArray();
             const result = moveArrayItem(arr, 0, 2);
@@ -223,7 +223,7 @@ describe.concurrent("characterState utilities", () => {
         });
     });
 
-    describe.concurrent("appendArrayItem", () => {
+    describe("appendArrayItem", () => {
         it("appends an item to the end of the array", () => {
             const arr = createMockArray();
             const newItem: MockIdentifiable = { id: "4", name: "Fourth", value: 40 };
