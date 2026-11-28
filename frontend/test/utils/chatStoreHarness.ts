@@ -21,7 +21,7 @@ import { settings } from "@/lib/stores/settings.svelte";
 import { ChatProvider } from "@/lib/interfaces";
 import { MockChatProvider } from "@/lib/providers/chat/MockChatProvider";
 import { InMemoryChatAdapter } from "@test/utils/mock/InMemoryChatAdapter";
-import { createTestSettings } from "@test/utils/settings";
+import { resetSettingsState } from "@test/utils/settings";
 import { muteLogger } from "@test/utils/logger";
 
 /** Provider test double standing in for the network: records what it received and runs a script. */
@@ -125,8 +125,7 @@ export function installChatStoreHooks(): void {
     });
 
     beforeEach(() => {
-        settings.isLoaded = true;
-        settings.value = createTestSettings();
+        resetSettingsState();
         characterStore.characters.length = 0;
         personaStore.personas.length = 0;
         personaStore.activePersonaId = null;

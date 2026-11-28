@@ -37,8 +37,8 @@ describe("CharacterBasicSettings Component", () => {
             },
         });
 
-        expect(screen.getByLabelText("Name", { exact: true })).toBeInTheDocument();
-        expect(screen.getByLabelText("Description")).toBeInTheDocument();
+        screen.getByLabelText("Name", { exact: true });
+        screen.getByLabelText("Description");
     });
 
     test("shows asset picker when image assets exist", () => {
@@ -55,8 +55,8 @@ describe("CharacterBasicSettings Component", () => {
             },
         });
 
-        expect(screen.getByText("Select from assets:")).toBeInTheDocument();
-        expect(screen.getByLabelText("Select avatar.png as avatar")).toBeInTheDocument();
+        screen.getByText("Select from assets:");
+        screen.getByLabelText("Select avatar.png as avatar");
     });
 
     test("calls onChange when an asset is clicked", async () => {
@@ -121,7 +121,6 @@ describe("CharacterBasicSettings Component", () => {
         });
 
         const preview = screen.getByAltText("Avatar preview");
-        expect(preview).toBeInTheDocument();
         expect(preview).toHaveAttribute("src", character.avatarUrl);
     });
 
@@ -206,9 +205,10 @@ describe("CharacterBasicSettings Component", () => {
                 },
             });
 
-            expect(screen.getByLabelText("Select one.png as avatar")).toBeInTheDocument();
-            await waitFor(() =>
-                expect(document.querySelector("img[src='blob:mock-url-one.png']")).not.toBeNull()
+            screen.getByLabelText("Select one.png as avatar");
+            expect(await screen.findByRole("img", { name: "one.png" })).toHaveAttribute(
+                "src",
+                "blob:mock-url-one.png"
             );
             expect(revokeSpy).not.toHaveBeenCalled();
 
@@ -444,7 +444,7 @@ describe("CharacterBasicSettings Component", () => {
         test("the label says that Enter or the Remove button removes", () => {
             renderBasic();
 
-            expect(screen.getByLabelText(/press Enter or click Remove/)).toBeInTheDocument();
+            screen.getByLabelText(/press Enter or click Remove/);
         });
 
         test("cancels the pending autosave before the deletion starts", async () => {

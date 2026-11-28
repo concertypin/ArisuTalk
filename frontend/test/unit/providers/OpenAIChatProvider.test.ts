@@ -1,6 +1,6 @@
-import { describe, it, expect, vi } from "vitest";
+import { beforeEach, describe, it, expect, vi } from "vitest";
 import { OpenAIChatProvider } from "@/lib/providers/chat/OpenAIChatProvider";
-import { lastChatModelOptions } from "@test/utils/mock/chatModel";
+import { lastChatModelOptions, resetChatModelOptions } from "@test/utils/mock/chatModel";
 import { describeChatProviderContract } from "./chatProviderContract";
 
 vi.mock("@langchain/openai", async () => {
@@ -25,6 +25,8 @@ describeChatProviderContract({
 });
 
 describe("OpenAIChatProvider client options", () => {
+    beforeEach(resetChatModelOptions);
+
     it("falls back to gpt-4o-mini and the official endpoint", async () => {
         await OpenAIChatProvider.factory.connect({ apiKey: "test-key" });
 

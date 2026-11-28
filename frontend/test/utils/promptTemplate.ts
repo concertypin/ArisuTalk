@@ -3,6 +3,7 @@
  */
 import { omit } from "lodash-es";
 import type { PromptTemplate } from "@/lib/types/promptTemplate";
+import { FIXTURE_ISO_TIME } from "@test/utils/fixtureTime";
 
 /** What `promptTemplateStore.create()` takes: a template without its generated fields. */
 export type PromptTemplateDraft = Omit<PromptTemplate, "id" | "createdAt" | "updatedAt">;
@@ -22,8 +23,8 @@ export function createTestPromptTemplate(overrides: Partial<PromptTemplate> = {}
             generation: "역할을 유지하세요.",
             lore: "세계관 설정",
         },
-        createdAt: "2026-01-01T00:00:00.000Z",
-        updatedAt: "2026-01-01T00:00:00.000Z",
+        createdAt: FIXTURE_ISO_TIME,
+        updatedAt: FIXTURE_ISO_TIME,
         ...overrides,
     };
 }

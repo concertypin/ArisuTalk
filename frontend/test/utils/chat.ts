@@ -4,9 +4,9 @@
 import { apply } from "@arisutalk/character-spec/utils";
 import { ChatSchema } from "@arisutalk/character-spec/v0/Character/Chat";
 import type { LocalChat } from "@/lib/interfaces";
+import { FIXTURE_TIME } from "@test/utils/fixtureTime";
 
 const DEFAULT_TITLE = "첫 번째 대화";
-const DEFAULT_TIMESTAMP = 1767225600000;
 
 /**
  * Builds a valid chat with the spec defaults filled in. The optional local fields (`chatType`,
@@ -22,12 +22,13 @@ export function createTestChat(overrides: Partial<LocalChat> = {}): LocalChat {
             id: "chat-1",
             characterId: "char-1",
             title,
-            createdAt: DEFAULT_TIMESTAMP,
-            updatedAt: DEFAULT_TIMESTAMP,
+            createdAt: FIXTURE_TIME,
+            updatedAt: FIXTURE_TIME,
             ...overrides,
         }),
         name: title,
-        lastMessage: DEFAULT_TIMESTAMP,
+        lastMessage: FIXTURE_TIME,
+        // The schema strips the local fields, so the overrides have to be put back after parsing.
         ...overrides,
     };
 }

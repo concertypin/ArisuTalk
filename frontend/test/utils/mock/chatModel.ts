@@ -40,6 +40,11 @@ export function createMockChatModel(script: { response: string; chunks: string[]
     };
 }
 
+/** Forgets the clients constructed so far, so a test never reads the options of an earlier one. */
+export function resetChatModelOptions(): void {
+    constructed.length = 0;
+}
+
 /** The options the provider passed to the most recently constructed client. */
 export function lastChatModelOptions(): ChatModelOptions {
     const options: unknown = constructed.at(-1);

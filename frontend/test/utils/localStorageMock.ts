@@ -1,7 +1,7 @@
 /**
  * @fileoverview An in-memory `Storage` for tests, as spies so calls can be asserted.
  */
-import { onTestFinished, vi } from "vitest";
+import { vi } from "vitest";
 
 /**
  * Creates an in-memory `localStorage` stand-in with every method wrapped in `vi.fn()`.
@@ -31,26 +31,4 @@ export function createLocalStorageMock(): Storage {
             return keys[index] || null;
         }),
     };
-}
-
-/**
- * Installs a storage whose `failOn` method throws, as a browser with blocked site data or a full quota
- * does. The global is restored when the test finishes.
- * @param failOn - The storage method that throws.
- * @param error - What it throws.
- * @returns The installed storage.
- */
-export function createFailingStorage(
-    failOn: "getItem" | "setItem" | "removeItem",
-    error: Error = new Error("storage disabled")
-): Storage {
-    const storage = createLocalStorageMock();
-    vi.mocked(storage[failOn]).mockImplementation(() => {
-        throw error;
-    });
-    vi.stubGlobal("localStorage", storage);
-    onTestFinished(() => {
-        vi.unstubAllGlobals();
-    });
-    return storage;
 }

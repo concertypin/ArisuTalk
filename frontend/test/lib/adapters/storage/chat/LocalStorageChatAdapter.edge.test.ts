@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { LocalStorageChatAdapter } from "@/lib/adapters/storage/chat/LocalStorageChatAdapter";
-import { createFailingStorage } from "@test/utils/localStorageMock";
-import { stubLocalStorage } from "@test/utils/globals";
+import { createFailingStorage, stubLocalStorage } from "@test/utils/globals";
 import { captureLogs, type CapturedLogs } from "@test/utils/logger";
 import { createTestChat } from "@test/utils/chat";
 import { createTestMessage } from "@test/utils/message";

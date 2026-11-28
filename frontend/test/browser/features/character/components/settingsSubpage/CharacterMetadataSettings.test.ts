@@ -33,7 +33,12 @@ describe("CharacterMetadataSettings", () => {
     test("shows empty fields for optional metadata that was never set", () => {
         renderMetadata(
             createTestCharacter({
-                metadata: { license: "ARR" },
+                metadata: {
+                    license: "ARR",
+                    author: undefined,
+                    version: undefined,
+                    additionalInfo: undefined,
+                },
             })
         );
 

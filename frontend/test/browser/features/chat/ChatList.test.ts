@@ -1,6 +1,5 @@
-import { test, expect, describe, vi } from "vitest";
+import { assert, test, expect, describe, vi } from "vitest";
 import { render, screen, within } from "@testing-library/svelte";
-import { userEvent } from "@testing-library/user-event";
 import ChatList from "@/features/chat/components/ChatList.svelte";
 import { chatStore } from "@/features/chat/stores/chatStore.svelte";
 import {
@@ -11,15 +10,9 @@ import {
     seedMessages,
     type SeedChatOptions,
 } from "@test/utils/chatEnvironment";
+import { renderChatList } from "@test/utils/chatList";
 
 installChatEnvironmentHooks();
-
-/** Renders the list for one character and returns the user to drive it. */
-function renderChatList(characterId = "char-1") {
-    const user = userEvent.setup();
-    render(ChatList, { props: { characterId } });
-    return user;
-}
 
 describe("ChatList sections", () => {
     test("lists the character's direct chats and hides other characters' chats", async () => {
@@ -90,8 +83,9 @@ describe("ChatList creating chats", () => {
 
         await screen.findByRole("button", { name: /^Chat 3/ });
         const created = chatStore.chats.find((c) => c.name === "Chat 3");
-        expect(created?.characterId).toBe("char-1");
-        await expectActiveChat(created?.id ?? null);
+        assert(created);
+        expect(created.characterId).toBe("char-1");
+        await expectActiveChat(created.id);
     });
 
     test("the empty-state link creates a direct chat for the character", async () => {
@@ -113,7 +107,8 @@ describe("ChatList creating chats", () => {
         await vi.waitFor(() => expect(createChat).toHaveBeenCalledTimes(1));
         expect(createChat).toHaveBeenCalledWith("char-1", "Group 1", "group", []);
         const created = chatStore.chats.find((chat) => chat.name === "Group 1");
-        await expectActiveChat(created?.id ?? null);
+        assert(created);
+        await expectActiveChat(created.id);
     });
 });
 
@@ -133,7 +128,7 @@ describe("ChatList selection", () => {
         expect(chatStore.activeMessages.map((m) => m.content.data)).toEqual(["둘째 채팅의 메시지"]);
     });
 
-    test.each<{ label: string; seeds: SeedChatOptions[]; winner: string }>([
+    test.each<{ label: string; seeds: SeedChatOptions[]; winnerIndex: number }>([
         {
             label: "the most recent direct chat",
             seeds: [
@@ -141,7 +136,7 @@ describe("ChatList selection", () => {
                 { title: "최신", lastMessage: 3000 },
                 { title: "중간", lastMessage: 2000 },
             ],
-            winner: "최신",
+            winnerIndex: 1,
         },
         {
             label: "the most recent group chat when there are no direct chats",
@@ -150,7 +145,7 @@ describe("ChatList selection", () => {
                 { title: "새 그룹", chatType: "group", lastMessage: 5000 },
                 { title: "로비", chatType: "open", lastMessage: 3000 },
             ],
-            winner: "새 그룹",
+            winnerIndex: 1,
         },
         {
             label: "a direct chat over a more recent group chat",
@@ -158,14 +153,14 @@ describe("ChatList selection", () => {
                 { title: "다이렉트", lastMessage: 1000 },
                 { title: "그룹", chatType: "group", lastMessage: 9000 },
             ],
-            winner: "다이렉트",
+            winnerIndex: 0,
         },
-    ])("opens $label when nothing is active", async ({ seeds, winner }) => {
+    ])("opens $label when nothing is active", async ({ seeds, winnerIndex }) => {
         const ids = await seedChats(...seeds);
 
         renderChatList();
 
-        await expectActiveChat(ids[seeds.findIndex((seed) => seed.title === winner)]);
+        await expectActiveChat(ids[winnerIndex]);
     });
 
     test("clears the active chat when the character has no chats", async () => {

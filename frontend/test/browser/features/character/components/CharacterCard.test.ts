@@ -39,11 +39,8 @@ describe("CharacterCard Component", () => {
             },
         });
 
-        const heading = screen.getByRole("heading", { name: mockCharacter.name, level: 2 });
-        expect(heading).toBeInTheDocument();
-
-        const description = screen.getByText(mockCharacter.description);
-        expect(description).toBeInTheDocument();
+        screen.getByRole("heading", { name: mockCharacter.name, level: 2 });
+        screen.getByText(mockCharacter.description);
     });
 
     test("renders avatar image when avatarUrl is provided", () => {
@@ -57,7 +54,6 @@ describe("CharacterCard Component", () => {
         });
 
         const image = screen.getByRole("img", { name: mockCharacter.name });
-        expect(image).toBeInTheDocument();
         expect(image).toHaveAttribute("src", mockCharacter.avatarUrl);
     });
 
@@ -67,7 +63,7 @@ describe("CharacterCard Component", () => {
             avatarUrl: undefined,
         };
 
-        const { container } = render(CharacterCard, {
+        render(CharacterCard, {
             props: {
                 character: characterWithoutAvatar,
                 onEdit: mockOnEdit,
@@ -76,10 +72,7 @@ describe("CharacterCard Component", () => {
             },
         });
 
-        // Search specifically for the initials container
-        const initials = container.querySelector(".text-4xl.font-bold");
-        expect(initials).toBeTruthy();
-        expect(initials?.textContent?.trim()).toBe(mockCharacter.name.slice(0, 2));
+        screen.getByText(mockCharacter.name.slice(0, 2));
     });
 
     test("shows action buttons on hover", () => {
@@ -93,14 +86,9 @@ describe("CharacterCard Component", () => {
             },
         });
 
-        const editButton = screen.getByLabelText("Edit");
-        expect(editButton).toBeInTheDocument();
-
-        const deleteButton = screen.getByLabelText("Delete");
-        expect(deleteButton).toBeInTheDocument();
-
-        const exportButton = screen.getByLabelText("Export");
-        expect(exportButton).toBeInTheDocument();
+        screen.getByRole("button", { name: "Edit" });
+        screen.getByRole("button", { name: "Delete" });
+        screen.getByRole("button", { name: "Export" });
     });
 
     test("calls onEdit when edit button is clicked", async () => {

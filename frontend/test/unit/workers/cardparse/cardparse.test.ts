@@ -7,15 +7,6 @@ import { createTestCharacter } from "@test/utils/character";
 import { createTestAsset } from "@test/utils/asset";
 import { collectBytes } from "@test/utils/stream";
 
-// Mock Comlink's transfer to return the value directly (no actual transfer in tests)
-vi.mock("comlink", async (importOriginal) => {
-    const actual = await importOriginal<typeof import("comlink")>();
-    return {
-        ...actual,
-        transfer: (value: unknown) => value,
-    };
-});
-
 describe.concurrent("CardParse Worker — parseCharacter", () => {
     it("should parse a valid exported character", async () => {
         const original = createTestCharacter({
@@ -197,6 +188,42 @@ describe.concurrent("CardParse Worker — shared utilities", () => {
             const stream = iterableToStream([new Uint8Array([])]);
             const result = await collectBytes(stream);
             expect(result).toEqual(new Uint8Array([]));
+        });
+
+        async function* chunksOf(...parts: Uint8Array[]) {
+            for (const part of parts) yield part;
+        }
+
+        it("streams every chunk of an async iterable in order", async () => {
+            const stream = iterableToStream([
+                chunksOf(new Uint8Array([1, 2]), new Uint8Array([3])),
+            ]);
+
+            expect(await collectBytes(stream)).toEqual(new Uint8Array([1, 2, 3]));
+        });
+
+        it("only exposes the viewed window of a chunk that is a subarray of a larger buffer", async () => {
+            const backing = new Uint8Array([0, 1, 2, 3, 4, 5]);
+            const view = new Uint8Array(backing.buffer, 2, 3);
+
+            const bytes = await collectBytes(iterableToStream([chunksOf(view)]));
+
+            expect(bytes).toEqual(new Uint8Array([2, 3, 4]));
+        });
+
+        it("keeps the order across mixed chunk kinds", async () => {
+            const stream = iterableToStream([
+                new Uint8Array([1]),
+                new Blob([new Uint8Array([2])]),
+                chunksOf(new Uint8Array([3]), new Uint8Array([4])),
+                new Uint8Array([5]),
+            ]);
+
+            expect(await collectBytes(stream)).toEqual(new Uint8Array([1, 2, 3, 4, 5]));
+        });
+
+        it("produces an empty stream for an async iterable without chunks", async () => {
+            expect(await collectBytes(iterableToStream([chunksOf()]))).toEqual(new Uint8Array([]));
         });
     });
 

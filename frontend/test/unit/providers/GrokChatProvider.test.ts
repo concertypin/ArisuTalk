@@ -4,44 +4,19 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GrokChatProvider } from "@/lib/providers/chat/GrokChatProvider";
+import { lastChatModelOptions, resetChatModelOptions } from "@test/utils/mock/chatModel";
 
-type ClientOptions = {
-    model?: string;
-    temperature?: number;
-    streaming?: boolean;
-    apiKey?: string;
-    maxTokens?: number;
-    maxCompletionTokens?: number;
-    configuration?: { baseURL?: string; dangerouslyAllowBrowser?: boolean };
-};
-
-const constructed = vi.hoisted(() => [] as unknown[]);
-
-vi.mock("@langchain/openai", () => ({
-    ChatOpenAI: class {
-        constructor(options: unknown) {
-            constructed.push(options);
-        }
-    },
-}));
-
-/** The options the provider passed to the most recently constructed client. */
-function lastClientOptions(): ClientOptions {
-    const options: unknown = constructed.at(-1);
-    if (typeof options !== "object" || options === null) {
-        throw new Error("ChatOpenAI was not constructed");
-    }
-    return options;
-}
+vi.mock("@langchain/openai", async () => {
+    const { createMockChatModel } = await import("@test/utils/mock/chatModel");
+    return { ChatOpenAI: createMockChatModel({ response: "", chunks: [] }) };
+});
 
 describe("GrokChatProvider", () => {
-    beforeEach(() => {
-        constructed.length = 0;
-    });
+    beforeEach(resetChatModelOptions);
 
     it("points the client at api.x.ai with the default model and browser access enabled", async () => {
         await GrokChatProvider.factory.connect({ apiKey: "xai-key" });
-        const options = lastClientOptions();
+        const options = lastChatModelOptions();
         expect(options.model).toBe("grok-3-mini");
         expect(options.configuration?.baseURL).toBe("https://api.x.ai/v1");
         expect(options.configuration?.dangerouslyAllowBrowser).toBe(true);
@@ -55,7 +30,7 @@ describe("GrokChatProvider", () => {
             model: "grok-4",
             baseURL: "https://proxy.example/v1",
         });
-        const options = lastClientOptions();
+        const options = lastChatModelOptions();
         expect(options.model).toBe("grok-4");
         expect(options.configuration?.baseURL).toBe("https://proxy.example/v1");
     });
@@ -68,14 +43,14 @@ describe("GrokChatProvider", () => {
                 maxOutputTokens: 512,
             },
         });
-        const options = lastClientOptions();
+        const options = lastChatModelOptions();
         expect(options.temperature).toBe(0.3);
         expect(options.maxCompletionTokens).toBe(512);
     });
 
     it("leaves generation parameters unset when none are configured", async () => {
         await GrokChatProvider.factory.connect({ apiKey: "xai-key" });
-        const options = lastClientOptions();
+        const options = lastChatModelOptions();
         expect(options.temperature).toBeUndefined();
         expect(options.maxTokens).toBeUndefined();
         expect(options.maxCompletionTokens).toBeUndefined();

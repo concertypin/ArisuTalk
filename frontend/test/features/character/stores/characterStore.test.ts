@@ -3,13 +3,11 @@ import "fake-indexeddb/auto";
 import { describe, it, expect, beforeEach, onTestFinished, vi } from "vitest";
 import { CharacterStore } from "@/features/character/stores/characterStore.svelte";
 import type { Character } from "@arisutalk/character-spec/v0/Character";
-import { exampleCharacter } from "@/const/example_data";
 import { mockFile } from "@test/utils/mock/file";
 import { createMockCharacterAdapter } from "@test/utils/mock/characterAdapter";
 import { createTestCharacter } from "@test/utils/character";
 
 import { Logger } from "@common/logger/Logger";
-import { cloneDeep } from "lodash-es";
 import { muteLogger } from "@test/utils/logger";
 
 // Mock worker client
@@ -31,9 +29,8 @@ vi.mock("@/lib/workers/workerClient", () => ({
 
 const mockAdapter = createMockCharacterAdapter();
 
-const defaultChar: Character = cloneDeep(exampleCharacter);
-
 // Shared fixtures. Tests only read them, so sharing them cannot leak state between tests.
+const defaultChar = createTestCharacter();
 const char1 = createTestCharacter({ id: "1", name: "One" });
 const char2 = createTestCharacter({ id: "2", name: "Two" });
 const char3 = createTestCharacter({ id: "3", name: "Three" });

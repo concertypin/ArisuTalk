@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, test, vi, type TestContext } from "vitest";
 import { applyTheme } from "@/lib/theme.svelte";
+import { stubGlobalForTest, withoutGlobal } from "@test/utils/globals";
 
 /** The attribute DaisyUI reads to pick a theme. */
 const appliedTheme = () => document.documentElement.getAttribute("data-theme");
@@ -25,10 +26,7 @@ function stubMatchMedia(prefersDark: boolean, onTestFinished: TestContext["onTes
         }),
     };
     const matchMedia = vi.fn(() => query);
-    vi.stubGlobal("matchMedia", matchMedia);
-    onTestFinished(() => {
-        vi.unstubAllGlobals();
-    });
+    stubGlobalForTest("matchMedia", matchMedia, onTestFinished);
     return {
         matchMedia,
         query,
@@ -135,10 +133,9 @@ describe.concurrent("applyTheme", () => {
             expect(media.listeners.size).toBe(1);
         });
 
-        test("falls back to night when the browser has no matchMedia", () => {
-            // The source checks `"matchMedia" in window`, so the key must be absent, not undefined, and a
-            // concurrent test may have stubbed it.
-            Reflect.deleteProperty(window, "matchMedia");
+        test("falls back to night when the browser has no matchMedia", ({ onTestFinished }) => {
+            // The source checks `"matchMedia" in window`, so the key must be absent, not undefined.
+            withoutGlobal("matchMedia", onTestFinished);
 
             applyTheme("system");
 

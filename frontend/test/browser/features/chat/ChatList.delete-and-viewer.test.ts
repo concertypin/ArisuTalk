@@ -1,8 +1,8 @@
 import { test, expect, describe, vi } from "vitest";
-import { render, screen, within } from "@testing-library/svelte";
-import { userEvent, type UserEvent } from "@testing-library/user-event";
-import ChatList from "@/features/chat/components/ChatList.svelte";
+import { screen, within } from "@testing-library/svelte";
+import type { UserEvent } from "@testing-library/user-event";
 import { chatStore } from "@/features/chat/stores/chatStore.svelte";
+import { renderChatList } from "@test/utils/chatList";
 import { stubConfirm } from "@test/utils/dialog";
 import {
     expectActiveChat,
@@ -13,13 +13,6 @@ import {
 } from "@test/utils/chatEnvironment";
 
 installChatEnvironmentHooks();
-
-/** Renders the list for one character and returns the user to drive it. */
-function renderChatList(characterId = "char-1") {
-    const user = userEvent.setup();
-    render(ChatList, { props: { characterId } });
-    return user;
-}
 
 /** Waits until no element shows `text` any more. */
 async function expectGone(text: string): Promise<void> {

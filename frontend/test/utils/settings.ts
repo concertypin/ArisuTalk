@@ -56,13 +56,21 @@ export function createTestLLMConfig(
 }
 
 /**
- * Puts the settings store into a loaded state with fresh fixture values and stops it from saving.
- * The save spy is restored when the test finishes.
+ * Puts the settings store into a loaded state with fresh fixture values.
+ * @param overrides - Fields to set on top of the schema defaults.
+ */
+export function resetSettingsState(overrides: Partial<z.input<typeof SettingsSchema>> = {}): void {
+    settings.isLoaded = true;
+    settings.value = createTestSettings(overrides);
+}
+
+/**
+ * Like {@link resetSettingsState}, and stops the store from saving. The save spy is restored when the
+ * test finishes.
  * @param overrides - Fields to set on top of the schema defaults.
  */
 export function resetSettings(overrides: Partial<z.input<typeof SettingsSchema>> = {}): void {
-    settings.value = createTestSettings(overrides);
-    settings.isLoaded = true;
+    resetSettingsState(overrides);
     const save = vi.spyOn(settings, "save").mockResolvedValue(undefined);
     onTestFinished(() => save.mockRestore());
 }

@@ -16,18 +16,13 @@ function renderPrompt(character: Character = createTestCharacter()) {
     return { editor, user };
 }
 
-function makePromptCharacter(description: string, authorsNote: string | undefined): Character {
-    const base = createTestCharacter();
-    return createTestCharacter({
-        prompt: { ...base.prompt, description, authorsNote },
-    });
-}
-
 describe("CharacterPromptSettings", () => {
     test("shows the description and author note with a token estimate for each", () => {
         // The estimate is about one token per four bytes, and a Hangul syllable is 3 bytes:
         // 6 bytes are 2 tokens, 12 bytes are 3 tokens.
-        renderPrompt(makePromptCharacter("가나", "가나다라"));
+        renderPrompt(
+            createTestCharacter({ prompt: { description: "가나", authorsNote: "가나다라" } })
+        );
 
         expect(screen.getByRole("textbox", { name: "Character Prompt Description" })).toHaveValue(
             "가나"
@@ -38,14 +33,16 @@ describe("CharacterPromptSettings", () => {
     });
 
     test("shows an empty author note and zero tokens when none is set", () => {
-        renderPrompt(makePromptCharacter("", undefined));
+        renderPrompt(createTestCharacter({ prompt: { description: "", authorsNote: undefined } }));
 
         expect(screen.getByRole("textbox", { name: "Author's Note" })).toHaveValue("");
         expect(screen.getAllByText("~0 tokens")).toHaveLength(2);
     });
 
     test("editing the description reports it and refreshes the token estimate", async () => {
-        const original = makePromptCharacter("짧음", "메모");
+        const original = createTestCharacter({
+            prompt: { description: "짧음", authorsNote: "메모" },
+        });
         const { editor, user } = renderPrompt(original);
 
         await fillText(
@@ -63,7 +60,9 @@ describe("CharacterPromptSettings", () => {
     });
 
     test("editing the author note keeps the description", async () => {
-        const { editor, user } = renderPrompt(makePromptCharacter("설명", "이전 메모"));
+        const { editor, user } = renderPrompt(
+            createTestCharacter({ prompt: { description: "설명", authorsNote: "이전 메모" } })
+        );
 
         await fillText(user, screen.getByRole("textbox", { name: "Author's Note" }), "새 메모");
 
@@ -74,7 +73,9 @@ describe("CharacterPromptSettings", () => {
     });
 
     test("clearing the author note removes it from the character", async () => {
-        const { editor, user } = renderPrompt(makePromptCharacter("설명", "이전 메모"));
+        const { editor, user } = renderPrompt(
+            createTestCharacter({ prompt: { description: "설명", authorsNote: "이전 메모" } })
+        );
 
         await fillText(user, screen.getByRole("textbox", { name: "Author's Note" }), "");
 
@@ -83,7 +84,9 @@ describe("CharacterPromptSettings", () => {
     });
 
     test("an emptied description is stored as an empty string", async () => {
-        const { editor, user } = renderPrompt(makePromptCharacter("설명", "메모"));
+        const { editor, user } = renderPrompt(
+            createTestCharacter({ prompt: { description: "설명", authorsNote: "메모" } })
+        );
 
         await fillText(
             user,
@@ -154,7 +157,9 @@ describe("CharacterPromptSettings", () => {
         });
 
         test("applying a template replaces the description and the author note", async () => {
-            const original = makePromptCharacter("이전 설명", "이전 메모");
+            const original = createTestCharacter({
+                prompt: { description: "이전 설명", authorsNote: "이전 메모" },
+            });
             const { editor, user } = renderPrompt(original);
             await createTemplate("템플릿 설정");
 
@@ -173,7 +178,11 @@ describe("CharacterPromptSettings", () => {
         });
 
         test("applying a template without lore clears the previous author note", async () => {
-            const { editor, user } = renderPrompt(makePromptCharacter("이전 설명", "이전 메모"));
+            const { editor, user } = renderPrompt(
+                createTestCharacter({
+                    prompt: { description: "이전 설명", authorsNote: "이전 메모" },
+                })
+            );
             await createTemplate(undefined);
 
             await user.click(screen.getByRole("button", { name: "Load Template" }));

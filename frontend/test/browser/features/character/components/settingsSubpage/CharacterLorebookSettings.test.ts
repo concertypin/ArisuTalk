@@ -2,51 +2,43 @@ import { test, expect, describe } from "vitest";
 import { render, screen } from "@testing-library/svelte";
 import { userEvent } from "@testing-library/user-event";
 import CharacterLorebookSettings from "@/features/character/components/settingsSubpage/CharacterLorebookSettings.svelte";
-import type { Character } from "@arisutalk/character-spec/v0/Character";
 import type { LorebookEntry } from "@arisutalk/character-spec/v0/Character/Lorebook";
 import { createCharacterEditor } from "@test/utils/characterEditor.svelte";
 import { createTestCharacter } from "@test/utils/character";
 import { createTestLoreEntry } from "@test/utils/lorebook";
 import { fillText } from "@test/utils/user";
 
-function makeLorebookCharacter(entries: LorebookEntry[], tokenLimit = 100): Character {
-    const base = createTestCharacter();
-    return createTestCharacter({
-        prompt: { ...base.prompt, lorebook: { config: { tokenLimit }, data: entries } },
-    });
-}
-
-function renderLorebook(character: Character) {
+function renderLorebook(entries: LorebookEntry[] = []) {
     const user = userEvent.setup();
-    const editor = createCharacterEditor(character);
+    const editor = createCharacterEditor(
+        createTestCharacter({ prompt: { lorebook: { data: entries } } })
+    );
     render(CharacterLorebookSettings, { props: { context: editor.context } });
     return { editor, user };
 }
 
 describe("CharacterLorebookSettings", () => {
     test("shows the empty state and a zero entry count for a character without lore", () => {
-        renderLorebook(makeLorebookCharacter([]));
+        renderLorebook();
 
         screen.getByText("No lorebook entries yet.");
         screen.getByRole("heading", { name: "Entries (0)" });
     });
 
     test("lists every entry with its condition label and priority", () => {
-        renderLorebook(
-            makeLorebookCharacter([
-                createTestLoreEntry({ id: "a", name: "알파", priority: 3 }),
-                createTestLoreEntry({
-                    id: "b",
-                    name: "베타",
-                    condition: [{ type: "plain_text_match", text: "안녕" }],
-                }),
-                createTestLoreEntry({
-                    id: "c",
-                    name: "감마",
-                    condition: [{ type: "regex_match", regexPattern: "h.llo", regexFlags: "g" }],
-                }),
-            ])
-        );
+        renderLorebook([
+            createTestLoreEntry({ id: "a", name: "알파", priority: 3 }),
+            createTestLoreEntry({
+                id: "b",
+                name: "베타",
+                condition: [{ type: "plain_text_match", text: "안녕" }],
+            }),
+            createTestLoreEntry({
+                id: "c",
+                name: "감마",
+                condition: [{ type: "regex_match", regexPattern: "h.llo", regexFlags: "g" }],
+            }),
+        ]);
 
         screen.getByRole("heading", { name: "Entries (3)" });
         screen.getByRole("button", { name: /알파.*Always.*P: 3/ });
@@ -55,13 +47,13 @@ describe("CharacterLorebookSettings", () => {
     });
 
     test("labels an entry with an empty name as Untitled", () => {
-        renderLorebook(makeLorebookCharacter([createTestLoreEntry({ id: "a", name: "" })]));
+        renderLorebook([createTestLoreEntry({ id: "a", name: "" })]);
 
         screen.getByText("Untitled");
     });
 
     test("reports the typed token limit, and 0 for input that is not a number", async () => {
-        const { editor, user } = renderLorebook(makeLorebookCharacter([], 100));
+        const { editor, user } = renderLorebook();
         const limit = screen.getByRole("spinbutton", { name: "Token Limit" });
 
         expect(limit).toHaveValue(100);
@@ -74,12 +66,10 @@ describe("CharacterLorebookSettings", () => {
     });
 
     test("keeps the existing entries when the token limit changes", async () => {
-        const { editor, user } = renderLorebook(
-            makeLorebookCharacter([
-                createTestLoreEntry({ id: "a" }),
-                createTestLoreEntry({ id: "b" }),
-            ])
-        );
+        const { editor, user } = renderLorebook([
+            createTestLoreEntry({ id: "a" }),
+            createTestLoreEntry({ id: "b" }),
+        ]);
 
         await fillText(user, screen.getByRole("spinbutton", { name: "Token Limit" }), "7");
 
@@ -87,9 +77,7 @@ describe("CharacterLorebookSettings", () => {
     });
 
     test("Add Entry appends a default entry after the existing ones and opens it for editing", async () => {
-        const { editor, user } = renderLorebook(
-            makeLorebookCharacter([createTestLoreEntry({ id: "a" })])
-        );
+        const { editor, user } = renderLorebook([createTestLoreEntry({ id: "a" })]);
 
         await user.click(screen.getByRole("button", { name: "Add Entry" }));
 
@@ -113,9 +101,7 @@ describe("CharacterLorebookSettings", () => {
     });
 
     test("clicking an entry header expands it and clicking again collapses it", async () => {
-        const { user } = renderLorebook(
-            makeLorebookCharacter([createTestLoreEntry({ id: "a", name: "알파" })])
-        );
+        const { user } = renderLorebook([createTestLoreEntry({ id: "a", name: "알파" })]);
         const header = screen.getByRole("button", { name: /알파/ });
 
         await user.click(header);
@@ -126,9 +112,7 @@ describe("CharacterLorebookSettings", () => {
     });
 
     test("pressing Enter on a focused entry header expands it, other keys do not", async () => {
-        const { user } = renderLorebook(
-            makeLorebookCharacter([createTestLoreEntry({ id: "a", name: "알파" })])
-        );
+        const { user } = renderLorebook([createTestLoreEntry({ id: "a", name: "알파" })]);
         const header = screen.getByRole("button", { name: /알파/ });
 
         header.focus();
@@ -140,12 +124,10 @@ describe("CharacterLorebookSettings", () => {
     });
 
     test("toggling the enabled checkbox changes only that entry and does not expand it", async () => {
-        const { editor, user } = renderLorebook(
-            makeLorebookCharacter([
-                createTestLoreEntry({ id: "a" }),
-                createTestLoreEntry({ id: "b" }),
-            ])
-        );
+        const { editor, user } = renderLorebook([
+            createTestLoreEntry({ id: "a" }),
+            createTestLoreEntry({ id: "b" }),
+        ]);
 
         await user.click(screen.getAllByRole("checkbox")[1]);
 
@@ -158,12 +140,10 @@ describe("CharacterLorebookSettings", () => {
     });
 
     test("editing name, priority and content of an expanded entry updates only that entry", async () => {
-        const { editor, user } = renderLorebook(
-            makeLorebookCharacter([
-                createTestLoreEntry({ id: "a" }),
-                createTestLoreEntry({ id: "b", name: "베타" }),
-            ])
-        );
+        const { editor, user } = renderLorebook([
+            createTestLoreEntry({ id: "a" }),
+            createTestLoreEntry({ id: "b", name: "베타" }),
+        ]);
 
         await user.click(screen.getByRole("button", { name: /베타/ }));
 
@@ -177,9 +157,7 @@ describe("CharacterLorebookSettings", () => {
     });
 
     test("an empty priority is stored as 0", async () => {
-        const { editor, user } = renderLorebook(
-            makeLorebookCharacter([createTestLoreEntry({ id: "a", priority: 9 })])
-        );
+        const { editor, user } = renderLorebook([createTestLoreEntry({ id: "a", priority: 9 })]);
 
         await user.click(screen.getByRole("button", { name: /로어 a/ }));
         await fillText(user, screen.getByRole("spinbutton", { name: "Priority" }), "");
@@ -188,9 +166,7 @@ describe("CharacterLorebookSettings", () => {
     });
 
     test("switching the condition to regex match creates an empty global regex condition", async () => {
-        const { editor, user } = renderLorebook(
-            makeLorebookCharacter([createTestLoreEntry({ id: "a" })])
-        );
+        const { editor, user } = renderLorebook([createTestLoreEntry({ id: "a" })]);
 
         await user.click(screen.getByRole("button", { name: /로어 a/ }));
         await user.selectOptions(
@@ -205,9 +181,7 @@ describe("CharacterLorebookSettings", () => {
     });
 
     test("switching the condition to plain text match creates an empty text condition", async () => {
-        const { editor, user } = renderLorebook(
-            makeLorebookCharacter([createTestLoreEntry({ id: "a" })])
-        );
+        const { editor, user } = renderLorebook([createTestLoreEntry({ id: "a" })]);
 
         await user.click(screen.getByRole("button", { name: /로어 a/ }));
         await user.selectOptions(
@@ -221,14 +195,12 @@ describe("CharacterLorebookSettings", () => {
     });
 
     test("switching the condition back to always drops the fields of the previous condition", async () => {
-        const { editor, user } = renderLorebook(
-            makeLorebookCharacter([
-                createTestLoreEntry({
-                    id: "a",
-                    condition: [{ type: "regex_match", regexPattern: "h.llo", regexFlags: "gi" }],
-                }),
-            ])
-        );
+        const { editor, user } = renderLorebook([
+            createTestLoreEntry({
+                id: "a",
+                condition: [{ type: "regex_match", regexPattern: "h.llo", regexFlags: "gi" }],
+            }),
+        ]);
 
         await user.click(screen.getByRole("button", { name: /로어 a/ }));
         await user.selectOptions(screen.getByRole("combobox", { name: "Condition" }), "always");
@@ -237,13 +209,11 @@ describe("CharacterLorebookSettings", () => {
     });
 
     test("deleting an entry removes exactly that entry and keeps the others in order", async () => {
-        const { editor, user } = renderLorebook(
-            makeLorebookCharacter([
-                createTestLoreEntry({ id: "a", name: "알파" }),
-                createTestLoreEntry({ id: "b", name: "베타" }),
-                createTestLoreEntry({ id: "c", name: "감마" }),
-            ])
-        );
+        const { editor, user } = renderLorebook([
+            createTestLoreEntry({ id: "a", name: "알파" }),
+            createTestLoreEntry({ id: "b", name: "베타" }),
+            createTestLoreEntry({ id: "c", name: "감마" }),
+        ]);
 
         await user.click(screen.getByRole("button", { name: /베타/ }));
         await user.click(screen.getByRole("button", { name: "Delete" }));
@@ -254,9 +224,7 @@ describe("CharacterLorebookSettings", () => {
     });
 
     test("deleting the only entry brings back the empty state", async () => {
-        const { editor, user } = renderLorebook(
-            makeLorebookCharacter([createTestLoreEntry({ id: "a" })])
-        );
+        const { editor, user } = renderLorebook([createTestLoreEntry({ id: "a" })]);
 
         await user.click(screen.getByRole("button", { name: /로어 a/ }));
         await user.click(screen.getByRole("button", { name: "Delete" }));

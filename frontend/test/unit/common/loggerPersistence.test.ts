@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, onTestFinished, vi } from "vitest";
 import { Logger } from "@common/logger/Logger";
-import { createFailingStorage } from "@test/utils/localStorageMock";
-import { stubGlobalGetter, stubLocalStorage } from "@test/utils/globals";
+import { createFailingStorage, stubGlobalGetter, stubLocalStorage } from "@test/utils/globals";
 import { captureLogs } from "@test/utils/logger";
 
 vi.unmock("@common/logger/Logger");

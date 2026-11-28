@@ -4,6 +4,7 @@
 import type * as z from "zod";
 import { apply } from "@arisutalk/character-spec/utils";
 import { MessageSchema, type Message } from "@arisutalk/character-spec/v0/Character/Message";
+import { FIXTURE_TIME } from "@test/utils/fixtureTime";
 
 /**
  * Builds a valid text message with every schema default filled in, so tests only spell out the
@@ -20,7 +21,7 @@ export function createTestMessage(
         chatId: "chat-1",
         role: "user",
         content: { type: "text", data: text ?? "안녕하세요" },
-        timestamp: 1767225600000,
+        timestamp: FIXTURE_TIME,
         inlays: [],
         ...rest,
     });

@@ -7,7 +7,7 @@
  * the `character`, `persona` and `chat()` it injects into the script, and how it renders results.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { parseMagicPatterns, type MagicPatternContext } from "@/lib/parsers/magicPatternParser";
+import { parseMagicPatterns } from "@/lib/parsers/magicPatternParser";
 import { getScriptingWorker } from "@/lib/workers/workerClient";
 import { mockScriptingWorker, runInVm } from "@test/utils/mockWorkerApi";
 import { createTestMessage } from "@test/utils/message";
@@ -19,27 +19,6 @@ import type { Message } from "@arisutalk/character-spec/v0/Character/Message";
 vi.mock("@/lib/workers/workerClient", () => ({
     getScriptingWorker: vi.fn(),
 }));
-
-/** Oldest first, like chat history in storage: m1 is the oldest, m4 the newest. */
-const history: Message[] = [
-    createTestMessage({ id: "m1", text: "one", timestamp: 1 }),
-    createTestMessage({ id: "m2", text: "two", role: "assistant", timestamp: 2 }),
-    createTestMessage({ id: "m3", text: "three", timestamp: 3 }),
-    createTestMessage({ id: "m4", text: "four", role: "assistant", timestamp: 4 }),
-];
-
-/**
- * A `chat` that returns `messages` only for a request covering the whole history (oldest to newest),
- * and nothing for any other range, so a parser asking for a different range gets no history.
- */
-function wholeHistory(messages: Message[]): MagicPatternContext["chat"] {
-    return (a, b) => (a < 0 && b >= 0 ? messages : []);
-}
-
-/** The shared context fixture, with the history above as its chat. */
-function makeContext(overrides: Partial<MagicPatternContext> = {}): MagicPatternContext {
-    return createTestMagicPatternContext({ chat: wholeHistory(history), ...overrides });
-}
 
 describe("parseMagicPatterns with the generated source (Node vm stand-in)", () => {
     let logs: CapturedLogs;
@@ -57,7 +36,7 @@ describe("parseMagicPatterns with the generated source (Node vm stand-in)", () =
 
     describe("context variables", () => {
         it("exposes character and persona to the pattern", async () => {
-            const context = makeContext();
+            const context = createTestMagicPatternContext();
 
             const out = await parseMagicPatterns(
                 "Hi {| return character.name + ' meets ' + persona.name + ' (' + persona.description + ')' |}!",
@@ -70,7 +49,7 @@ describe("parseMagicPatterns with the generated source (Node vm stand-in)", () =
         });
 
         it("sends the character id and a timeout with every execution", async () => {
-            const context = makeContext();
+            const context = createTestMagicPatternContext();
 
             await parseMagicPatterns("{| return 1 |}", context);
 
@@ -81,18 +60,24 @@ describe("parseMagicPatterns with the generated source (Node vm stand-in)", () =
         });
 
         it("reads the history from the context once, however many patterns the text has", async () => {
-            const chat = vi.fn(wholeHistory(history));
+            const chat = vi.fn(createTestMagicPatternContext().chat);
 
-            await parseMagicPatterns("{| return 1 |}{| return 2 |}", makeContext({ chat }));
+            await parseMagicPatterns(
+                "{| return 1 |}{| return 2 |}",
+                createTestMagicPatternContext({ chat })
+            );
 
             expect(chat).toHaveBeenCalledTimes(1);
         });
 
         it("snapshots message id, role, text and timestamp for chat()", async () => {
-            const out = await parseMagicPatterns("{| return chat(0, 0) |}", makeContext());
+            const out = await parseMagicPatterns(
+                "{| return chat(0, 0) |}",
+                createTestMagicPatternContext()
+            );
 
             expect(JSON.parse(out)).toEqual([
-                { id: "m4", role: "assistant", content: "four", timestamp: 4 },
+                { id: "m4", role: "assistant", content: "넷", timestamp: 4 },
             ]);
         });
 
@@ -104,7 +89,7 @@ describe("parseMagicPatterns with the generated source (Node vm stand-in)", () =
 
             const out = await parseMagicPatterns(
                 "{| return chat(0, 0)[0].content === '' |}",
-                makeContext({ chat: wholeHistory([imageMessage]) })
+                createTestMagicPatternContext({ history: [imageMessage] })
             );
 
             expect(out).toBe("true");
@@ -119,13 +104,16 @@ describe("parseMagicPatterns with the generated source (Node vm stand-in)", () =
         it("passes quotes, newlines and line separators in the character name through unchanged", async () => {
             const out = await parseMagicPatterns(
                 "{| return character.name |}",
-                makeContext({ character: createTestCharacter({ name: hostile }) })
+                createTestMagicPatternContext({ character: createTestCharacter({ name: hostile }) })
             );
 
             expect(out).toBe(hostile);
-            expect(await parseMagicPatterns("{| return typeof injected |}", makeContext())).toBe(
-                "undefined"
-            );
+            expect(
+                await parseMagicPatterns(
+                    "{| return typeof injected |}",
+                    createTestMagicPatternContext()
+                )
+            ).toBe("undefined");
         });
 
         it("passes the same characters in a persona and in message text through unchanged", async () => {
@@ -137,9 +125,9 @@ describe("parseMagicPatterns with the generated source (Node vm stand-in)", () =
 
             const out = await parseMagicPatterns(
                 "{| return [persona.description, chat(0, 0)[0].content] |}",
-                makeContext({
+                createTestMagicPatternContext({
                     persona: { name: "Arisu", description: hostile },
-                    chat: wholeHistory([message]),
+                    history: [message],
                 })
             );
 
@@ -151,43 +139,43 @@ describe("parseMagicPatterns with the generated source (Node vm stand-in)", () =
         const texts = async (call: string) => {
             const out = await parseMagicPatterns(
                 `{| return ${call}.map(m => m.content) |}`,
-                makeContext()
+                createTestMagicPatternContext()
             );
             const parsed: unknown = JSON.parse(out);
             return parsed;
         };
 
         it("0 is the newest message and ranges are inclusive", async () => {
-            expect(await texts("chat(0, 1)")).toEqual(["four", "three"]);
+            expect(await texts("chat(0, 1)")).toEqual(["넷", "셋"]);
         });
 
         it("a greater than b returns the range in reverse order", async () => {
-            expect(await texts("chat(1, 0)")).toEqual(["three", "four"]);
+            expect(await texts("chat(1, 0)")).toEqual(["셋", "넷"]);
         });
 
         it("-1 is the oldest message and -2 the second oldest", async () => {
-            expect(await texts("chat(-1, -1)")).toEqual(["one"]);
-            expect(await texts("chat(-1, -2)")).toEqual(["one", "two"]);
+            expect(await texts("chat(-1, -1)")).toEqual(["하나"]);
+            expect(await texts("chat(-1, -2)")).toEqual(["하나", "둘"]);
         });
 
         it("mixes positive and negative indexes from newest to oldest", async () => {
-            expect(await texts("chat(0, -1)")).toEqual(["four", "three", "two", "one"]);
+            expect(await texts("chat(0, -1)")).toEqual(["넷", "셋", "둘", "하나"]);
         });
 
         it("chat(-1, 0) is the whole history in chronological order", async () => {
-            expect(await texts("chat(-1, 0)")).toEqual(["one", "two", "three", "four"]);
+            expect(await texts("chat(-1, 0)")).toEqual(["하나", "둘", "셋", "넷"]);
         });
 
         it("clamps out-of-range indexes to the available history", async () => {
-            expect(await texts("chat(0, 100)")).toEqual(["four", "three", "two", "one"]);
-            expect(await texts("chat(100, 0)")).toEqual(["one", "two", "three", "four"]);
-            expect(await texts("chat(50, 60)")).toEqual(["one"]);
+            expect(await texts("chat(0, 100)")).toEqual(["넷", "셋", "둘", "하나"]);
+            expect(await texts("chat(100, 0)")).toEqual(["하나", "둘", "셋", "넷"]);
+            expect(await texts("chat(50, 60)")).toEqual(["하나"]);
         });
 
         it("returns an empty list when there is no history", async () => {
             const out = await parseMagicPatterns(
                 "{| return chat(0, 5).length |}",
-                makeContext({ chat: wholeHistory([]) })
+                createTestMagicPatternContext({ history: [] })
             );
 
             expect(out).toBe("0");
@@ -202,15 +190,15 @@ describe("parseMagicPatterns with the generated source (Node vm stand-in)", () =
             ["an array as JSON", "return ['x', 'y']", '["x","y"]'],
             ["a missing return as an empty string", "const unused = 1", ""],
         ])("renders %s", async (_label, code, expected) => {
-            expect(await parseMagicPatterns(`[{| ${code} |}]`, makeContext())).toBe(
-                `[${expected}]`
-            );
+            expect(
+                await parseMagicPatterns(`[{| ${code} |}]`, createTestMagicPatternContext())
+            ).toBe(`[${expected}]`);
         });
 
         it("replaces several patterns in order and keeps the surrounding text", async () => {
             const out = await parseMagicPatterns(
                 "A{| return 1 |}B{| return 2 |}C {| return 'three' |}",
-                makeContext()
+                createTestMagicPatternContext()
             );
 
             expect(out).toBe("A1B2C three");
@@ -219,14 +207,17 @@ describe("parseMagicPatterns with the generated source (Node vm stand-in)", () =
         it("supports multi-line pattern code", async () => {
             const out = await parseMagicPatterns(
                 "{|\n  const names = ['a', 'b'];\n  return names.join('+');\n|}",
-                makeContext()
+                createTestMagicPatternContext()
             );
 
             expect(out).toBe("a+b");
         });
 
         it("returns text without patterns untouched and never asks for a worker", async () => {
-            const out = await parseMagicPatterns("no patterns | here {", makeContext());
+            const out = await parseMagicPatterns(
+                "no patterns | here {",
+                createTestMagicPatternContext()
+            );
 
             expect(out).toBe("no patterns | here {");
             expect(getScriptingWorker).not.toHaveBeenCalled();
@@ -237,7 +228,7 @@ describe("parseMagicPatterns with the generated source (Node vm stand-in)", () =
         it("keeps a pattern whose script throws, still evaluates the others, and logs the error", async () => {
             const out = await parseMagicPatterns(
                 "{| return 'ok' |} {| throw new Error('boom') |} {| return 'after' |}",
-                makeContext()
+                createTestMagicPatternContext()
             );
 
             expect(out).toBe("ok {| throw new Error('boom') |} after");
@@ -247,7 +238,10 @@ describe("parseMagicPatterns with the generated source (Node vm stand-in)", () =
         it("keeps the pattern when the worker call itself rejects", async () => {
             execute.mockRejectedValueOnce(new Error("worker crashed"));
 
-            const out = await parseMagicPatterns("x {| return 1 |} y", makeContext());
+            const out = await parseMagicPatterns(
+                "x {| return 1 |} y",
+                createTestMagicPatternContext()
+            );
 
             expect(out).toBe("x {| return 1 |} y");
             expect(
@@ -258,7 +252,10 @@ describe("parseMagicPatterns with the generated source (Node vm stand-in)", () =
         it("returns the text unchanged and logs when the worker cannot be created", async () => {
             vi.mocked(getScriptingWorker).mockRejectedValue(new Error("no worker support"));
 
-            const out = await parseMagicPatterns("{| return 1 |} text", makeContext());
+            const out = await parseMagicPatterns(
+                "{| return 1 |} text",
+                createTestMagicPatternContext()
+            );
 
             expect(out).toBe("{| return 1 |} text");
             expect(execute).not.toHaveBeenCalled();
@@ -268,7 +265,10 @@ describe("parseMagicPatterns with the generated source (Node vm stand-in)", () =
         });
 
         it("keeps an empty pattern as is without running anything", async () => {
-            const out = await parseMagicPatterns("a{|   |}b{| return 2 |}", makeContext());
+            const out = await parseMagicPatterns(
+                "a{|   |}b{| return 2 |}",
+                createTestMagicPatternContext()
+            );
 
             expect(out).toBe("a{|   |}b2");
             expect(execute).toHaveBeenCalledTimes(1);

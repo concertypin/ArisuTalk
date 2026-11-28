@@ -1,6 +1,6 @@
-import { describe, it, expect, vi } from "vitest";
+import { beforeEach, describe, it, expect, vi } from "vitest";
 import { OpenRouterChatProvider } from "@/lib/providers/chat/OpenRouterChatProvider";
-import { lastChatModelOptions } from "@test/utils/mock/chatModel";
+import { lastChatModelOptions, resetChatModelOptions } from "@test/utils/mock/chatModel";
 import { describeChatProviderContract } from "./chatProviderContract";
 
 vi.mock("@langchain/openai", async () => {
@@ -25,6 +25,8 @@ describeChatProviderContract({
 });
 
 describe("OpenRouterChatProvider client options", () => {
+    beforeEach(resetChatModelOptions);
+
     it("falls back to the free default model and the OpenRouter endpoint", async () => {
         await OpenRouterChatProvider.factory.connect({ apiKey: "test-key" });
 

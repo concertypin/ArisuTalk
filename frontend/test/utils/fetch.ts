@@ -3,6 +3,7 @@
  */
 import { onTestFinished, vi, type Mock } from "vitest";
 import { setTokenProvider } from "@/lib/api/client";
+import { stubGlobalForTest } from "@test/utils/globals";
 
 /** Phonebook host the tests configure, so no test talks to the production one. */
 export const PHONEBOOK_TEST_URL = "https://phonebook.test";
@@ -22,10 +23,7 @@ export function requestUrl(input: string | URL | Request): string {
  */
 export function stubFetch(): Mock<typeof fetch> {
     const fetchMock = vi.fn<typeof fetch>();
-    vi.stubGlobal("fetch", fetchMock);
-    onTestFinished(() => {
-        vi.unstubAllGlobals();
-    });
+    stubGlobalForTest("fetch", fetchMock);
     return fetchMock;
 }
 

@@ -37,7 +37,6 @@ describe("CharacterHooksSettings Component", () => {
         const memInput = screen.getByLabelText(/Memory \(MB\)/i);
         const timeoutInput = screen.getByLabelText(/Timeout \(ms\)/i);
 
-        expect(memInput).toBeInTheDocument();
         expect(memInput).toHaveValue(null);
         expect(timeoutInput).toHaveValue(30000);
     });
@@ -57,7 +56,6 @@ describe("CharacterHooksSettings Component", () => {
         await user.click(screen.getByRole("checkbox"));
 
         const memInput = screen.getByLabelText(/Memory \(MB\)/i);
-        expect(memInput).toBeInTheDocument();
 
         await fillText(user, memInput, "1024");
         /* eslint-disable @typescript-eslint/no-unsafe-assignment */
@@ -88,12 +86,12 @@ describe("CharacterHooksSettings Component", () => {
             },
         });
 
-        expect(screen.getByText("No display hooks.")).toBeInTheDocument();
+        screen.getByText("No display hooks.");
 
         const tab = screen.getByRole("tab", { name: /Input/i });
         await user.click(tab);
 
-        expect(screen.getByText("hi → hello")).toBeInTheDocument();
+        screen.getByText("hi → hello");
     });
 
     test("adds a new hook", async () => {
@@ -132,7 +130,6 @@ describe("CharacterHooksSettings Component", () => {
         await user.click(screen.getByText("foo → bar"));
 
         const inputField = screen.getByLabelText("Input Pattern");
-        expect(inputField).toBeInTheDocument();
         await fillText(user, inputField, "baz");
         /* eslint-disable @typescript-eslint/no-unsafe-assignment */
         expect(onChangeSpy).toHaveBeenCalledWith(
@@ -166,9 +163,7 @@ describe("CharacterHooksSettings Component", () => {
 
         await user.click(screen.getByText("hookToRemove → (empty)"));
 
-        const delBtn = screen.getByRole("button", { name: /Delete/i });
-        expect(delBtn).toBeInTheDocument();
-        await user.click(delBtn);
+        await user.click(screen.getByRole("button", { name: /Delete/i }));
 
         expect(onChangeSpy).toHaveBeenCalledWith(
             expect.objectContaining({

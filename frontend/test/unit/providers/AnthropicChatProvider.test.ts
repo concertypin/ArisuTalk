@@ -1,6 +1,6 @@
-import { describe, it, expect, vi } from "vitest";
+import { beforeEach, describe, it, expect, vi } from "vitest";
 import { AnthropicChatProvider } from "@/lib/providers/chat/AnthropicChatProvider";
-import { lastChatModelOptions } from "@test/utils/mock/chatModel";
+import { lastChatModelOptions, resetChatModelOptions } from "@test/utils/mock/chatModel";
 import { describeChatProviderContract } from "./chatProviderContract";
 
 vi.mock("@langchain/anthropic", async () => {
@@ -29,6 +29,8 @@ describeChatProviderContract({
 });
 
 describe("AnthropicChatProvider client options", () => {
+    beforeEach(resetChatModelOptions);
+
     it("falls back to the default model and allows browser access", async () => {
         await AnthropicChatProvider.factory.connect({ apiKey: "test-key" });
 

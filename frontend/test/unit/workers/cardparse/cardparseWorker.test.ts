@@ -1,19 +1,16 @@
 import { describe, it, expect, vi } from "vitest";
 import { expose } from "comlink";
 import { api } from "@worker/cardparse/main";
-import { iterableToStream, readAll } from "@worker/cardparse/shared";
+import { readAll } from "@worker/cardparse/shared";
 import type { LogBridgeReceiver } from "@common/logger/LogBridge";
 import type { StandardLogEntry } from "@common/logger/Logger";
-import { exampleCharacter } from "@/const/example_data";
+import { createTestCharacter } from "@test/utils/character";
 import { createTestAsset } from "@test/utils/asset";
-import { collectBytes } from "@test/utils/stream";
-import { cloneDeep } from "lodash-es";
 
-// Only `expose` is replaced: a Node test context has no worker endpoint to attach to.
-vi.mock("comlink", async (importOriginal) => {
-    const actual = await importOriginal<typeof import("comlink")>();
-    return { ...actual, expose: vi.fn() };
-});
+// A Node test context has no worker endpoint for `expose` to attach to.
+vi.mock("comlink", () =>
+    import("@test/utils/mock/comlink").then((mock) => mock.importComlinkWithoutExpose())
+);
 
 /** CBOR encoding of an empty map: valid CBOR that is not a character. */
 const EMPTY_CBOR_MAP = new Uint8Array([0xa0]);
@@ -38,15 +35,18 @@ describe("cardparse worker entry point", () => {
     });
 
     it("exports and parses a character with binary assets through the exposed api", async () => {
-        const character = cloneDeep(exampleCharacter);
-        character.assets.assets.push(
-            createTestAsset({
-                id: "asset-bytes",
-                name: "bytes.bin",
-                mimeType: "application/octet-stream",
-                data: new Uint8Array([9, 8, 7, 0, 255]),
-            })
-        );
+        const character = createTestCharacter({
+            assets: {
+                assets: [
+                    createTestAsset({
+                        id: "asset-bytes",
+                        name: "bytes.bin",
+                        mimeType: "application/octet-stream",
+                        data: new Uint8Array([9, 8, 7, 0, 255]),
+                    }),
+                ],
+            },
+        });
 
         const packed = await api.exportCharacter(character);
         const parsed = await api.parseCharacter(packed);
@@ -78,7 +78,7 @@ describe("cardparse worker entry point", () => {
             const { receiver, logs } = recordingReceiver();
             api.setLogReceiver(receiver);
             logs.length = 0;
-            const character = cloneDeep(exampleCharacter);
+            const character = createTestCharacter();
 
             const packed = await api.exportCharacter(character);
             await api.parseCharacter(packed);
@@ -102,41 +102,5 @@ describe("cardparse worker entry point", () => {
             expect(logs.map((entry) => entry.level)).toEqual(["debug", "error"]);
             expect(logs[1].message).toBe("Failed to parse character");
         });
-    });
-});
-
-describe.concurrent("iterableToStream with async iterables", () => {
-    async function* chunksOf(...parts: Uint8Array[]) {
-        for (const part of parts) yield part;
-    }
-
-    it("streams every chunk of an async iterable in order", async () => {
-        const stream = iterableToStream([chunksOf(new Uint8Array([1, 2]), new Uint8Array([3]))]);
-
-        expect(await collectBytes(stream)).toEqual(new Uint8Array([1, 2, 3]));
-    });
-
-    it("only exposes the viewed window of a chunk that is a subarray of a larger buffer", async () => {
-        const backing = new Uint8Array([0, 1, 2, 3, 4, 5]);
-        const view = new Uint8Array(backing.buffer, 2, 3);
-
-        const bytes = await collectBytes(iterableToStream([chunksOf(view)]));
-
-        expect(bytes).toEqual(new Uint8Array([2, 3, 4]));
-    });
-
-    it("keeps the order across mixed chunk kinds", async () => {
-        const stream = iterableToStream([
-            new Uint8Array([1]),
-            new Blob([new Uint8Array([2])]),
-            chunksOf(new Uint8Array([3]), new Uint8Array([4])),
-            new Uint8Array([5]),
-        ]);
-
-        expect(await collectBytes(stream)).toEqual(new Uint8Array([1, 2, 3, 4, 5]));
-    });
-
-    it("produces an empty stream for an async iterable without chunks", async () => {
-        expect(await collectBytes(iterableToStream([chunksOf()]))).toEqual(new Uint8Array([]));
     });
 });

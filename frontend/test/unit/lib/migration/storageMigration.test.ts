@@ -15,13 +15,13 @@ import {
     markSchemaMigrated,
     parseBackupFile,
 } from "@/lib/migration/storageMigration";
-import { exampleCharacter, exampleChatData, exampleMessageData } from "@/const/example_data";
+import { exampleChatData, exampleMessageData } from "@/const/example_data";
 import { createTestAsset } from "@test/utils/asset";
+import { createTestCharacter } from "@test/utils/character";
 import { createTestMemory } from "@test/utils/memory";
 import { createTestPersona } from "@test/utils/persona";
 import { createTestSettings } from "@test/utils/settings";
-import { createFailingStorage } from "@test/utils/localStorageMock";
-import { stubGlobalForTest, stubLocalStorage } from "@test/utils/globals";
+import { createFailingStorage, stubGlobalForTest, stubLocalStorage } from "@test/utils/globals";
 import { captureLogs, type CapturedLogs } from "@test/utils/logger";
 import { cloneDeep } from "lodash-es";
 
@@ -38,30 +38,30 @@ const TABLE_NAMES = [
 
 const db = getArisuDB();
 
-function makeCharacterWithBinaryAsset() {
-    const character = cloneDeep(exampleCharacter);
-    character.assets.assets.push(
-        createTestAsset({
-            id: "asset-bin",
-            name: "blob.bin",
-            mimeType: "application/octet-stream",
-            data: new Uint8Array([0, 1, 2, 253, 254, 255]),
-        })
-    );
-    return character;
-}
+const character = createTestCharacter({
+    assets: {
+        assets: [
+            createTestAsset({
+                id: "asset-bin",
+                name: "blob.bin",
+                mimeType: "application/octet-stream",
+                data: new Uint8Array([0, 1, 2, 253, 254, 255]),
+            }),
+        ],
+    },
+});
 
 const persona = createTestPersona();
 const memory = createTestMemory({
     id: "mem-1",
-    characterId: exampleCharacter.id,
+    characterId: character.id,
     importance: 0.8,
 });
 
 /** Fills the chats/characters/messages/personas/settings/memories tables with non-empty data. */
 async function seedDatabase() {
     await db.chats.put(cloneDeep(exampleChatData));
-    await db.characters.put(makeCharacterWithBinaryAsset());
+    await db.characters.put(cloneDeep(character));
     await db.messages.bulkPut(cloneDeep(exampleMessageData));
     await db.personas.put(persona);
     await db.settings.put({ ...createTestSettings({ theme: "dark" }), id: "main" });

@@ -1,61 +1,24 @@
-import { describe, it, expect, vi, beforeEach, onTestFinished } from "vitest";
-import { render, screen, within } from "@testing-library/svelte";
-import { userEvent, type UserEvent } from "@testing-library/user-event";
-import type { ComponentProps } from "svelte";
-import PromptTemplateManager from "@/features/promptTemplate/components/PromptTemplateManager.svelte";
+import { describe, it, expect, vi, onTestFinished } from "vitest";
+import { screen } from "@testing-library/svelte";
 import { promptTemplateStore } from "@/features/promptTemplate/stores/promptTemplateStore.svelte";
 import { estimateTokens } from "@/lib/utils/tokenCounter";
 import { muteLogger } from "@test/utils/logger";
-import { createTestPromptTemplateDraft, resetPromptTemplates } from "@test/utils/promptTemplate";
-import { fillText } from "@test/utils/user";
+import { createTestPromptTemplateDraft } from "@test/utils/promptTemplate";
+import {
+    fillTemplateForm,
+    formField,
+    openNewForm,
+    renderManager,
+    roleplay,
+    useTemplates,
+    type FieldKey,
+} from "@test/utils/promptTemplateManager";
 
-const roleplay = createTestPromptTemplateDraft();
 const minimal = createTestPromptTemplateDraft({ name: "최소" });
-
-/** Accessible names of the form fields. */
-const field = {
-    name: "Name",
-    description: "Description (optional)",
-    system: "Character Description Prompt",
-    generation: "Generation / Instruction Prompt",
-    lore: "Lore / Author's Note (optional)",
-} as const;
-type FieldKey = keyof typeof field;
-const fieldKeys: FieldKey[] = ["name", "description", "system", "generation", "lore"];
-
-function formField(key: FieldKey): HTMLElement {
-    return screen.getByRole("textbox", { name: field[key] });
-}
-
-/** Renders the manager and returns the user to drive it. */
-function renderManager(props: ComponentProps<typeof PromptTemplateManager> = {}) {
-    const user = userEvent.setup();
-    render(PromptTemplateManager, { props });
-    return user;
-}
-
-async function openNewForm(user: UserEvent): Promise<void> {
-    await user.click(screen.getByRole("button", { name: "New Template" }));
-}
-
-/** Types into the given fields and leaves the others alone. */
-async function fillTemplateForm(
-    user: UserEvent,
-    values: Partial<Record<FieldKey, string>>
-): Promise<void> {
-    for (const key of fieldKeys) {
-        const value = values[key];
-        if (value !== undefined) await fillText(user, formField(key), value);
-    }
-}
 
 async function expectFormClosed(): Promise<void> {
     await vi.waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 }
-
-beforeEach(async () => {
-    await resetPromptTemplates();
-});
 
 describe("creating", () => {
     it("opens an empty form with the save button disabled", async () => {
@@ -102,6 +65,7 @@ describe("creating", () => {
     });
 
     it("saves the template with trimmed name and description, then closes the form", async () => {
+        await useTemplates();
         const user = renderManager();
         await openNewForm(user);
 
@@ -127,6 +91,7 @@ describe("creating", () => {
         ["saved", "Save Template"],
         ["cancelled", "Cancel"],
     ])("starts the next new template blank after one was %s", async (_, finish) => {
+        await useTemplates();
         const user = renderManager({ currentPrompts: { system: "", generation: "" } });
         await openNewForm(user);
         await fillTemplateForm(user, { name: "첫째" });
@@ -139,6 +104,7 @@ describe("creating", () => {
     });
 
     it("keeps the form open and logs when saving fails", async () => {
+        await useTemplates();
         const { error } = muteLogger("error");
         const create = vi
             .spyOn(promptTemplateStore, "create")
@@ -159,26 +125,33 @@ describe("creating", () => {
 });
 
 describe("editing", () => {
-    it("opens the form filled with the template and a save-changes button", async () => {
-        await resetPromptTemplates(roleplay);
+    it("opens the form with a save-changes button", async () => {
+        await useTemplates(roleplay);
         const user = renderManager();
 
         await user.click(screen.getByRole("button", { name: "Edit template" }));
 
         screen.getByRole("dialog", { name: "Edit template" });
-        const expected: [FieldKey, string | undefined][] = [
-            ["name", roleplay.name],
-            ["description", roleplay.description],
-            ["system", roleplay.prompts.system],
-            ["generation", roleplay.prompts.generation],
-            ["lore", roleplay.prompts.lore],
-        ];
-        for (const [key, value] of expected) expect(formField(key)).toHaveValue(value ?? "");
         expect(screen.getByRole("button", { name: "Save Changes" })).toBeEnabled();
     });
 
+    it.each<[FieldKey, string]>([
+        ["name", roleplay.name],
+        ["description", roleplay.description],
+        ["system", roleplay.prompts.system],
+        ["generation", roleplay.prompts.generation],
+        ["lore", roleplay.prompts.lore ?? ""],
+    ])("fills the %s field with the template's value", async (key, value) => {
+        await useTemplates(roleplay);
+        const user = renderManager();
+
+        await user.click(screen.getByRole("button", { name: "Edit template" }));
+
+        expect(formField(key)).toHaveValue(value);
+    });
+
     it("updates the existing template instead of adding a new one", async () => {
-        await resetPromptTemplates(roleplay, minimal);
+        await useTemplates(roleplay, minimal);
         const idBefore = promptTemplateStore.templates[0].id;
         const user = renderManager();
 
@@ -198,7 +171,7 @@ describe("editing", () => {
     });
 
     it("does not touch the stored template while the edit is unsaved", async () => {
-        await resetPromptTemplates(roleplay);
+        await useTemplates(roleplay);
         const user = renderManager();
         await user.click(screen.getByRole("button", { name: "Edit template" }));
 
@@ -207,75 +180,5 @@ describe("editing", () => {
 
         expect(promptTemplateStore.templates[0].name).toBe(roleplay.name);
         screen.getByRole("heading", { name: roleplay.name });
-    });
-});
-
-/** The two modal dialogs of the manager and how a user gets to and out of each. */
-const dialogs = [
-    {
-        kind: "form",
-        dialogName: "New template",
-        open: async (user: UserEvent) => {
-            await openNewForm(user);
-            await fillTemplateForm(user, { name: "저장 안 함" });
-        },
-        closeButtons: ["Close", "Cancel"],
-    },
-    {
-        kind: "preview",
-        dialogName: "Preview template",
-        open: async (user: UserEvent) => {
-            await user.click(screen.getByRole("button", { name: "Preview" }));
-        },
-        closeButtons: ["Close preview", "Close"],
-    },
-];
-
-describe.each(dialogs)("dismissing the $kind dialog", ({ dialogName, open, closeButtons }) => {
-    /** Renders the manager with one stored template and opens the dialog. */
-    async function openDialog(): Promise<UserEvent> {
-        await resetPromptTemplates(roleplay);
-        const user = renderManager();
-        await open(user);
-        return user;
-    }
-
-    /** Leaves the stored templates as they were: dismissing must not save the form. */
-    function expectStoreUntouched(): void {
-        expect(promptTemplateStore.templates.map((template) => template.name)).toEqual([
-            roleplay.name,
-        ]);
-    }
-
-    it.each(closeButtons)("closes with the %s button", async (name) => {
-        const user = await openDialog();
-
-        await user.click(screen.getByRole("button", { name }));
-
-        expect(screen.queryByRole("dialog", { name: dialogName })).not.toBeInTheDocument();
-        expectStoreUntouched();
-    });
-
-    it("closes when Escape is pressed inside the dialog", async () => {
-        const user = await openDialog();
-
-        // Focus moves into the dialog by clicking its heading; the key handler sits on the dialog itself.
-        await user.click(within(screen.getByRole("dialog")).getByRole("heading"));
-        await user.keyboard("{Escape}");
-
-        expect(screen.queryByRole("dialog", { name: dialogName })).not.toBeInTheDocument();
-        expectStoreUntouched();
-    });
-
-    it("closes when the backdrop is clicked but not when the dialog itself is", async () => {
-        const user = await openDialog();
-
-        await user.click(within(screen.getByRole("dialog")).getByRole("heading"));
-        screen.getByRole("dialog", { name: dialogName });
-
-        await user.click(screen.getByRole("presentation"));
-
-        expect(screen.queryByRole("dialog", { name: dialogName })).not.toBeInTheDocument();
-        expectStoreUntouched();
     });
 });

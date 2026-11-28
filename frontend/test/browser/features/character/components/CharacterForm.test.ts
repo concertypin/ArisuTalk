@@ -1,5 +1,5 @@
 import { test, expect, describe, vi, beforeEach } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/svelte";
+import { render, screen, waitFor } from "@testing-library/svelte";
 import { userEvent } from "@testing-library/user-event";
 import { fillText } from "@test/utils/user";
 import CharacterForm from "@/features/character/components/CharacterForm.svelte";
@@ -47,8 +47,8 @@ describe("CharacterForm Component", () => {
             },
         });
 
-        expect(screen.getByRole("textbox", { name: /Name/i })).toBeInTheDocument();
-        expect(screen.getByRole("textbox", { name: /Description/i })).toBeInTheDocument();
+        screen.getByRole("textbox", { name: /Name/i });
+        screen.getByRole("textbox", { name: /Description/i });
     });
 
     test("renders edit form when character is provided", () => {
@@ -89,7 +89,7 @@ describe("CharacterForm Component", () => {
 
     test("shows error message when name is empty", async () => {
         const user = userEvent.setup();
-        const { container } = render(CharacterForm, {
+        render(CharacterForm, {
             props: {
                 onCancel: mockOnCancel,
             },
@@ -101,9 +101,8 @@ describe("CharacterForm Component", () => {
         const submitButton = screen.getByRole("button", { name: /Save/i });
         await user.click(submitButton);
 
-        const errorMessage = container.querySelector(".alert-error");
-        expect(errorMessage).toBeTruthy();
-        expect(errorMessage?.textContent).toContain("Name is required");
+        // The form repeats its error above the tabs and in the import panel.
+        screen.getAllByText(/Name is required/);
     });
 
     test("calls onCancel when cancel button is clicked", async () => {
@@ -195,10 +194,7 @@ describe("CharacterForm Component", () => {
             new File(['{"name":"Bad Char"}'], "bad.arisc", { type: "application/json" })
         );
 
-        // The error is rendered in the Import Card panel, next to the file input.
-        const importPanel = fileInput.closest<HTMLElement>('[role="tabpanel"]');
-        expect(importPanel).not.toBeNull();
-        expect(await within(importPanel!).findByText("Invalid file format")).toBeInTheDocument();
+        await screen.findAllByText("Invalid file format");
         expect(characterStore.importCharacter).toHaveBeenCalledOnce();
         expect(mockOnSave).not.toHaveBeenCalled();
     });

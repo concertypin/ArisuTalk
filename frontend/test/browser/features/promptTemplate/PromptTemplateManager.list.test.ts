@@ -1,33 +1,20 @@
-import { describe, it, expect, vi, beforeEach, onTestFinished } from "vitest";
-import { render, screen, within } from "@testing-library/svelte";
-import { userEvent } from "@testing-library/user-event";
-import type { ComponentProps } from "svelte";
-import PromptTemplateManager from "@/features/promptTemplate/components/PromptTemplateManager.svelte";
+import { describe, it, expect, vi, onTestFinished } from "vitest";
+import { screen, within } from "@testing-library/svelte";
 import { promptTemplateStore } from "@/features/promptTemplate/stores/promptTemplateStore.svelte";
 import type { PromptTemplate } from "@/features/promptTemplate";
 import { muteLogger } from "@test/utils/logger";
-import { createTestPromptTemplateDraft, resetPromptTemplates } from "@test/utils/promptTemplate";
+import { createTestPromptTemplateDraft } from "@test/utils/promptTemplate";
+import { renderManager, roleplay, useTemplates } from "@test/utils/promptTemplateManager";
 
-const roleplay = createTestPromptTemplateDraft();
-const minimal = createTestPromptTemplateDraft({
+const sparse = createTestPromptTemplateDraft({
     name: "최소",
     description: "",
     prompts: { system: "", generation: "짧게 답하세요." },
 });
 
-/** Renders the manager and returns the user to drive it. */
-function renderManager(props: ComponentProps<typeof PromptTemplateManager> = {}) {
-    const user = userEvent.setup();
-    render(PromptTemplateManager, { props });
-    return user;
-}
-
-beforeEach(async () => {
-    await resetPromptTemplates();
-});
-
 describe("template list", () => {
     it("shows no list or empty state until the store has loaded", async () => {
+        await useTemplates();
         promptTemplateStore.loaded = false;
         onTestFinished(() => {
             promptTemplateStore.loaded = true;
@@ -41,16 +28,16 @@ describe("template list", () => {
     });
 
     it("lists each template with its name and description", async () => {
-        await resetPromptTemplates(roleplay, minimal);
+        await useTemplates(roleplay, sparse);
         renderManager();
 
         screen.getByRole("heading", { name: roleplay.name });
-        screen.getByRole("heading", { name: minimal.name });
+        screen.getByRole("heading", { name: sparse.name });
         screen.getByText(roleplay.description);
     });
 
     it("marks which prompts each template defines", async () => {
-        await resetPromptTemplates(roleplay, minimal);
+        await useTemplates(roleplay, sparse);
         renderManager();
 
         // One mark per template and prompt, in template order.
@@ -64,19 +51,19 @@ describe("template list", () => {
 
 describe("applying", () => {
     it("passes the template's prompts to onApply", async () => {
-        await resetPromptTemplates(roleplay, minimal);
+        await useTemplates(roleplay, sparse);
         const onApply = vi.fn<(prompts: PromptTemplate["prompts"]) => void>();
         const user = renderManager({ onApply });
 
         await user.click(screen.getAllByRole("button", { name: "Apply template" })[1]);
 
-        expect(onApply).toHaveBeenCalledExactlyOnceWith(minimal.prompts);
+        expect(onApply).toHaveBeenCalledExactlyOnceWith(sparse.prompts);
     });
 });
 
 describe("deleting", () => {
     it("removes only the chosen template", async () => {
-        await resetPromptTemplates(roleplay, minimal);
+        await useTemplates(roleplay, sparse);
         const user = renderManager();
 
         await user.click(screen.getAllByRole("button", { name: "Delete template" })[0]);
@@ -84,12 +71,12 @@ describe("deleting", () => {
         await vi.waitFor(() =>
             expect(screen.queryByRole("heading", { name: roleplay.name })).not.toBeInTheDocument()
         );
-        screen.getByRole("heading", { name: minimal.name });
-        expect(promptTemplateStore.templates.map((t) => t.name)).toEqual([minimal.name]);
+        screen.getByRole("heading", { name: sparse.name });
+        expect(promptTemplateStore.templates.map((t) => t.name)).toEqual([sparse.name]);
     });
 
     it("shows the empty state after the last template is deleted", async () => {
-        await resetPromptTemplates(roleplay);
+        await useTemplates(roleplay);
         const user = renderManager();
 
         await user.click(screen.getByRole("button", { name: "Delete template" }));
@@ -98,7 +85,7 @@ describe("deleting", () => {
     });
 
     it("keeps the template and logs when deletion fails", async () => {
-        await resetPromptTemplates(roleplay);
+        await useTemplates(roleplay);
         const { error } = muteLogger("error");
         const remove = vi
             .spyOn(promptTemplateStore, "delete")
@@ -120,7 +107,7 @@ describe("deleting", () => {
 
 describe("previewing", () => {
     it("shows the name, description and every prompt of the template", async () => {
-        await resetPromptTemplates(roleplay);
+        await useTemplates(roleplay);
         const user = renderManager();
 
         await user.click(screen.getByRole("button", { name: "Preview" }));
@@ -133,20 +120,20 @@ describe("previewing", () => {
     });
 
     it("marks missing prompts as empty and leaves out the absent lore and description", async () => {
-        await resetPromptTemplates(minimal);
+        await useTemplates(sparse);
         const user = renderManager();
 
         await user.click(screen.getByRole("button", { name: "Preview" }));
 
         const dialog = screen.getByRole("dialog", { name: "Preview template" });
-        within(dialog).getByText(minimal.prompts.generation);
+        within(dialog).getByText(sparse.prompts.generation);
         expect(within(dialog).getAllByText("(empty)")).toHaveLength(1);
         expect(within(dialog).queryByText("Description", { exact: true })).not.toBeInTheDocument();
         expect(within(dialog).queryByText("Lore / Author's Note")).not.toBeInTheDocument();
     });
 
     it("applies the template from the preview and closes it", async () => {
-        await resetPromptTemplates(roleplay);
+        await useTemplates(roleplay);
         const onApply = vi.fn<(prompts: PromptTemplate["prompts"]) => void>();
         const user = renderManager({ onApply });
         await user.click(screen.getByRole("button", { name: "Preview" }));

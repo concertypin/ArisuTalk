@@ -246,12 +246,14 @@ Do not write tests that only exercise a library: a zod enum accepts one of its v
 ### Fixtures
 
 - Build test data with a shared fixture from [`test/utils/`](../../frontend/test/utils/), not by hand. Each one returns a complete, realistic object that a test overrides only where it matters:
-  - `character.ts`: `createTestCharacter` (the model for the others), `characterEditor.svelte.ts`: `createCharacterEditor` (drives a settings subpage)
+  - `character.ts`: `createTestCharacter` (the model for the others; nested objects in the overrides merge field by field, arrays are replaced, so `createTestCharacter({ prompt: { description } })` keeps the rest of the prompt), `characterEditor.svelte.ts`: `createCharacterEditor` (drives a settings subpage)
   - `message.ts`: `createTestMessage`, `chat.ts`: `createTestChat`, `persona.ts`: `createTestPersona`
   - `settings.ts`: `createTestSettings`, `createTestLLMConfig`, `resetSettings`
   - `promptTemplate.ts`: `createTestPromptTemplate`, `createTestPromptTemplateDraft`, `resetPromptTemplates`
   - `memory.ts`: `createTestMemory`, `lorebook.ts`: `createTestLoreEntry`, `hook.ts`: `createTestHook`, `asset.ts`: `createTestAsset`
-  - `magicPattern.ts`: `createTestMagicPatternContext`, `imageGen.ts`: `createTestImageGenConfig`
+  - `magicPattern.ts`: `createTestMagicPatternContext` (`history` sets the chat), `imageGen.ts`: `createTestImageGenConfig`
+  - `fixtureTime.ts`: `FIXTURE_TIME` / `FIXTURE_ISO_TIME`, the instant every fixture timestamp uses
+  - `chatList.ts`: `renderChatList`, `promptTemplateManager.ts`: `renderManager`, `useTemplates`, the form helpers
 - Fixture rules:
   - Every call returns a fresh object, so a test may mutate it.
   - A collection that changes behavior (lorebook entries, assets, replace hooks, inlays) defaults to empty, and a test asks for the items it needs.
@@ -297,13 +299,13 @@ it('does not write the pin list', () => {
 
 Helpers in `test/utils/` do the change and register the cleanup for you, so the test needs no `afterEach`. They are for tests that run one at a time; a `.concurrent` test uses the `onTestFinished` of its own test context.
 
-- `globals.ts`: `stubGlobalForTest(name, value)`, `stubLocalStorage()`, `stubGlobalGetter('localStorage', () => { throw ... })`. Use these, not `Object.defineProperty(window, ...)`, which leaves the stub behind.
-- `localStorageMock.ts`: `createFailingStorage('setItem')` makes a storage method throw, as blocked site data or a full quota does.
+- `globals.ts`: `stubGlobalForTest(name, value)`, `stubLocalStorage()`, `createFailingStorage('setItem')` (a storage method throws, as with blocked site data or a full quota), `stubGlobalGetter('localStorage', () => { throw ... })`, `withoutGlobal('matchMedia')`. Use these, not `Object.defineProperty(window, ...)` or `Reflect.deleteProperty(window, ...)`, which leave the change behind. `stubGlobalForTest` and `withoutGlobal` take the `onTestFinished` of a `.concurrent` test's context as a last argument.
+- `localStorageMock.ts`: `createLocalStorageMock()`, the in-memory storage behind `stubLocalStorage()`.
 - `fetch.ts`: `stubFetch()`, `stubPhonebookEnv()`, `requestAt(fetchMock, index)`, `jsonResponse(body, status)`.
 - `logger.ts`: `muteLogger('error', 'warn')` silences expected logs and returns the spies; `captureLogs()` collects what the `Logger` emitted (a muted level is not collected).
 - `dialog.ts`: `stubConfirm(true)` answers `window.confirm`, which `test/setup.ts` bans.
 - `chatEnvironment.ts`: `resetChatProvider()` drops the provider the `chatStore` picked.
-- `mock/`: `vi.mock('comlink', () => import('@test/utils/mock/comlink'))`, the same for `magicPatternParser`, and `createMockAssetStorage()` / `createMockCharacterAdapter()`.
+- `mock/`: `vi.mock('comlink', () => import('@test/utils/mock/comlink'))` (or `importComlinkWithoutExpose()` from the same file to keep the rest of comlink real), the same for `magicPatternParser`, `createMockChatModel()` with `lastChatModelOptions()` / `resetChatModelOptions()` for the LangChain providers, and `createMockAssetStorage()` / `createMockCharacterAdapter()`.
 
 ## Documentation
 

@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import type { Character, Chat } from "@arisutalk/character-spec/v0/Character";
-import { exampleCharacter, exampleChatData } from "@/const/example_data";
+import { exampleChatData } from "@/const/example_data";
 import { LocalStorageAdapter } from "@/features/character/adapters/storage/LocalStorageAdapter";
 import { cloneDeep } from "lodash-es";
+import { createTestCharacter } from "@test/utils/character";
 import { createTestSettings } from "@test/utils/settings";
 
 describe("LocalStorageAdapter", () => {
@@ -27,7 +28,7 @@ describe("LocalStorageAdapter", () => {
     });
 
     it("should save and retrieve a character", async () => {
-        const character: Character = cloneDeep(exampleCharacter);
+        const character: Character = createTestCharacter();
         await adapter.saveCharacter(character);
 
         const retrieved = await adapter.getCharacter(character.id);
@@ -35,7 +36,7 @@ describe("LocalStorageAdapter", () => {
     });
 
     it("should update existing character", async () => {
-        const character: Character = cloneDeep(exampleCharacter);
+        const character: Character = createTestCharacter();
         await adapter.saveCharacter(character);
 
         const updated: Character = { ...character, description: "Maid" };
@@ -46,7 +47,7 @@ describe("LocalStorageAdapter", () => {
     });
 
     it("should delete a character", async () => {
-        const character: Character = cloneDeep(exampleCharacter);
+        const character: Character = createTestCharacter();
         await adapter.saveCharacter(character);
         await adapter.deleteCharacter(character.id);
 
@@ -67,8 +68,8 @@ describe("LocalStorageAdapter", () => {
     });
 
     it("should get all characters", async () => {
-        const char1: Character = cloneDeep(exampleCharacter);
-        const char2: Character = cloneDeep(exampleCharacter);
+        const char1: Character = createTestCharacter();
+        const char2: Character = createTestCharacter();
         char2.id = "char-2";
         char2.name = "Second Character";
         await adapter.saveCharacter(char1);
@@ -101,7 +102,7 @@ describe("LocalStorageAdapter", () => {
     });
 
     it("should export data as ReadableStream", async () => {
-        const character: Character = cloneDeep(exampleCharacter);
+        const character: Character = createTestCharacter();
         await adapter.saveCharacter(character);
 
         const stream = await adapter.exportData();
@@ -129,7 +130,7 @@ describe("LocalStorageAdapter", () => {
 
     it("should import valid data", async () => {
         // First export to get valid data format
-        const char: Character = cloneDeep(exampleCharacter);
+        const char: Character = createTestCharacter();
         await adapter.saveCharacter(char);
         const stream = await adapter.exportData();
 
