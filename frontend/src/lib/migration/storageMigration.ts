@@ -171,7 +171,7 @@ export async function importBackup(backup: { data: Record<string, unknown[]> }):
             // backup cannot wipe the rows that are already stored.
             await db.transaction("rw", table, async () => {
                 await table.clear();
-                await table.bulkAdd(rows as never[]);
+                await table.bulkAdd(rows);
             });
         } catch (e) {
             Logger.error(`[Migration] Failed to import table "${table.name}"`, e);
