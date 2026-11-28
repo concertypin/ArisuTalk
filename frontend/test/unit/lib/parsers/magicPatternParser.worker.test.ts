@@ -31,6 +31,28 @@ describe("parseMagicPatterns through the real scripting worker", () => {
         expect(out).toBe(`${context.character.name}/${context.persona.name}/넷`);
     });
 
+    it("offers char and user as shorthands for the character and persona names", async () => {
+        const context = createTestMagicPatternContext();
+
+        const out = await parseMagicPatterns("{| return char + '/' + user |}", context);
+
+        expect(out).toBe(`${context.character.name}/${context.persona.name}`);
+    });
+
+    it("inserts nothing for a pattern without a return", async () => {
+        const out = await parseMagicPatterns("[{| 21 + 21 |}]", createTestMagicPatternContext());
+
+        expect(out).toBe("[]");
+    });
+
+    it("keeps a pattern that redeclares a provided name", async () => {
+        const pattern = "{| const user = '다른 이름'; return user |}";
+
+        const out = await parseMagicPatterns(pattern, createTestMagicPatternContext());
+
+        expect(out).toBe(pattern);
+    });
+
     it("keeps a pattern whose script throws and still evaluates the others", async () => {
         const out = await parseMagicPatterns(
             "{| throw new Error('boom') |} {| return 'after' |}",

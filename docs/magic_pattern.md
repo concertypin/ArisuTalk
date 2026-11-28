@@ -1,41 +1,67 @@
 # Magic Patterns
 
-Magic Patterns are special patterns that can be used in the prompt to access character properties and current chatting log.
-It is built every time when the prompt is used.
+A magic pattern is a piece of JavaScript inside prompt text, written between `{|` and `|}`. Each pattern runs every time the prompt is built, and its result replaces the pattern in the text.
 
-Patterns start with `{|` and ends with `|}`. Inner text is command. Multi-line is supported.
+```text
+Hello, {| return user; |}. You are talking to {| return char; |}.
+```
 
-All patterns are interpreted, executed on sandboxed JavaScript engine, which means you can use any valid JavaScript syntax as long as it doesn't access outside of the sandbox.
+## Where patterns work
 
-After you write the pattern, you MUST use `return` statement to make the pattern return something! If you don't, it will return empty string.
+Patterns are evaluated in the system prompt, in these sections:
 
-There is no escape mechanism, and all `{|` and `|}` patterns will be treated as magic patterns. It can be escaped by using `{| return "{"+"|"; |}` or similar, using JavaScript string concatenation.
+- the system prompt from Settings → Prompt,
+- the character's description,
+- the persona's description,
+- the character's lorebook entries that are always on.
 
-All properties are read-only, and you can't modify them. Use given functions to store outer data if exists.
+Patterns anywhere else (chat messages, the greeting, the author's note) are sent as written. In a chat without a character, every pattern is left as written.
 
-## Magic Patterns Context
+## Writing a pattern
 
-The following variables/functions are available in the context of magic patterns.
+- The code between `{|` and `|}` runs as the body of a function, so `return` the value to insert. Without a `return`, the pattern becomes an empty string. The code can span several lines.
+- A returned string or number is inserted as is; an object or array is inserted as JSON. An empty pattern (`{| |}`) is left as written.
+- The code runs in strict mode. Do not declare your own `character`, `persona`, `char`, `user` or `chat`: they already exist, so the pattern fails.
+- If the code throws or takes longer than 5 seconds, the pattern is left as written and the error is logged. Patterns run one after another, so slow patterns delay the message.
+- There is no escape syntax. Every `{|` starts a pattern and the first `|}` after it ends one, so `|}` cannot appear inside a pattern. To write `{|` as text, build it in a pattern, e.g. `{| return "{" + "|"; |}`.
 
-- [Safe Variables](https://github.com/nyariv/SandboxJS?tab=readme-ov-file#safe-globals) and [Safe Prototypes](https://github.com/nyariv/SandboxJS?tab=readme-ov-file#safe-prototypes) in SandboxJS.
-- `console.log`: Logs a message to the console.
-- `character`: The character object.
-- `char`: Alias for `character.name`.
-- `persona`: The user's persona object.
-- `user`: Alias for `persona.name`.
-- `chat(a, b)`: Function to access current chatting log from `a`-th to `b`-th. (0-indexed, start and end are inclusive)
-  - Index 0 is always the **newest** message: 0 means the newest message, 1 means the second newest message, and so on.
-  - Negative indexes count from the other end: -1 means the oldest message, -2 means the second oldest message, and so on.
-  - The result lists the messages in the order the indexes go from `a` to `b`, so `a` greater than `b` gives the reverse order.
-  - If `a` or `b` is out of range, it is clamped to the valid range.
-  - Examples, for a history of `m1` (oldest) … `m5` (newest):
-    - `chat(0, 0)` → `[m5]`
-    - `chat(0, 2)` → `[m5, m4, m3]` (newest first)
-    - `chat(2, 0)` → `[m3, m4, m5]` (oldest first)
-    - `chat(-1, -2)` → `[m1, m2]`
-    - `chat(-1, 0)` → `[m1, m2, m3, m4, m5]` (the whole history, oldest first)
-    - `chat(0, 99)` → `[m5, m4, m3, m2, m1]`
-- `sessionStorage`: `Record<string,string>` typed temporary storage, saved on [`window.sessionStorage`](https://developer.mozilla.org/docs/Web/API/Window/sessionStorage).
-  - Doesn't provide any collision protection, so use unique keys.
-    - This is intended to be used for communicating with other magic patterns in the same prompt, or even other prompts in the same session.
-  - Data is cleared when the browser tab is closed.
+## What a pattern can use
+
+Patterns run in an isolated JavaScript sandbox with the standard built-ins (`Math`, `JSON`, `Date`, …) and these values:
+
+| Name | What it is |
+| --- | --- |
+| `character` | The character being chatted with (the full character object). |
+| `char` | Shorthand for `character.name`. |
+| `persona` | The user's persona: `{ name, description }`. Without an active persona, the name is `"User"`. |
+| `user` | Shorthand for `persona.name`. |
+| `chat(a, b)` | Messages from the chat history; see [`chat(a, b)`](#chata-b). |
+| `storage` | `getItem`, `setItem`, `removeItem`, `clear`, `key` and `length`, like `sessionStorage`. Each character has its own storage, shared by that character's patterns and scripts, and it is cleared when the page reloads. Use it to pass values between patterns; there is no collision protection, so pick unique keys. |
+| `console.log` | Accepted, but its output is not shown anywhere yet. |
+
+`character` and `persona` are copies: changing them inside a pattern affects nothing outside it. Each pattern runs separately, so variables do not carry over from one pattern to the next. Network access is not available.
+
+## `chat(a, b)`
+
+Returns the messages from index `a` to index `b`, both inclusive. The history includes the message being sent.
+
+- `0` is the newest message, `1` the second newest, and so on.
+- `-1` is the oldest message, `-2` the second oldest, and so on.
+- The result starts at the message `a` points to and ends at the one `b` points to. Compare the messages, not the numbers: `chat(0, 2)` is newest first, while `chat(-1, 0)` is the whole history oldest first.
+- Indexes past either end are clamped to the history.
+
+Each message has `id`, `role`, `content` (the text; empty for non-text content) and, when known, `timestamp`.
+
+<details>
+<summary>Examples, for a history <code>m1</code> (oldest) … <code>m5</code> (newest)</summary>
+
+| Call | Result |
+| --- | --- |
+| `chat(0, 0)` | `[m5]` (the newest message) |
+| `chat(0, 2)` | `[m5, m4, m3]` (newest first) |
+| `chat(2, 0)` | `[m3, m4, m5]` (oldest first) |
+| `chat(-1, -2)` | `[m1, m2]` |
+| `chat(-1, 0)` | `[m1, m2, m3, m4, m5]` (the whole history, oldest first) |
+| `chat(0, 99)` | `[m5, m4, m3, m2, m1]` |
+
+</details>

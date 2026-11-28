@@ -1,12 +1,10 @@
 /**
  * @fileoverview Magic Pattern Parser.
  *
- * Magic patterns are embeddable JavaScript expressions inside prompt text
- * using the syntax: {| javascript code |}
- *
- * Execution runs in the QuickJS sandbox via the scripting worker, providing
- * safe isolation while giving access to `character`, `persona`, and `chat`
- * context variables inside pattern code.
+ * Magic patterns are pieces of JavaScript inside prompt text, written as
+ * {| code |}. They run in the scripting worker's sandbox, which gives them
+ * `character`, `persona`, `chat` and the aliases `char` (character name) and
+ * `user` (persona name). See docs/magic_pattern.md.
  *
  * @example
  * ```typescript
@@ -60,9 +58,9 @@ const TEST_REGEX = /\{\|[\s\S]*?\|\}/;
 const EXEC_REGEX = /\{\|([\s\S]*?)\|\}/g;
 
 /**
- * Builds the JavaScript source that runs inside the QuickJS sandbox.
- * Injects `character`, `persona`, and `chat` as local variables before
- * executing the user's pattern code.
+ * Builds the JavaScript source that runs inside the sandbox.
+ * Injects `character`, `persona`, `char`, `user` and `chat` as local variables
+ * before the user's pattern code.
  */
 function buildSandboxCode(
     code: string,
@@ -78,6 +76,8 @@ function buildSandboxCode(
         `"use strict";`,
         `const character = ${characterJson};`,
         `const persona = ${personaJson};`,
+        `const char = character.name;`,
+        `const user = persona.name;`,
         `const _messages = ${messagesJson};`,
         [
             `const chat = (a, b) => {`,
@@ -97,10 +97,8 @@ function buildSandboxCode(
 /**
  * Parses and executes magic patterns in text.
  *
- * Magic patterns use the syntax: {| javascript code |}
- * The code can be any expression (return value is used) or a statement block
- * with an explicit `return`. Context variables `character`, `persona`, and
- * `chat` are available inside the sandbox.
+ * Each {| code |} runs as a function body, so it must `return` the value to
+ * insert; without a `return` the pattern becomes an empty string.
  *
  * @param text - The text containing magic patterns.
  * @param context - Context available to pattern scripts.
@@ -175,7 +173,8 @@ export async function parseMagicPatterns(
             } else {
                 const raw = execResult.result;
                 let display: string;
-                if (raw === undefined) {
+                // The sandbox hands back a missing return value as null, not undefined.
+                if (raw === undefined || raw === null) {
                     display = "";
                 } else if (typeof raw === "object") {
                     display = JSON.stringify(raw);
