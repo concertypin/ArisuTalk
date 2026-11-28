@@ -85,6 +85,7 @@ const opfsRoot = {
     },
 };
 
+// jsdom has no `navigator.storage`, so there is no accessor for `vi.spyOn` to wrap.
 Object.defineProperty(navigator, "storage", {
     configurable: true,
     value: { getDirectory: async () => opfsRoot },

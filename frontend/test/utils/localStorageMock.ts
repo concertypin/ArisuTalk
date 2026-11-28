@@ -1,66 +1,19 @@
-export class LocalStorageMock implements Storage {
-    private store: Map<string, string>;
-
-    constructor() {
-        this.store = new Map<string, string>();
-    }
-
-    clear(): void {
-        this.store.clear();
-    }
-
-    getItem(key: string): string | null {
-        return this.store.has(key) ? this.store.get(key)! : null;
-    }
-
-    setItem(key: string, value: string): void {
-        this.store.set(key, value);
-    }
-
-    removeItem(key: string): void {
-        this.store.delete(key);
-    }
-
-    get length(): number {
-        return this.store.size;
-    }
-
-    key(index: number): string | null {
-        if (index < 0 || index >= this.store.size) {
-            return null;
-        }
-        const keys = Array.from(this.store.keys());
-        return keys[index];
-    }
-}
+/**
+ * @fileoverview An in-memory `Storage` for tests, as spies so calls can be asserted.
+ */
+import { onTestFinished, vi } from "vitest";
 
 /**
- * Creates a LocalStorageMock with vitest spy functions for test assertions.
- * This is useful when you need to verify that localStorage methods were called.
- *
- * @param vi - The vitest module import
- * @returns A LocalStorageMock instance with all methods wrapped in vi.fn()
- *
- * @example
- * ```ts
- * import { describe, beforeEach, vi } from 'vitest';
- * import { createLocalStorageMock } from '@test/utils/localStorageMock';
- *
- * describe('MyTest', () => {
- *   let localStorageMock: Storage;
- *
- *   beforeEach(() => {
- *     localStorageMock = createLocalStorageMock(vi);
- *     vi.stubGlobal('localStorage', localStorageMock);
- *   });
- * });
- * ```
+ * Creates an in-memory `localStorage` stand-in with every method wrapped in `vi.fn()`.
+ * Use {@link stubLocalStorage} from `@test/utils/globals` to also install it as the global.
+ * @returns A fresh, empty storage.
  */
-export function createLocalStorageMock(vi: (typeof import("vitest"))["vi"]): Storage {
+export function createLocalStorageMock(): Storage {
     let store: Record<string, string> = {};
 
     return {
-        getItem: vi.fn((key: string) => store[key] || null),
+        // `in` and not `||`, so a stored empty string comes back as an empty string.
+        getItem: vi.fn((key: string) => (key in store ? store[key] : null)),
         setItem: vi.fn((key: string, value: string) => {
             store[key] = value.toString();
         }),
@@ -80,4 +33,24 @@ export function createLocalStorageMock(vi: (typeof import("vitest"))["vi"]): Sto
     };
 }
 
-export default LocalStorageMock;
+/**
+ * Installs a storage whose `failOn` method throws, as a browser with blocked site data or a full quota
+ * does. The global is restored when the test finishes.
+ * @param failOn - The storage method that throws.
+ * @param error - What it throws.
+ * @returns The installed storage.
+ */
+export function createFailingStorage(
+    failOn: "getItem" | "setItem" | "removeItem",
+    error: Error = new Error("storage disabled")
+): Storage {
+    const storage = createLocalStorageMock();
+    vi.mocked(storage[failOn]).mockImplementation(() => {
+        throw error;
+    });
+    vi.stubGlobal("localStorage", storage);
+    onTestFinished(() => {
+        vi.unstubAllGlobals();
+    });
+    return storage;
+}

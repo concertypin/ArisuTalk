@@ -1,14 +1,22 @@
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, test, type Mock } from "vitest";
 import * as apiClient from "@/lib/api/client";
+import { requestAt, stubFetch, stubPhonebookEnv } from "@test/utils/fetch";
+import { muteLogger } from "@test/utils/logger";
 
 describe("api client shorthands", () => {
-    afterEach(() => {
-        vi.restoreAllMocks();
+    let fetchMock: Mock<typeof fetch>;
+
+    beforeEach(() => {
+        fetchMock = stubFetch();
+        fetchMock.mockRejectedValue(new Error("fetch failed"));
+        stubPhonebookEnv();
+        muteLogger("warn", "error");
     });
 
-    test("get calls fetch with GET", async () => {
-        vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("fetch failed"));
+    test("get calls fetch with GET and reports the failure", async () => {
         const result = await apiClient.get("/foo");
+
+        expect(requestAt(fetchMock).init.method).toBe("GET");
         expect(result.ok).toBe(false);
         if (!result.ok) {
             expect(result.error).toBeTruthy();
@@ -16,37 +24,39 @@ describe("api client shorthands", () => {
     });
 
     test("post stringifies body when provided", async () => {
-        const stringifySpy = vi.spyOn(JSON, "stringify");
         const payload = { a: 1 };
 
-        vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("fetch failed"));
         await apiClient.post("/items", payload);
 
-        expect(stringifySpy).toHaveBeenCalledWith(payload);
+        expect(requestAt(fetchMock).init.body).toBe(JSON.stringify(payload));
     });
 
-    test("post without body calls fetch", async () => {
-        vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("fetch failed"));
+    test("post without body sends no body", async () => {
         const result = await apiClient.post("/items");
+
+        expect(requestAt(fetchMock).init.body).toBeUndefined();
         expect(result.ok).toBe(false);
     });
 
     test("patch stringifies body when provided", async () => {
-        vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("fetch failed"));
         const payload = { b: 2 };
+
         await apiClient.patch("/items/1", payload);
-        // At least the request was sent (no error thrown)
-        expect(fetch).toHaveBeenCalled();
+
+        const { init } = requestAt(fetchMock);
+        expect(init.method).toBe("PATCH");
+        expect(init.body).toBe(JSON.stringify(payload));
     });
 
     test("del calls fetch with DELETE", async () => {
-        vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("fetch failed"));
         const result = await apiClient.del("/items/1");
+
+        expect(requestAt(fetchMock).init.method).toBe("DELETE");
         expect(result.ok).toBe(false);
     });
 
     test("apiRequest returns error response on failure", async () => {
-        vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("network error"));
+        fetchMock.mockRejectedValue(new Error("network error"));
         const result = await apiClient.get("/x");
         expect(result.ok).toBe(false);
         if (!result.ok) {

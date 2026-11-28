@@ -7,6 +7,7 @@ import { toastStore } from "@/lib/stores/toast.svelte";
 import { versionInfo, type VersionInfo } from "@/lib/stores/versionInfo.svelte";
 import { Logger } from "@common/logger/Logger";
 import { createTestSettings } from "@test/utils/settings";
+import { muteLogger } from "@test/utils/logger";
 
 const migration = vi.hoisted(() => ({
     exportDataAsBlob: vi.fn<() => Promise<Blob>>(),
@@ -27,7 +28,7 @@ function clearToasts() {
 describe("AdvancedSettings", () => {
     beforeEach(() => {
         settings.value = createTestSettings();
-        vi.spyOn(Logger, "error").mockImplementation(() => {});
+        muteLogger("error");
         migration.exportDataAsBlob.mockReset();
         migration.parseBackupFile.mockReset();
         migration.importBackup.mockReset();

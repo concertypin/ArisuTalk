@@ -6,8 +6,7 @@
  * of a mock re-implementation. Scripts run in `runInVm`, which is not the QuickJS sandbox; the
  * "real scripting worker" block at the end calls the real `api` of `worker/scripting/main`.
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { Logger, type AnyLogEntry } from "@common/logger/Logger";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { HookService } from "@/lib/services/HookService";
 import { getRegexWorker, getScriptingWorker } from "@/lib/workers/workerClient";
 import { api as regexApi } from "@worker/regex/main";
@@ -15,11 +14,12 @@ import { api as scriptingApi } from "@worker/scripting/main";
 import type { Character } from "@arisutalk/character-spec/v0/Character";
 import { createTestPersona } from "@test/utils/persona";
 import { mockScriptingWorker, mockWorkerApi, runInVm } from "@test/utils/mockWorkerApi";
+import { captureLogs, type CapturedLogs } from "@test/utils/logger";
 import type { ReplaceHookEntity } from "@arisutalk/character-spec/v0/Executables";
 import { createTestCharacter } from "@test/utils/character";
 import { createTestHook } from "@test/utils/hook";
 
-vi.mock("comlink", () => ({ expose: vi.fn() }));
+vi.mock("comlink", () => import("@test/utils/mock/comlink"));
 vi.mock("@/lib/workers/workerClient", () => ({
     getRegexWorker: vi.fn(),
     getScriptingWorker: vi.fn(),
@@ -64,8 +64,7 @@ function characterWith(hooks: Partial<ReplaceHooks>): Character {
 
 describe("HookService with scripted hooks", () => {
     let service: HookService;
-    let logs: AnyLogEntry[];
-    let detach: () => void;
+    let logs: CapturedLogs;
     const execute = vi.fn(runInVm);
 
     beforeEach(() => {
@@ -76,12 +75,7 @@ describe("HookService with scripted hooks", () => {
         execute.mockImplementation(runInVm);
         vi.mocked(getRegexWorker).mockResolvedValue(mockWorkerApi(regexApi));
         vi.mocked(getScriptingWorker).mockResolvedValue(mockScriptingWorker(execute));
-        logs = [];
-        detach = Logger.onLog((entry) => logs.push(entry));
-    });
-
-    afterEach(() => {
-        detach();
+        logs = captureLogs();
     });
 
     describe("without hooks", () => {
@@ -253,7 +247,7 @@ describe("HookService with scripted hooks", () => {
             const out = await service.process("a cat", character, "input");
 
             expect(out).toBe("a dog");
-            expect(logs).toContainEqual(
+            expect(logs.entries).toContainEqual(
                 expect.objectContaining({
                     level: "script.hook.error",
                     data: {
@@ -263,7 +257,7 @@ describe("HookService with scripted hooks", () => {
                     },
                 })
             );
-            expect(logs.some((e) => e.level === "error")).toBe(true);
+            expect(logs.entries.some((e) => e.level === "error")).toBe(true);
         });
     });
 
@@ -367,7 +361,7 @@ describe("HookService with scripted hooks", () => {
             });
 
             expect(await service.process("a cat", character, "input")).toBe("a dog");
-            expect(logs.some((e) => e.level === "script.hook.error")).toBe(true);
+            expect(logs.entries.some((e) => e.level === "script.hook.error")).toBe(true);
         });
     });
 
@@ -379,7 +373,7 @@ describe("HookService with scripted hooks", () => {
 
             await service.process("a", character, "input");
 
-            const events = logs.filter((e) => e.level.startsWith("script.hook."));
+            const events = logs.entries.filter((e) => e.level.startsWith("script.hook."));
             expect(events.map((e) => e.level)).toEqual([
                 "script.hook.start",
                 "script.hook.complete",

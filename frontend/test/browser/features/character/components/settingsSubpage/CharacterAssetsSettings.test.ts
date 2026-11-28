@@ -4,16 +4,10 @@ import CharacterAssetsSettings from "@/features/character/components/settingsSub
 import type { Character } from "@arisutalk/character-spec/v0/Character";
 import { createTestCharacter } from "@test/utils/character";
 import { createTestAsset } from "@test/utils/asset";
-import type { IAssetStorageAdapter } from "@/lib/interfaces";
+import { createMockAssetStorage } from "@test/utils/mock/assetStorage";
 
 // Mock the asset storage resolver
-const mockAssetStorage: IAssetStorageAdapter = {
-    init: vi.fn(async () => {}),
-    saveAsset: vi.fn(async (name: string) => new URL(`local://opfs/${name}`)),
-    getAssetUrl: vi.fn(async () => "blob:mock-url"),
-    getAssetBlob: vi.fn(async () => new Blob()),
-    deleteAsset: vi.fn(async () => {}),
-};
+const mockAssetStorage = createMockAssetStorage();
 
 vi.mock("@/features/character/adapters/assetStorage/assetStorageResolver", () => ({
     getAssetStorage: () => mockAssetStorage,

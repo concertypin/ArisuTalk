@@ -11,7 +11,7 @@ import { createTestMessage } from "@test/utils/message";
 import { createTestCharacter } from "@test/utils/character";
 import { createTestMagicPatternContext } from "@test/utils/magicPattern";
 
-vi.mock("comlink", () => ({ expose: vi.fn() }));
+vi.mock("comlink", () => import("@test/utils/mock/comlink"));
 // The getter hands out the real worker api, so no test has to configure a shared mock.
 vi.mock("@/lib/workers/workerClient", async () => {
     const { api } = await import("@worker/scripting/main");

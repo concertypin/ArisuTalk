@@ -29,15 +29,11 @@ vi.mock("@/lib/workers/workerClient", () => ({
             text.replace(new RegExp(pattern, "g"), replacement)
         ),
     })),
-    getScriptingWorker: vi.fn(async () => ({
-        execute: vi.fn(async (code: string) => ({
-            // Scripting worker is used for testing purposes
-            // No actual worker making, since Node has no compatible Web Worker API
-            // oxlint-disable-next-line no-eval
-            result: eval(code) as unknown,
-            logs: [],
-        })),
-    })),
+    // Node has no Web Worker API, so `vm` stands in for the scripting worker.
+    getScriptingWorker: vi.fn(async () => {
+        const { mockScriptingWorker, runInVm } = await import("@test/utils/mockWorkerApi");
+        return mockScriptingWorker(vi.fn(runInVm));
+    }),
 }));
 
 // Hoisted factory: it cannot import the settings fixture, which itself imports the mocked module.

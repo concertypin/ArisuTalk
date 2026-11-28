@@ -1,7 +1,7 @@
-import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { LocalStoragePersonaAdapter } from "@/lib/adapters/storage/persona/LocalStoragePersonaAdapter";
 import { createTestPersona } from "@test/utils/persona";
-import { createLocalStorageMock } from "@test/utils/localStorageMock";
+import { stubLocalStorage } from "@test/utils/globals";
 
 describe("LocalStoragePersonaAdapter", () => {
     let adapter: LocalStoragePersonaAdapter;
@@ -9,11 +9,8 @@ describe("LocalStoragePersonaAdapter", () => {
 
     beforeEach(() => {
         // create localStorage mock
-        vi.stubGlobal("localStorage", createLocalStorageMock(vi));
+        stubLocalStorage();
         adapter = new LocalStoragePersonaAdapter();
-    });
-    afterEach(() => {
-        vi.unstubAllGlobals();
     });
 
     it("should initialize", async () => {

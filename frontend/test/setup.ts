@@ -12,7 +12,7 @@ import "@test/utils/setHTML";
 beforeEach(() => {
     try {
         if (typeof localStorage === "undefined" || typeof localStorage.clear !== "function") {
-            vi.stubGlobal("localStorage", createLocalStorageMock(vi));
+            vi.stubGlobal("localStorage", createLocalStorageMock());
         }
 
         if (typeof localStorage !== "undefined") {

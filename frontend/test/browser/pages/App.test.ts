@@ -11,6 +11,7 @@ import { registerServiceWorker } from "@/lib/serviceWorker";
 import { getCurrentPath } from "@/lib/router.svelte";
 import { getPlugin } from "@/lib/plugins/types";
 import { Logger } from "@common/logger/Logger";
+import { muteLogger } from "@test/utils/logger";
 
 /** Held shut until a test opens it, so a route can stay in its loading state on demand. */
 const slowRoute = vi.hoisted(() => Promise.withResolvers<void>());
@@ -50,7 +51,7 @@ describe("App", () => {
         settings.isLoaded = false;
         installSettings({ theme: "light", fontFamily: "system-ui", fontSize: 20 });
         vi.spyOn(settings, "save").mockResolvedValue(undefined);
-        vi.spyOn(Logger, "error").mockImplementation(() => {});
+        muteLogger("error");
     });
 
     afterEach(async () => {
@@ -138,7 +139,7 @@ describe("App", () => {
         });
 
         it("registers and initializes the first-party memory plugin", async () => {
-            const info = vi.spyOn(Logger, "info").mockImplementation(() => {});
+            const info = muteLogger("info").info;
 
             render(App);
 

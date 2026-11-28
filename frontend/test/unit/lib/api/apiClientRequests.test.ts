@@ -2,26 +2,17 @@
  * @fileoverview Behavior of the Phonebook API client: URL building, auth header, body encoding and
  * response/error mapping. `fetch` is stubbed, so nothing reaches the network.
  */
-import { assert, beforeEach, describe, expect, test, vi, onTestFinished } from "vitest";
+import { assert, beforeEach, describe, expect, test, vi, type Mock } from "vitest";
 import * as apiClient from "@/lib/api/client";
+import {
+    PHONEBOOK_TEST_URL,
+    jsonResponse,
+    requestAt,
+    stubFetch,
+    stubPhonebookEnv,
+} from "@test/utils/fetch";
 import { Logger } from "@common/logger/Logger";
-import { requestUrl } from "@test/utils/fetch";
-
-const BASE_URL = "https://phonebook.test";
-
-type FetchMock = ReturnType<typeof vi.fn<typeof fetch>>;
-
-/** Reads the `[url, init]` pair of the n-th `fetch` call. */
-function callAt(fetchMock: FetchMock, index = 0) {
-    const call = fetchMock.mock.calls[index];
-    if (!call) throw new Error(`fetch was not called ${index + 1} time(s)`);
-    const [input, init] = call;
-    return { url: requestUrl(input), init: init ?? {} };
-}
-
-function jsonResponse(body: unknown, status = 200): Response {
-    return new Response(JSON.stringify(body), { status });
-}
+import { muteLogger } from "@test/utils/logger";
 
 /** Reads the `file` entry of a multipart request body as a File, or null. */
 function uploadedFile(init: RequestInit): File | null {
@@ -31,28 +22,20 @@ function uploadedFile(init: RequestInit): File | null {
 }
 
 describe("api client requests", () => {
-    let fetchMock: FetchMock;
+    let fetchMock: Mock<typeof fetch>;
 
     beforeEach(() => {
-        fetchMock = vi.fn<typeof fetch>();
-        vi.stubGlobal("fetch", fetchMock);
-        vi.stubEnv("VITE_PHONEBOOK_BASE_URL", BASE_URL);
-        vi.spyOn(Logger, "warn").mockImplementation(() => {});
-        vi.spyOn(Logger, "error").mockImplementation(() => {});
-        onTestFinished(() => {
-            apiClient.setTokenProvider(null);
-            vi.unstubAllGlobals();
-            vi.unstubAllEnvs();
-            vi.restoreAllMocks();
-        });
+        fetchMock = stubFetch();
+        stubPhonebookEnv();
+        muteLogger("warn", "error");
     });
 
     describe("URL and method", () => {
         test("prefixes the path with the configured base URL", async () => {
             fetchMock.mockResolvedValue(jsonResponse({ ok: 1 }));
             await apiClient.get("/api/characters");
-            const { url, init } = callAt(fetchMock);
-            expect(url).toBe(`${BASE_URL}/api/characters`);
+            const { url, init } = requestAt(fetchMock);
+            expect(url).toBe(`${PHONEBOOK_TEST_URL}/api/characters`);
             expect(init.method).toBe("GET");
         });
 
@@ -60,7 +43,7 @@ describe("api client requests", () => {
             vi.stubEnv("VITE_PHONEBOOK_BASE_URL", "");
             fetchMock.mockResolvedValue(jsonResponse({}));
             await apiClient.get("/x");
-            expect(callAt(fetchMock).url).toBe("https://phonebook.back.arisutalk.moe/x");
+            expect(requestAt(fetchMock).url).toBe("https://phonebook.back.arisutalk.moe/x");
         });
 
         test.each([
@@ -70,7 +53,7 @@ describe("api client requests", () => {
         ])("%s sends a %s request", async (_name, method, send) => {
             fetchMock.mockResolvedValue(jsonResponse({}));
             await send();
-            expect(callAt(fetchMock).init.method).toBe(method);
+            expect(requestAt(fetchMock).init.method).toBe(method);
         });
     });
 
@@ -78,7 +61,7 @@ describe("api client requests", () => {
         test("serializes the body as JSON and sets the content type", async () => {
             fetchMock.mockResolvedValue(jsonResponse({}));
             await apiClient.post("/items", { name: "Kei", tags: ["a", "b"] });
-            const { init } = callAt(fetchMock);
+            const { init } = requestAt(fetchMock);
             expect(init.body).toBe(JSON.stringify({ name: "Kei", tags: ["a", "b"] }));
             expect(new Headers(init.headers).get("Content-Type")).toBe("application/json");
         });
@@ -86,7 +69,7 @@ describe("api client requests", () => {
         test("sends no body and no content type when none is given", async () => {
             fetchMock.mockResolvedValue(jsonResponse({}));
             await apiClient.post("/api/check");
-            const { init } = callAt(fetchMock);
+            const { init } = requestAt(fetchMock);
             expect(init.body).toBeUndefined();
             expect(new Headers(init.headers).has("Content-Type")).toBe(false);
         });
@@ -95,8 +78,8 @@ describe("api client requests", () => {
             fetchMock.mockImplementation(async () => jsonResponse({}));
             await apiClient.post("/items", 0);
             await apiClient.post("/items", "");
-            expect(callAt(fetchMock, 0).init.body).toBe("0");
-            expect(callAt(fetchMock, 1).init.body).toBe('""');
+            expect(requestAt(fetchMock, 0).init.body).toBe("0");
+            expect(requestAt(fetchMock, 1).init.body).toBe('""');
         });
 
         test("uploadBlob posts multipart form data with the given filename and no JSON content type", async () => {
@@ -105,7 +88,7 @@ describe("api client requests", () => {
 
             const res = await apiClient.uploadBlob("/api/upload", blob, "avatar.png");
 
-            const { init } = callAt(fetchMock);
+            const { init } = requestAt(fetchMock);
             expect(init.method).toBe("POST");
             expect(uploadedFile(init)?.name).toBe("avatar.png");
             expect(new Headers(init.headers).has("Content-Type")).toBe(false);
@@ -115,7 +98,7 @@ describe("api client requests", () => {
         test("uploadBlob names the file `blob` when no filename is given", async () => {
             fetchMock.mockResolvedValue(jsonResponse({}));
             await apiClient.uploadBlob("/api/upload", new Blob(["x"]));
-            expect(uploadedFile(callAt(fetchMock).init)?.name).toBe("blob");
+            expect(uploadedFile(requestAt(fetchMock).init)?.name).toBe("blob");
         });
     });
 
@@ -129,10 +112,10 @@ describe("api client requests", () => {
             await apiClient.get("/b");
 
             expect(provider).toHaveBeenCalledTimes(2);
-            expect(new Headers(callAt(fetchMock, 0).init.headers).get("Authorization")).toBe(
+            expect(new Headers(requestAt(fetchMock, 0).init.headers).get("Authorization")).toBe(
                 "Bearer jwt-1"
             );
-            expect(new Headers(callAt(fetchMock, 1).init.headers).get("Authorization")).toBe(
+            expect(new Headers(requestAt(fetchMock, 1).init.headers).get("Authorization")).toBe(
                 "Bearer jwt-1"
             );
         });
@@ -141,7 +124,7 @@ describe("api client requests", () => {
             apiClient.setTokenProvider(async () => null);
             fetchMock.mockResolvedValue(jsonResponse({}));
             await apiClient.get("/a");
-            expect(new Headers(callAt(fetchMock).init.headers).has("Authorization")).toBe(false);
+            expect(new Headers(requestAt(fetchMock).init.headers).has("Authorization")).toBe(false);
         });
 
         test("sends the request unauthenticated and logs a warning when the provider throws", async () => {
@@ -154,7 +137,7 @@ describe("api client requests", () => {
             const res = await apiClient.get("/a");
 
             expect(res.ok).toBe(true);
-            expect(new Headers(callAt(fetchMock).init.headers).has("Authorization")).toBe(false);
+            expect(new Headers(requestAt(fetchMock).init.headers).has("Authorization")).toBe(false);
             expect(Logger.warn).toHaveBeenCalledWith(
                 expect.stringContaining("auth token"),
                 failure
@@ -166,7 +149,7 @@ describe("api client requests", () => {
             apiClient.setTokenProvider(null);
             fetchMock.mockResolvedValue(jsonResponse({}));
             await apiClient.get("/a");
-            expect(new Headers(callAt(fetchMock).init.headers).has("Authorization")).toBe(false);
+            expect(new Headers(requestAt(fetchMock).init.headers).has("Authorization")).toBe(false);
         });
     });
 

@@ -36,7 +36,7 @@ describe("CharacterForm Component", () => {
         mockCharacter = createTestCharacter();
 
         characterStore.characters = [];
-        characterStore.importCharacter = vi.fn();
+        vi.mocked(characterStore.importCharacter).mockReset();
     });
 
     test("renders create form when no character is provided", () => {
@@ -143,10 +143,7 @@ describe("CharacterForm Component", () => {
 
     test("handles character import", async () => {
         const user = userEvent.setup();
-        characterStore.importCharacter = vi.fn().mockResolvedValue({
-            success: true,
-            character: mockCharacter,
-        });
+        vi.mocked(characterStore.importCharacter).mockResolvedValue({ success: true });
 
         render(CharacterForm, {
             props: {
@@ -176,7 +173,7 @@ describe("CharacterForm Component", () => {
 
     test("shows import error when import fails", async () => {
         const user = userEvent.setup();
-        characterStore.importCharacter = vi.fn().mockResolvedValue({
+        vi.mocked(characterStore.importCharacter).mockResolvedValue({
             success: false,
             error: "Invalid file format",
         });

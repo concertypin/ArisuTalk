@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { registerServiceWorker } from "@/lib/serviceWorker";
-import { Logger } from "@common/logger/Logger";
+import { muteLogger } from "@test/utils/logger";
 
 describe("registerServiceWorker", () => {
     afterEach(() => {
@@ -10,7 +10,7 @@ describe("registerServiceWorker", () => {
 
     it("logs and returns without registering when the browser has no service worker support", async () => {
         vi.stubGlobal("navigator", {});
-        const info = vi.spyOn(Logger, "info").mockImplementation(() => {});
+        const info = muteLogger("info").info;
 
         await expect(registerServiceWorker()).resolves.toBeUndefined();
 
@@ -25,7 +25,7 @@ describe("registerServiceWorker", () => {
                 active: { state: "activated" },
             });
         vi.stubGlobal("navigator", { serviceWorker: { register } });
-        const info = vi.spyOn(Logger, "info").mockImplementation(() => {});
+        const info = muteLogger("info").info;
 
         await registerServiceWorker();
 
@@ -41,7 +41,7 @@ describe("registerServiceWorker", () => {
             .fn<() => Promise<{ scope: string; active: { state: string } | null }>>()
             .mockResolvedValue({ scope: "https://app.test/", active: null });
         vi.stubGlobal("navigator", { serviceWorker: { register } });
-        const info = vi.spyOn(Logger, "info").mockImplementation(() => {});
+        const info = muteLogger("info").info;
 
         await registerServiceWorker();
 
@@ -55,7 +55,7 @@ describe("registerServiceWorker", () => {
         const failure = new Error("script fetch failed");
         const register = vi.fn<() => Promise<never>>().mockRejectedValue(failure);
         vi.stubGlobal("navigator", { serviceWorker: { register } });
-        const warn = vi.spyOn(Logger, "warn").mockImplementation(() => {});
+        const warn = muteLogger("warn").warn;
 
         await expect(registerServiceWorker()).resolves.toBeUndefined();
 
@@ -65,7 +65,7 @@ describe("registerServiceWorker", () => {
     it("wraps a non-Error rejection reason in an Error before warning", async () => {
         const register = vi.fn<() => Promise<never>>().mockRejectedValue("blocked by policy");
         vi.stubGlobal("navigator", { serviceWorker: { register } });
-        const warn = vi.spyOn(Logger, "warn").mockImplementation(() => {});
+        const warn = muteLogger("warn").warn;
 
         await registerServiceWorker();
 

@@ -293,6 +293,16 @@ it('does not write the pin list', () => {
 });
 ```
 
+Helpers in `test/utils/` do the change and register the cleanup for you, so the test needs no `afterEach`. They are for tests that run one at a time; a `.concurrent` test uses the `onTestFinished` of its own test context.
+
+- `globals.ts`: `stubGlobalForTest(name, value)`, `stubLocalStorage()`, `stubGlobalGetter('localStorage', () => { throw ... })`. Use these, not `Object.defineProperty(window, ...)`, which leaves the stub behind.
+- `localStorageMock.ts`: `createFailingStorage('setItem')` makes a storage method throw, as blocked site data or a full quota does.
+- `fetch.ts`: `stubFetch()`, `stubPhonebookEnv()`, `requestAt(fetchMock, index)`, `jsonResponse(body, status)`.
+- `logger.ts`: `muteLogger('error', 'warn')` silences expected logs and returns the spies; `captureLogs()` collects what the `Logger` emitted (a muted level is not collected).
+- `dialog.ts`: `stubConfirm(true)` answers `window.confirm`, which `test/setup.ts` bans.
+- `chatEnvironment.ts`: `resetChatProvider()` drops the provider the `chatStore` picked.
+- `mock/`: `vi.mock('comlink', () => import('@test/utils/mock/comlink'))`, the same for `magicPatternParser`, and `createMockAssetStorage()` / `createMockCharacterAdapter()`.
+
 ## Documentation
 
 - [Svelte testing docs](https://svelte.dev/docs/svelte/testing/llms.txt)

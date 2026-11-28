@@ -6,7 +6,6 @@
  * exercised end to end.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { Logger, type AnyLogEntry } from "@common/logger/Logger";
 import { buildSystemPrompt } from "@/lib/prompts/systemPromptBuilder";
 import { getScriptingWorker } from "@/lib/workers/workerClient";
 import { mockScriptingWorker, runInVm } from "@test/utils/mockWorkerApi";
@@ -15,6 +14,7 @@ import { createTestMessage } from "@test/utils/message";
 import type { Character } from "@arisutalk/character-spec/v0/Character";
 import type { LorebookEntry } from "@arisutalk/character-spec/v0/Character/Lorebook";
 import { createTestLoreEntry } from "@test/utils/lorebook";
+import { captureLogs, type CapturedLogs } from "@test/utils/logger";
 
 vi.mock("@/lib/workers/workerClient", () => ({
     getScriptingWorker: vi.fn(),
@@ -30,17 +30,14 @@ function characterWithPrompt(description: string, loreEntries: LorebookEntry[] =
 }
 
 describe("buildSystemPrompt with magic patterns", () => {
-    let logs: AnyLogEntry[];
-    let detach: () => void;
+    let logs: CapturedLogs;
 
     beforeEach(() => {
         vi.mocked(getScriptingWorker).mockResolvedValue(mockScriptingWorker(vi.fn(runInVm)));
-        logs = [];
-        detach = Logger.onLog((entry) => logs.push(entry));
+        logs = captureLogs();
     });
 
     afterEach(() => {
-        detach();
         vi.resetAllMocks();
     });
 
@@ -228,7 +225,7 @@ describe("buildSystemPrompt with magic patterns", () => {
             });
 
             expect(
-                logs.some(
+                logs.entries.some(
                     (entry) =>
                         entry.level === "info" &&
                         entry.message.includes("Assembled 2 sections (system, character)")

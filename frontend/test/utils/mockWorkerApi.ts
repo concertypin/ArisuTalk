@@ -8,17 +8,23 @@ import type {
 } from "@worker/scripting/types";
 
 /**
+ * Checks the two members `WorkerApi` adds to the methods. A plain object cannot carry the symbol
+ * members of Comlink's `Remote`, so this is the one place that vouches for the whole type.
+ */
+function isWorkerApi<T>(api: object): api is WorkerApi<T> {
+    return "terminate" in api && "disabled" in api;
+}
+
+/**
  * Creates a mock WorkerApi for testing.
  * @template T The worker API type.
  * @param methods The methods to mock on the worker.
  * @returns A mock WorkerApi object.
  */
 export function mockWorkerApi<T extends object>(methods: T): WorkerApi<T> {
-    return {
-        terminate: vi.fn(),
-        disabled: false,
-        ...methods,
-    } as WorkerApi<T>;
+    const api = { terminate: vi.fn(), disabled: false, ...methods };
+    if (!isWorkerApi<T>(api)) throw new Error("A mock worker needs terminate and disabled");
+    return api;
 }
 
 /**

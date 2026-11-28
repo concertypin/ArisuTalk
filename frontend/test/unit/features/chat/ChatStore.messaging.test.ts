@@ -21,11 +21,9 @@ import {
     transcript,
     useProvider,
 } from "@test/utils/chatStoreHarness";
+import { muteLogger } from "@test/utils/logger";
 
-// The magic pattern parser spins up a QuickJS web worker, which is not available in unit tests.
-vi.mock("@/lib/parsers/magicPatternParser", () => ({
-    parseMagicPatterns: vi.fn(async (text: string) => text),
-}));
+vi.mock("@/lib/parsers/magicPatternParser", () => import("@test/utils/mock/magicPatternParser"));
 
 installChatStoreHooks();
 
@@ -107,7 +105,7 @@ describe("sending messages", () => {
                 throw new Error("rate limited");
             })
         );
-        const logError = vi.spyOn(Logger, "error").mockImplementation(() => {});
+        const logError = muteLogger("error").error;
 
         await expect(store.sendMessage("Hello")).rejects.toThrow("rate limited");
 
@@ -259,7 +257,7 @@ describe("sending messages", () => {
 
     it("sendMessage skips hooks and warns when the chat's character is not loaded", async () => {
         const process = vi.spyOn(hookService, "process");
-        const warn = vi.spyOn(Logger, "warn").mockImplementation(() => {});
+        const warn = muteLogger("warn").warn;
         const { store } = await createStore();
         await openChat(store, "ghost");
 
@@ -278,7 +276,7 @@ describe("sending messages", () => {
     it("sendMessage resets isGenerating and rethrows when an input hook fails", async () => {
         characterStore.characters.push(createTestCharacter({ id: "alice", name: "Alice" }));
         vi.spyOn(hookService, "process").mockRejectedValue(new Error("hook crashed"));
-        vi.spyOn(Logger, "error").mockImplementation(() => {});
+        muteLogger("error");
         const { store, adapter } = await createStore();
         const id = await openChat(store, "alice");
 
@@ -520,7 +518,7 @@ describe("regenerateMessage", () => {
                 throw new Error("provider down");
             })
         );
-        const logError = vi.spyOn(Logger, "error").mockImplementation(() => {});
+        const logError = muteLogger("error").error;
 
         await expect(store.regenerateMessage("a2")).rejects.toThrow("provider down");
 
@@ -536,7 +534,7 @@ describe("regenerateMessage", () => {
     it("rethrows storage failures while deleting the old replies and resets isGenerating", async () => {
         const { store, adapter } = await conversation();
         vi.spyOn(adapter, "deleteMessage").mockRejectedValue(new Error("storage locked"));
-        vi.spyOn(Logger, "error").mockImplementation(() => {});
+        muteLogger("error");
 
         await expect(store.regenerateMessage("a2")).rejects.toThrow("storage locked");
 

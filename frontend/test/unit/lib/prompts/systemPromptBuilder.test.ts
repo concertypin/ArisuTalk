@@ -7,10 +7,7 @@ import { buildSystemPrompt, type SystemPromptContext } from "@/lib/prompts/syste
 import { createTestCharacter } from "@test/utils/character";
 import { createTestLoreEntry } from "@test/utils/lorebook";
 
-vi.mock("@/lib/parsers/magicPatternParser", () => ({
-    parseMagicPatterns: vi.fn(async (text: string) => text),
-    TEST_REGEX: /\{\|[\s\S]*?\|\}/,
-}));
+vi.mock("@/lib/parsers/magicPatternParser", () => import("@test/utils/mock/magicPatternParser"));
 
 function makeCtx(overrides?: Partial<SystemPromptContext>): SystemPromptContext {
     return {

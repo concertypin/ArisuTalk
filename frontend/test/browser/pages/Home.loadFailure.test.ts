@@ -2,7 +2,7 @@ import { test, expect, vi } from "vitest";
 import { screen } from "@testing-library/svelte";
 import { renderWithAppContext } from "@test/utils/appContext.svelte";
 import Home from "@/routes/Home.svelte";
-import { Logger } from "@common/logger/Logger";
+import { muteLogger } from "@test/utils/logger";
 
 // Home caches its lazily loaded components in module scope, so the failing import needs a test file
 // of its own (every test file gets a fresh module registry).
@@ -15,7 +15,7 @@ vi.mock("@/features/character/components/CharacterLayout.svelte", () => ({
 }));
 
 test("shows the load error instead of the app when a lazy component fails to load", async () => {
-    const logged = vi.spyOn(Logger, "error").mockImplementation(() => {});
+    const logged = muteLogger("error").error;
 
     renderWithAppContext(Home, {});
 

@@ -3,7 +3,7 @@
  * on top of a stubbed `fetch`, so each test drives the UI and checks what the user sees and which
  * requests are sent.
  */
-import { beforeEach, describe, expect, test, vi, onTestFinished } from "vitest";
+import { beforeEach, describe, expect, test, vi, onTestFinished, type Mock } from "vitest";
 import { render, screen } from "@testing-library/svelte";
 import { userEvent } from "@testing-library/user-event";
 import PhonebookPanel from "@/features/phonebook/components/PhonebookPanel.svelte";
@@ -16,11 +16,8 @@ import { setTokenProvider } from "@/lib/api/client";
 import { Logger } from "@common/logger/Logger";
 import { createTestCharacter } from "@test/utils/character";
 import { fillText } from "@test/utils/user";
-import { requestUrl } from "@test/utils/fetch";
-
-function json(body: unknown, status = 200): Response {
-    return new Response(JSON.stringify(body), { status });
-}
+import { jsonResponse, requestUrl, stubFetch } from "@test/utils/fetch";
+import { muteLogger } from "@test/utils/logger";
 
 function entry(id: string, name: string, description: string): PhonebookEntry {
     return {
@@ -36,7 +33,7 @@ function entry(id: string, name: string, description: string): PhonebookEntry {
 
 // The phonebook is offline (undeployed) and will be redesigned; skipped until then.
 describe.skip("PhonebookPanel", () => {
-    let fetchMock: ReturnType<typeof vi.fn<typeof fetch>>;
+    let fetchMock: Mock<typeof fetch>;
 
     /** `METHOD /path?query` of every request sent so far, without the host. */
     function sentRequests(): string[] {
@@ -50,7 +47,7 @@ describe.skip("PhonebookPanel", () => {
     function backend(onApi: (path: string, init?: RequestInit) => Response | Promise<Response>) {
         fetchMock.mockImplementation(async (url, init) => {
             const { pathname, search } = new URL(requestUrl(url));
-            if (pathname === "/") return json("hello");
+            if (pathname === "/") return jsonResponse("hello");
             return onApi(`${pathname}${search}`, init);
         });
     }
@@ -67,10 +64,8 @@ describe.skip("PhonebookPanel", () => {
     beforeEach(async () => {
         // The store loads from storage asynchronously and would overwrite characters set below.
         await characterStore.initPromise;
-        fetchMock = vi.fn<typeof fetch>();
-        vi.stubGlobal("fetch", fetchMock);
-        vi.spyOn(Logger, "error").mockImplementation(() => {});
-        vi.spyOn(Logger, "warn").mockImplementation(() => {});
+        fetchMock = stubFetch();
+        muteLogger("error", "warn");
         phonebookStore.destroy();
         phonebookStore.searchResults = [];
         phonebookStore.featuredCharacters = [];
@@ -82,7 +77,6 @@ describe.skip("PhonebookPanel", () => {
         onTestFinished(() => {
             phonebookStore.destroy();
             setTokenProvider(null);
-            vi.unstubAllGlobals();
             vi.restoreAllMocks();
         });
     });
@@ -97,7 +91,7 @@ describe.skip("PhonebookPanel", () => {
         });
 
         test("shows Connected and a Disconnect button after a successful connect", async () => {
-            backend(() => json({}));
+            backend(() => jsonResponse({}));
 
             await renderConnected();
 
@@ -118,7 +112,7 @@ describe.skip("PhonebookPanel", () => {
             expect(screen.getByRole("button", { name: "Connect" })).toBeDisabled();
             expect(screen.queryByText("Idle", { exact: true })).not.toBeInTheDocument();
 
-            release(json("hello"));
+            release(jsonResponse("hello"));
             await screen.findByText("Connected", { exact: true });
         });
 
@@ -136,7 +130,7 @@ describe.skip("PhonebookPanel", () => {
         });
 
         test("returns to Idle after Disconnect", async () => {
-            backend(() => json({}));
+            backend(() => jsonResponse({}));
             const user = await renderConnected();
 
             await user.click(screen.getByRole("button", { name: "Disconnect" }));
@@ -156,7 +150,7 @@ describe.skip("PhonebookPanel", () => {
         });
 
         test("keeps Publish disabled until connected and a character is chosen", async () => {
-            backend(() => json({}));
+            backend(() => jsonResponse({}));
             const user = userEvent.setup();
             render(PhonebookPanel);
             const publish = screen.getByRole("button", { name: "Publish to Phonebook" });
@@ -173,7 +167,7 @@ describe.skip("PhonebookPanel", () => {
         });
 
         test("keeps Publish disabled when connected but no character is chosen", async () => {
-            backend(() => json({}));
+            backend(() => jsonResponse({}));
             await renderConnected();
 
             expect(screen.getByRole("button", { name: "Publish to Phonebook" })).toBeDisabled();
@@ -184,9 +178,9 @@ describe.skip("PhonebookPanel", () => {
             backend((path, init) => {
                 if (path === "/api/characters" && init?.method === "POST") {
                     publishedBody = typeof init.body === "string" ? JSON.parse(init.body) : null;
-                    return json({}, 201);
+                    return jsonResponse({}, 201);
                 }
-                return json({}, 404);
+                return jsonResponse({}, 404);
             });
             const user = await renderConnected();
 
@@ -201,7 +195,7 @@ describe.skip("PhonebookPanel", () => {
         });
 
         test("logs the failure and re-enables Publish when the backend rejects the upload", async () => {
-            backend(() => json({ message: "Name already taken" }, 409));
+            backend(() => jsonResponse({ message: "Name already taken" }, 409));
             const user = await renderConnected();
 
             await user.selectOptions(screen.getByRole("combobox"), "char-1");
@@ -236,11 +230,11 @@ describe.skip("PhonebookPanel", () => {
         test("sends the encoded query and lists the results", async () => {
             backend((path) =>
                 path.startsWith("/api/characters/search")
-                    ? json([
+                    ? jsonResponse([
                           entry("e1", "고양이 소녀", "고양이 귀를 가진 소녀"),
                           entry("e2", "고양이 버스", "고양이 모양의 버스"),
                       ])
-                    : json({}, 404)
+                    : jsonResponse({}, 404)
             );
             const user = await renderConnected();
 
@@ -256,8 +250,8 @@ describe.skip("PhonebookPanel", () => {
         test("pressing Enter in the field runs the search", async () => {
             backend((path) =>
                 path.startsWith("/api/characters/search")
-                    ? json([entry("e1", "고양이 소녀", "설명")])
-                    : json({}, 404)
+                    ? jsonResponse([entry("e1", "고양이 소녀", "설명")])
+                    : jsonResponse({}, 404)
             );
             const user = await renderConnected();
 
@@ -268,7 +262,7 @@ describe.skip("PhonebookPanel", () => {
         });
 
         test("does not search when Enter is pressed on a blank query", async () => {
-            backend(() => json([]));
+            backend(() => jsonResponse([]));
             const user = await renderConnected();
             const before = sentRequests().length;
 
@@ -291,7 +285,7 @@ describe.skip("PhonebookPanel", () => {
         test("disables Search while searching and shows the results afterwards", async () => {
             let release: (response: Response) => void = () => {};
             fetchMock.mockImplementation(async (url) => {
-                if (new URL(requestUrl(url)).pathname === "/") return json("hello");
+                if (new URL(requestUrl(url)).pathname === "/") return jsonResponse("hello");
                 return new Promise<Response>((resolve) => (release = resolve));
             });
             const user = await renderConnected();
@@ -300,7 +294,7 @@ describe.skip("PhonebookPanel", () => {
             await user.click(screen.getByRole("button", { name: "Search" }));
             expect(screen.getByRole("button", { name: "Search" })).toBeDisabled();
 
-            release(json([entry("e1", "고양이 소녀", "설명")]));
+            release(jsonResponse([entry("e1", "고양이 소녀", "설명")]));
             await screen.findByText("고양이 소녀");
             expect(screen.getByRole("button", { name: "Search" })).toBeEnabled();
         });
@@ -311,10 +305,11 @@ describe.skip("PhonebookPanel", () => {
             const downloaded = createTestCharacter({ id: "remote-1", name: "고양이 소녀" });
             backend((path) => {
                 if (path.startsWith("/api/characters/search")) {
-                    return json([entry("e1", "고양이 소녀", "고양이 귀를 가진 소녀")]);
+                    return jsonResponse([entry("e1", "고양이 소녀", "고양이 귀를 가진 소녀")]);
                 }
-                if (path === "/api/characters/e1/download") return json({ character: downloaded });
-                return json({}, 404);
+                if (path === "/api/characters/e1/download")
+                    return jsonResponse({ character: downloaded });
+                return jsonResponse({}, 404);
             });
             const addSpy = vi.spyOn(characterStore, "add").mockResolvedValue(undefined);
             const user = await renderConnected();

@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { Logger, type AnyLogEntry } from "@common/logger/Logger";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { LocalStorageChatAdapter } from "@/lib/adapters/storage/chat/LocalStorageChatAdapter";
-import { createLocalStorageMock } from "@test/utils/localStorageMock";
+import { createFailingStorage } from "@test/utils/localStorageMock";
+import { stubLocalStorage } from "@test/utils/globals";
+import { captureLogs, type CapturedLogs } from "@test/utils/logger";
 import { createTestChat } from "@test/utils/chat";
 import { createTestMessage } from "@test/utils/message";
 
@@ -20,23 +21,13 @@ function streamOf(text: string): ReadableStream<Uint8Array> {
 
 describe("LocalStorageChatAdapter edge cases", () => {
     let adapter: LocalStorageChatAdapter;
-    let logs: AnyLogEntry[];
-    let detach: () => void;
+    let logs: CapturedLogs;
 
     beforeEach(() => {
         localStorage.clear();
         adapter = new LocalStorageChatAdapter();
-        logs = [];
-        detach = Logger.onLog((entry) => logs.push(entry));
+        logs = captureLogs();
     });
-
-    afterEach(() => {
-        detach();
-        vi.unstubAllGlobals();
-    });
-
-    const errorMessages = () =>
-        logs.filter((entry) => entry.level === "error").map((entry) => entry.message);
 
     describe("getChatsByParticipant", () => {
         it("returns chats owned by the character and group chats listing it as participant", async () => {
@@ -182,7 +173,7 @@ describe("LocalStorageChatAdapter edge cases", () => {
             localStorage.setItem(CHATS_KEY, "{ not json");
 
             expect(await adapter.getAllChats()).toEqual([]);
-            expect(errorMessages()).toContain("Failed to parse stored data");
+            expect(logs.messages("error")).toContain("Failed to parse stored data");
         });
 
         it("treats a non-array chat payload as empty", async () => {
@@ -215,46 +206,40 @@ describe("LocalStorageChatAdapter edge cases", () => {
             expect(await adapter.getMessages("c1")).toEqual([good]);
         });
 
-        it("returns no chats and logs when reading localStorage itself fails", async () => {
-            const storage = createLocalStorageMock(vi);
-            vi.mocked(storage.getItem).mockImplementation(() => {
-                throw new Error("storage disabled");
-            });
-            vi.stubGlobal("localStorage", storage);
+        it.each([
+            [
+                "chats",
+                (target: LocalStorageChatAdapter) => target.getAllChats(),
+                "Failed to load chats",
+            ],
+            [
+                "messages",
+                (target: LocalStorageChatAdapter) => target.getMessages("c1"),
+                "Failed to load messages",
+            ],
+        ])(
+            "returns no %s and logs when reading localStorage itself fails",
+            async (_kind, read, logged) => {
+                createFailingStorage("getItem");
 
-            expect(await adapter.getAllChats()).toEqual([]);
-            expect(errorMessages()).toContain("Failed to load chats");
-        });
-
-        it("returns no messages and logs when reading localStorage itself fails", async () => {
-            const storage = createLocalStorageMock(vi);
-            vi.mocked(storage.getItem).mockImplementation(() => {
-                throw new Error("storage disabled");
-            });
-            vi.stubGlobal("localStorage", storage);
-
-            expect(await adapter.getMessages("c1")).toEqual([]);
-            expect(errorMessages()).toContain("Failed to load messages");
-        });
+                expect(await read(adapter)).toEqual([]);
+                expect(logs.messages("error")).toContain(logged);
+            }
+        );
     });
 
     describe("storage write failures", () => {
         it("logs instead of throwing when chats cannot be saved, and nothing is persisted", async () => {
-            const storage = createLocalStorageMock(vi);
-            vi.mocked(storage.setItem).mockImplementation(() => {
-                throw new Error("QuotaExceededError");
-            });
-            vi.stubGlobal("localStorage", storage);
+            const storage = createFailingStorage("setItem", new Error("QuotaExceededError"));
 
             await expect(adapter.saveChat(createTestChat({ id: "c1" }))).resolves.toBeUndefined();
 
-            expect(errorMessages()).toContain("Failed to save chats");
+            expect(logs.messages("error")).toContain("Failed to save chats");
             expect(storage.getItem(CHATS_KEY)).toBeNull();
         });
 
         it("logs instead of throwing when messages cannot be saved", async () => {
-            const storage = createLocalStorageMock(vi);
-            vi.stubGlobal("localStorage", storage);
+            const storage = stubLocalStorage();
             const chatId = await adapter.createChat("char-1");
             vi.mocked(storage.setItem).mockImplementation(() => {
                 throw new Error("QuotaExceededError");
@@ -264,7 +249,7 @@ describe("LocalStorageChatAdapter edge cases", () => {
                 adapter.addMessage(chatId, createTestMessage({ id: "m1", text: "lost", chatId }))
             ).resolves.toBeUndefined();
 
-            expect(errorMessages()).toContain("Failed to save messages");
+            expect(logs.messages("error")).toContain("Failed to save messages");
             expect(storage.getItem(MESSAGES_KEY)).toBeNull();
         });
     });

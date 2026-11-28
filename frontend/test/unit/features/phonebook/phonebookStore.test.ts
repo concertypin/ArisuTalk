@@ -3,27 +3,36 @@
  * `fetch`, so the tests check the requests that leave the store and how it reacts to answers.
  * Only the character store (another feature's persistence) is replaced.
  */
-import { beforeEach, describe, expect, it, onTestFinished, vi, type Mocked } from "vitest";
+import {
+    beforeEach,
+    describe,
+    expect,
+    it,
+    onTestFinished,
+    vi,
+    type Mock,
+    type Mocked,
+} from "vitest";
 import { cloneDeep } from "lodash-es";
 import {
     phonebookStore,
     type PhonebookEntry,
 } from "@/features/phonebook/stores/phonebookStore.svelte";
 import { characterStore } from "@/features/character/stores/characterStore.svelte";
-import { setTokenProvider } from "@/lib/api/client";
 import { exampleCharacter } from "@/const/example_data";
 import { Logger } from "@common/logger/Logger";
-import { requestUrl } from "@test/utils/fetch";
+import {
+    PHONEBOOK_TEST_URL,
+    jsonResponse,
+    requestAt,
+    stubFetch,
+    stubPhonebookEnv,
+} from "@test/utils/fetch";
+import { muteLogger } from "@test/utils/logger";
 
 vi.mock("@/features/character/stores/characterStore.svelte", () => ({
     characterStore: { add: vi.fn() } satisfies Partial<Mocked<typeof characterStore>>,
 }));
-
-const BASE_URL = "https://phonebook.test";
-
-function json(body: unknown, status = 200): Response {
-    return new Response(JSON.stringify(body), { status });
-}
 
 function entry(id: string): PhonebookEntry {
     return {
@@ -46,55 +55,51 @@ function unreadableResponse(message: string): Response {
 
 // The phonebook is offline (undeployed) and will be redesigned; skipped until then.
 describe.skip("PhonebookStore", () => {
-    let fetchMock: ReturnType<typeof vi.fn<typeof fetch>>;
+    let fetchMock: Mock<typeof fetch>;
 
     /** Method and URL of every request sent so far, e.g. `GET https://phonebook.test/`. */
     function sentRequests(): string[] {
-        return fetchMock.mock.calls.map(([url, init]) => `${init?.method} ${requestUrl(url)}`);
+        return fetchMock.mock.calls.map((_call, index) => {
+            const { url, init } = requestAt(fetchMock, index);
+            return `${init.method} ${url}`;
+        });
     }
 
     /** Puts the store into the `connected` state through its public API. */
     async function connectStore() {
-        fetchMock.mockImplementation(async () => json("ok"));
+        fetchMock.mockImplementation(async () => jsonResponse("ok"));
         await phonebookStore.connect();
         expect(phonebookStore.connection).toBe("connected");
         fetchMock.mockReset();
     }
 
     beforeEach(() => {
-        fetchMock = vi.fn<typeof fetch>();
-        vi.stubGlobal("fetch", fetchMock);
-        vi.stubEnv("VITE_PHONEBOOK_BASE_URL", BASE_URL);
-        vi.spyOn(Logger, "info").mockImplementation(() => {});
-        vi.spyOn(Logger, "warn").mockImplementation(() => {});
-        vi.spyOn(Logger, "error").mockImplementation(() => {});
-        vi.spyOn(Logger, "structured").mockImplementation(() => {});
+        fetchMock = stubFetch();
+        stubPhonebookEnv();
+        muteLogger("info", "warn", "error", "structured");
         phonebookStore.destroy();
         phonebookStore.featuredCharacters = [];
         phonebookStore.searchResults = [];
         vi.mocked(characterStore.add).mockReset();
         onTestFinished(() => {
             phonebookStore.destroy();
-            setTokenProvider(null);
             vi.useRealTimers();
-            vi.unstubAllGlobals();
-            vi.unstubAllEnvs();
             vi.restoreAllMocks();
         });
     });
 
     describe("init", () => {
         it("checks connectivity right away and becomes connected", async () => {
-            fetchMock.mockImplementation(async () => json("hello"));
+            fetchMock.mockImplementation(async () => jsonResponse("hello"));
 
             phonebookStore.init(async () => null);
             await vi.waitFor(() => expect(phonebookStore.connection).toBe("connected"));
 
-            expect(sentRequests()).toEqual([`GET ${BASE_URL}/`]);
+            expect(sentRequests()).toEqual([`GET ${PHONEBOOK_TEST_URL}/`]);
         });
 
         it("registers the token provider for later API requests", async () => {
-            fetchMock.mockImplementation(async () => json("hello"));
+            fetchMock.mockImplementation(async () => jsonResponse("hello"));
 
             phonebookStore.init(async () => "clerk-jwt");
             await vi.waitFor(() => expect(phonebookStore.connection).toBe("connected"));
@@ -105,7 +110,7 @@ describe.skip("PhonebookStore", () => {
 
         it("polls every 30 seconds and ignores a second init call", async () => {
             vi.useFakeTimers();
-            fetchMock.mockImplementation(async () => json("hello"));
+            fetchMock.mockImplementation(async () => jsonResponse("hello"));
 
             phonebookStore.init(async () => null);
             phonebookStore.init(async () => null);
@@ -122,12 +127,12 @@ describe.skip("PhonebookStore", () => {
 
         it("reports a lost connection found by the periodic check", async () => {
             vi.useFakeTimers();
-            fetchMock.mockImplementation(async () => json("hello"));
+            fetchMock.mockImplementation(async () => jsonResponse("hello"));
             phonebookStore.init(async () => null);
             await vi.advanceTimersByTimeAsync(0);
             expect(phonebookStore.connection).toBe("connected");
 
-            fetchMock.mockImplementation(async () => json({ message: "maintenance" }, 503));
+            fetchMock.mockImplementation(async () => jsonResponse({ message: "maintenance" }, 503));
             await vi.advanceTimersByTimeAsync(30_000);
 
             expect(phonebookStore.connection).toBe("error");
@@ -138,7 +143,7 @@ describe.skip("PhonebookStore", () => {
     describe("destroy", () => {
         it("stops polling and resets the state", async () => {
             vi.useFakeTimers();
-            fetchMock.mockImplementation(async () => json("hello"));
+            fetchMock.mockImplementation(async () => jsonResponse("hello"));
             phonebookStore.init(async () => null);
             await vi.advanceTimersByTimeAsync(0);
             expect(phonebookStore.connection).toBe("connected");
@@ -153,7 +158,7 @@ describe.skip("PhonebookStore", () => {
 
         it("allows init to start again afterwards", async () => {
             vi.useFakeTimers();
-            fetchMock.mockImplementation(async () => json("hello"));
+            fetchMock.mockImplementation(async () => jsonResponse("hello"));
             phonebookStore.init(async () => null);
             await vi.advanceTimersByTimeAsync(0);
             phonebookStore.destroy();
@@ -169,11 +174,11 @@ describe.skip("PhonebookStore", () => {
     describe("checkConnectivity", () => {
         it("moves from error back to connected and clears the error", async () => {
             await connectStore();
-            fetchMock.mockImplementation(async () => json({ message: "down" }, 500));
+            fetchMock.mockImplementation(async () => jsonResponse({ message: "down" }, 500));
             await phonebookStore.checkConnectivity();
             expect(phonebookStore.connection).toBe("error");
 
-            fetchMock.mockImplementation(async () => json("ok"));
+            fetchMock.mockImplementation(async () => jsonResponse("ok"));
             await phonebookStore.checkConnectivity();
 
             expect(phonebookStore.connection).toBe("connected");
@@ -189,7 +194,7 @@ describe.skip("PhonebookStore", () => {
 
         it("records the server message when a connected backend starts failing", async () => {
             await connectStore();
-            fetchMock.mockImplementation(async () => json({ message: "Bad gateway" }, 502));
+            fetchMock.mockImplementation(async () => jsonResponse({ message: "Bad gateway" }, 502));
 
             await phonebookStore.checkConnectivity();
 
@@ -223,13 +228,13 @@ describe.skip("PhonebookStore", () => {
         // Regression: checkConnectivity used to ignore a successful answer while the state was
         // `connecting`, so connect() always ended in the error state.
         it("connects when the backend answers", async () => {
-            fetchMock.mockImplementation(async () => json("ok"));
+            fetchMock.mockImplementation(async () => jsonResponse("ok"));
 
             await phonebookStore.connect();
 
             expect(phonebookStore.connection).toBe("connected");
             expect(phonebookStore.error).toBeNull();
-            expect(sentRequests()).toEqual([`GET ${BASE_URL}/`]);
+            expect(sentRequests()).toEqual([`GET ${PHONEBOOK_TEST_URL}/`]);
         });
 
         it("shows `connecting` while the request is pending", async () => {
@@ -241,7 +246,7 @@ describe.skip("PhonebookStore", () => {
             const pending = phonebookStore.connect();
             expect(phonebookStore.connection).toBe("connecting");
 
-            release(json("ok"));
+            release(jsonResponse("ok"));
             await pending;
             expect(phonebookStore.connection).toBe("connected");
         });
@@ -268,7 +273,7 @@ describe.skip("PhonebookStore", () => {
             expect(phonebookStore.connection).toBe("error");
 
             fetchMock.mockReset();
-            fetchMock.mockImplementation(async () => json("ok"));
+            fetchMock.mockImplementation(async () => jsonResponse("ok"));
             await phonebookStore.connect();
 
             expect(phonebookStore.connection).toBe("connected");
@@ -279,7 +284,7 @@ describe.skip("PhonebookStore", () => {
     describe("disconnect", () => {
         it("returns to idle, clears the error and stops polling", async () => {
             vi.useFakeTimers();
-            fetchMock.mockImplementation(async () => json("hello"));
+            fetchMock.mockImplementation(async () => jsonResponse("hello"));
             phonebookStore.init(async () => null);
             await vi.advanceTimersByTimeAsync(0);
 
@@ -302,11 +307,11 @@ describe.skip("PhonebookStore", () => {
 
         it("posts the character as JSON and logs the publication", async () => {
             await connectStore();
-            fetchMock.mockImplementation(async () => json({ id: "pb-1" }, 201));
+            fetchMock.mockImplementation(async () => jsonResponse({ id: "pb-1" }, 201));
 
             await phonebookStore.publishCharacter(exampleCharacter);
 
-            expect(sentRequests()).toEqual([`POST ${BASE_URL}/api/characters`]);
+            expect(sentRequests()).toEqual([`POST ${PHONEBOOK_TEST_URL}/api/characters`]);
             expect(fetchMock.mock.calls[0]?.[1]?.body).toBe(JSON.stringify(exampleCharacter));
             expect(Logger.structured).toHaveBeenCalledWith("phonebook.character.publish", {
                 characterId: exampleCharacter.id,
@@ -324,14 +329,16 @@ describe.skip("PhonebookStore", () => {
             const pending = phonebookStore.publishCharacter(exampleCharacter);
             expect(phonebookStore.isPublishing).toBe(true);
 
-            release(json({}, 201));
+            release(jsonResponse({}, 201));
             await pending;
             expect(phonebookStore.isPublishing).toBe(false);
         });
 
         it("throws the server's message on failure and clears `isPublishing`", async () => {
             await connectStore();
-            fetchMock.mockImplementation(async () => json({ message: "Name already taken" }, 409));
+            fetchMock.mockImplementation(async () =>
+                jsonResponse({ message: "Name already taken" }, 409)
+            );
 
             await expect(phonebookStore.publishCharacter(exampleCharacter)).rejects.toThrow(
                 "Name already taken"
@@ -350,18 +357,18 @@ describe.skip("PhonebookStore", () => {
 
         it("stores the featured entries", async () => {
             await connectStore();
-            fetchMock.mockImplementation(async () => json([entry("1"), entry("2")]));
+            fetchMock.mockImplementation(async () => jsonResponse([entry("1"), entry("2")]));
 
             await phonebookStore.fetchFeatured();
 
-            expect(sentRequests()).toEqual([`GET ${BASE_URL}/api/characters/featured`]);
+            expect(sentRequests()).toEqual([`GET ${PHONEBOOK_TEST_URL}/api/characters/featured`]);
             expect(phonebookStore.featuredCharacters.map((e) => e.id)).toEqual(["1", "2"]);
         });
 
         it("keeps the previous list when the backend answers with an error", async () => {
             await connectStore();
             phonebookStore.featuredCharacters = [entry("old")];
-            fetchMock.mockImplementation(async () => json({ message: "oops" }, 500));
+            fetchMock.mockImplementation(async () => jsonResponse({ message: "oops" }, 500));
 
             await phonebookStore.fetchFeatured();
 
@@ -389,12 +396,12 @@ describe.skip("PhonebookStore", () => {
 
         it("URL-encodes the query and stores the results", async () => {
             await connectStore();
-            fetchMock.mockImplementation(async () => json([entry("1")]));
+            fetchMock.mockImplementation(async () => jsonResponse([entry("1")]));
 
             await phonebookStore.search("고양이 소녀&x=1/");
 
             expect(sentRequests()).toEqual([
-                `GET ${BASE_URL}/api/characters/search?q=%EA%B3%A0%EC%96%91%EC%9D%B4%20%EC%86%8C%EB%85%80%26x%3D1%2F`,
+                `GET ${PHONEBOOK_TEST_URL}/api/characters/search?q=%EA%B3%A0%EC%96%91%EC%9D%B4%20%EC%86%8C%EB%85%80%26x%3D1%2F`,
             ]);
             expect(phonebookStore.searchResults.map((e) => e.id)).toEqual(["1"]);
         });
@@ -409,7 +416,7 @@ describe.skip("PhonebookStore", () => {
             const pending = phonebookStore.search("cat");
             expect(phonebookStore.isSearching).toBe(true);
 
-            release(json([]));
+            release(jsonResponse([]));
             await pending;
             expect(phonebookStore.isSearching).toBe(false);
         });
@@ -417,7 +424,7 @@ describe.skip("PhonebookStore", () => {
         it("replaces earlier results with an empty list when nothing matches", async () => {
             await connectStore();
             phonebookStore.searchResults = [entry("old")];
-            fetchMock.mockImplementation(async () => json([]));
+            fetchMock.mockImplementation(async () => jsonResponse([]));
 
             await phonebookStore.search("zzz");
 
@@ -449,11 +456,13 @@ describe.skip("PhonebookStore", () => {
             await connectStore();
             const downloaded = cloneDeep(exampleCharacter);
             downloaded.name = "Downloaded";
-            fetchMock.mockImplementation(async () => json({ character: downloaded }));
+            fetchMock.mockImplementation(async () => jsonResponse({ character: downloaded }));
 
             await phonebookStore.importCharacter("e1");
 
-            expect(sentRequests()).toEqual([`GET ${BASE_URL}/api/characters/e1/download`]);
+            expect(sentRequests()).toEqual([
+                `GET ${PHONEBOOK_TEST_URL}/api/characters/e1/download`,
+            ]);
             expect(characterStore.add).toHaveBeenCalledTimes(1);
             expect(characterStore.add).toHaveBeenCalledWith(downloaded);
             expect(Logger.structured).toHaveBeenCalledWith("phonebook.character.import", {
@@ -464,7 +473,9 @@ describe.skip("PhonebookStore", () => {
 
         it("throws the server's message and adds nothing when the download fails", async () => {
             await connectStore();
-            fetchMock.mockImplementation(async () => json({ message: "Entry not found" }, 404));
+            fetchMock.mockImplementation(async () =>
+                jsonResponse({ message: "Entry not found" }, 404)
+            );
 
             await expect(phonebookStore.importCharacter("missing")).rejects.toThrow(
                 "Entry not found"
@@ -484,7 +495,7 @@ describe.skip("PhonebookStore", () => {
 
         it("propagates a failure of the local store", async () => {
             await connectStore();
-            fetchMock.mockImplementation(async () => json({ character: exampleCharacter }));
+            fetchMock.mockImplementation(async () => jsonResponse({ character: exampleCharacter }));
             vi.mocked(characterStore.add).mockRejectedValue(new Error("disk full"));
 
             await expect(phonebookStore.importCharacter("e1")).rejects.toThrow("disk full");

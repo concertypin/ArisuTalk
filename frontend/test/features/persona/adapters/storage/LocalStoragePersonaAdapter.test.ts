@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, onTestFinished, vi } from "vitest";
 import { LocalStoragePersonaAdapter } from "@/features/persona/adapters/storage/LocalStoragePersonaAdapter";
 import { createTestPersona } from "@test/utils/persona";
 
@@ -60,10 +60,10 @@ describe("LocalStoragePersonaAdapter (Feature)", () => {
     it("should handle corrupted data", async () => {
         localStorage.setItem("arisutalk_personas", "invalid json");
         const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+        onTestFinished(() => consoleSpy.mockRestore());
         const all = await adapter.getAllPersonas();
         expect(all).toEqual([]);
         expect(consoleSpy).toHaveBeenCalled();
-        consoleSpy.mockRestore();
     });
 
     it("clears active persona if deleted", async () => {

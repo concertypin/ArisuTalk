@@ -1,6 +1,6 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { Logger, type AnyLogEntry } from "@common/logger/Logger";
+import { describe, it, expect, beforeEach } from "vitest";
 import { ReplaceHookManager } from "@worker/regex/ReplaceHookManager";
+import { captureLogs, type CapturedLogs } from "@test/utils/logger";
 
 describe("ReplaceHookManager", () => {
     describe.concurrent("rule management", () => {
@@ -78,16 +78,10 @@ describe("ReplaceHookManager", () => {
     });
 
     describe("invalid rules", () => {
-        let logs: AnyLogEntry[];
-        let detach: () => void;
+        let logs: CapturedLogs;
 
         beforeEach(() => {
-            logs = [];
-            detach = Logger.onLog((entry) => logs.push(entry));
-        });
-
-        afterEach(() => {
-            detach();
+            logs = captureLogs();
         });
 
         it("skips a rule with an invalid pattern, logs it, and still applies the other rules", () => {
@@ -98,7 +92,7 @@ describe("ReplaceHookManager", () => {
             ]);
 
             expect(manager.apply("a (oops")).toBe("c (oops");
-            const errorLogs = logs.filter((entry) => entry.level === "error");
+            const errorLogs = logs.entries.filter((entry) => entry.level === "error");
             expect(errorLogs).toHaveLength(1);
             expect(errorLogs[0].message).toBe("Failed to apply regex rule: (oops");
         });
@@ -109,7 +103,7 @@ describe("ReplaceHookManager", () => {
             ]);
 
             expect(manager.apply("a")).toBe("a");
-            expect(logs.some((entry) => entry.level === "error")).toBe(true);
+            expect(logs.entries.some((entry) => entry.level === "error")).toBe(true);
         });
     });
 });

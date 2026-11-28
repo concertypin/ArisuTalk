@@ -30,8 +30,6 @@ describe("PersonaForm Component", () => {
         mockPersona = createTestPersona();
 
         personaStore.personas = [];
-        personaStore.add = vi.fn() satisfies () => void;
-        personaStore.update = vi.fn() satisfies () => void;
         mockOnSave.mockClear();
         mockOnCancel.mockClear();
     });

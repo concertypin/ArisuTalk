@@ -6,10 +6,7 @@ import { describe, it, expect, vi } from "vitest";
 import { createTestMessage } from "@test/utils/message";
 import { createStore, installChatStoreHooks, openChat } from "@test/utils/chatStoreHarness";
 
-// The magic pattern parser spins up a QuickJS web worker, which is not available in unit tests.
-vi.mock("@/lib/parsers/magicPatternParser", () => ({
-    parseMagicPatterns: vi.fn(async (text: string) => text),
-}));
+vi.mock("@/lib/parsers/magicPatternParser", () => import("@test/utils/mock/magicPatternParser"));
 
 installChatStoreHooks();
 

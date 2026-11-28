@@ -2,11 +2,12 @@ import { describe, it, expect, beforeEach, vi, onTestFinished } from "vitest";
 import { PromptTemplateStore } from "@/features/promptTemplate/stores/promptTemplateStore.svelte";
 import type { PromptTemplate, IPromptTemplateStorageAdapter } from "@/features/promptTemplate";
 import { Logger } from "@common/logger/Logger";
-import { createLocalStorageMock } from "@test/utils/localStorageMock";
+import { stubLocalStorage } from "@test/utils/globals";
 import {
     createTestPromptTemplate,
     createTestPromptTemplateDraft,
 } from "@test/utils/promptTemplate";
+import { muteLogger } from "@test/utils/logger";
 
 const STORAGE_KEY = "arisutalk_prompt_templates";
 
@@ -31,14 +32,10 @@ describe("PromptTemplateStore", () => {
     let adapter: MemoryAdapter;
 
     beforeEach(() => {
-        storage = createLocalStorageMock(vi);
-        vi.stubGlobal("localStorage", storage);
+        storage = stubLocalStorage();
         adapter = new MemoryAdapter();
-        vi.spyOn(Logger, "error").mockImplementation(() => {});
-        vi.spyOn(Logger, "warn").mockImplementation(() => {});
-        vi.spyOn(Logger, "info").mockImplementation(() => {});
+        muteLogger("error", "warn", "info");
         onTestFinished(() => {
-            vi.unstubAllGlobals();
             vi.restoreAllMocks();
         });
     });

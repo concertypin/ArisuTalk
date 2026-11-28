@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi, type TestContext } from "vitest";
 import { applyTheme } from "@/lib/theme.svelte";
 
 /** The attribute DaisyUI reads to pick a theme. */
@@ -8,8 +8,12 @@ const appliedTheme = () => document.documentElement.getAttribute("data-theme");
 /** Handler shape `applyTheme` registers for `(prefers-color-scheme: dark)` changes. */
 type ChangeListener = (event: { matches: boolean }) => void;
 
-/** Stubs `window.matchMedia` for one test, with a query that can be flipped like an OS switch. */
-function stubMatchMedia(prefersDark: boolean) {
+/**
+ * Stubs `window.matchMedia` for one test, with a query that can be flipped like an OS switch.
+ * @param prefersDark - Whether the query starts out matching.
+ * @param onTestFinished - The one from the test's own context: the global one cannot tell concurrent tests apart.
+ */
+function stubMatchMedia(prefersDark: boolean, onTestFinished: TestContext["onTestFinished"]) {
     const listeners = new Set<ChangeListener>();
     const query = {
         matches: prefersDark,
@@ -22,6 +26,9 @@ function stubMatchMedia(prefersDark: boolean) {
     };
     const matchMedia = vi.fn(() => query);
     vi.stubGlobal("matchMedia", matchMedia);
+    onTestFinished(() => {
+        vi.unstubAllGlobals();
+    });
     return {
         matchMedia,
         query,
@@ -37,11 +44,8 @@ function stubMatchMedia(prefersDark: boolean) {
 // Each test body is synchronous and sets up its own `matchMedia`, so the tests can run concurrently.
 describe.concurrent("applyTheme", () => {
     afterEach(() => {
-        // Drops a system-preference listener left by the test and the stubbed `matchMedia`.
+        // Drops a system-preference listener left by the test.
         applyTheme("light");
-        vi.unstubAllGlobals();
-        // jsdom has no `matchMedia`; unstubbing may leave the key behind with an undefined value.
-        Reflect.deleteProperty(window, "matchMedia");
         document.documentElement.removeAttribute("data-theme");
         document.documentElement.style.colorScheme = "";
     });
@@ -60,8 +64,8 @@ describe.concurrent("applyTheme", () => {
         expect(document.documentElement.style.colorScheme).toBe("dark");
     });
 
-    test("explicit light and dark ignore the system preference", () => {
-        const media = stubMatchMedia(true);
+    test("explicit light and dark ignore the system preference", ({ onTestFinished }) => {
+        const media = stubMatchMedia(true, onTestFinished);
 
         applyTheme("light");
         expect(appliedTheme()).toBe("winter");
@@ -74,8 +78,8 @@ describe.concurrent("applyTheme", () => {
     });
 
     describe("system", () => {
-        test("follows a dark system preference", () => {
-            const media = stubMatchMedia(true);
+        test("follows a dark system preference", ({ onTestFinished }) => {
+            const media = stubMatchMedia(true, onTestFinished);
 
             applyTheme("system");
 
@@ -84,8 +88,8 @@ describe.concurrent("applyTheme", () => {
             expect(document.documentElement.style.colorScheme).toBe("dark");
         });
 
-        test("follows a light system preference", () => {
-            stubMatchMedia(false);
+        test("follows a light system preference", ({ onTestFinished }) => {
+            stubMatchMedia(false, onTestFinished);
 
             applyTheme("system");
 
@@ -93,8 +97,8 @@ describe.concurrent("applyTheme", () => {
             expect(document.documentElement.style.colorScheme).toBe("light");
         });
 
-        test("switches live when the system preference changes", () => {
-            const media = stubMatchMedia(false);
+        test("switches live when the system preference changes", ({ onTestFinished }) => {
+            const media = stubMatchMedia(false, onTestFinished);
             applyTheme("system");
             expect(appliedTheme()).toBe("winter");
 
@@ -107,8 +111,10 @@ describe.concurrent("applyTheme", () => {
             expect(document.documentElement.style.colorScheme).toBe("light");
         });
 
-        test("stops following the system once an explicit theme is chosen", () => {
-            const media = stubMatchMedia(false);
+        test("stops following the system once an explicit theme is chosen", ({
+            onTestFinished,
+        }) => {
+            const media = stubMatchMedia(false, onTestFinished);
             applyTheme("system");
             const listener = media.query.addEventListener.mock.calls[0]?.[1];
 
@@ -120,8 +126,8 @@ describe.concurrent("applyTheme", () => {
             expect(appliedTheme()).toBe("night");
         });
 
-        test("applying system twice keeps a single listener", () => {
-            const media = stubMatchMedia(false);
+        test("applying system twice keeps a single listener", ({ onTestFinished }) => {
+            const media = stubMatchMedia(false, onTestFinished);
 
             applyTheme("system");
             applyTheme("system");
@@ -130,6 +136,8 @@ describe.concurrent("applyTheme", () => {
         });
 
         test("falls back to night when the browser has no matchMedia", () => {
+            // The source checks `"matchMedia" in window`, so the key must be absent, not undefined, and a
+            // concurrent test may have stubbed it.
             Reflect.deleteProperty(window, "matchMedia");
 
             applyTheme("system");

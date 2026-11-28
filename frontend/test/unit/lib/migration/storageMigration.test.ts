@@ -5,7 +5,6 @@
 import "fake-indexeddb/auto";
 import { assert, describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { encode } from "cbor-x";
-import { Logger, type AnyLogEntry } from "@common/logger/Logger";
 import { getArisuDB } from "@/lib/adapters/storage/IndexedDBHelper";
 import {
     BACKUP_EXT,
@@ -21,7 +20,9 @@ import { createTestAsset } from "@test/utils/asset";
 import { createTestMemory } from "@test/utils/memory";
 import { createTestPersona } from "@test/utils/persona";
 import { createTestSettings } from "@test/utils/settings";
-import { createLocalStorageMock } from "@test/utils/localStorageMock";
+import { createFailingStorage } from "@test/utils/localStorageMock";
+import { stubGlobalForTest, stubLocalStorage } from "@test/utils/globals";
+import { captureLogs, type CapturedLogs } from "@test/utils/logger";
 import { cloneDeep } from "lodash-es";
 
 const SCHEMA_VERSION_KEY = "arisutalk_schema_version";
@@ -93,25 +94,18 @@ function currentSchemaVersion(): number {
 }
 
 describe("storageMigration", () => {
-    let logs: AnyLogEntry[];
-    let detach: () => void;
+    let logs: CapturedLogs;
 
     beforeEach(async () => {
         await db.delete();
         await db.open();
-        vi.stubGlobal("localStorage", createLocalStorageMock(vi));
-        logs = [];
-        detach = Logger.onLog((entry) => logs.push(entry));
+        stubLocalStorage();
+        logs = captureLogs();
     });
 
     afterEach(() => {
-        detach();
         vi.restoreAllMocks();
-        vi.unstubAllGlobals();
     });
-
-    const loggedMessages = (level: AnyLogEntry["level"]) =>
-        logs.filter((entry) => entry.level === level).map((entry) => entry.message);
 
     describe("schema version marker", () => {
         it("reports 0 before any migration was recorded", () => {
@@ -124,7 +118,7 @@ describe("storageMigration", () => {
             const stored = Number(localStorage.getItem(SCHEMA_VERSION_KEY));
             expect(stored).toBeGreaterThan(0);
             expect(checkStoredSchemaVersion()).toBe(stored);
-            expect(logs).toContainEqual(
+            expect(logs.entries).toContainEqual(
                 expect.objectContaining({
                     level: "migration.schemaVersion",
                     data: { version: stored },
@@ -142,18 +136,14 @@ describe("storageMigration", () => {
         });
 
         it("falls back to 0 when localStorage throws", () => {
-            const storage = createLocalStorageMock(vi);
-            vi.mocked(storage.getItem).mockImplementation(() => {
-                throw new Error("SecurityError");
-            });
-            vi.stubGlobal("localStorage", storage);
+            createFailingStorage("getItem", new Error("SecurityError"));
 
             expect(checkStoredSchemaVersion()).toBe(0);
         });
 
         it("assumes the current version and does not throw when there is no localStorage", () => {
             const current = currentSchemaVersion();
-            vi.stubGlobal("localStorage", undefined);
+            stubGlobalForTest("localStorage", undefined);
 
             expect(checkStoredSchemaVersion()).toBe(current);
             expect(() => markSchemaMigrated()).not.toThrow();
@@ -188,7 +178,7 @@ describe("storageMigration", () => {
 
             expect(exported.data.chats).toEqual([]);
             expect(exported.data.personas).toEqual([persona]);
-            expect(loggedMessages("warn")).toContain('[Migration] Failed to export table "chats"');
+            expect(logs.messages("warn")).toContain('[Migration] Failed to export table "chats"');
         });
     });
 
@@ -237,7 +227,7 @@ describe("storageMigration", () => {
             expect(after.messages).toEqual(before.messages);
             expect(after.personas).toEqual(before.personas);
             expect(after.memories).toEqual(before.memories);
-            expect(logs).toContainEqual(
+            expect(logs.entries).toContainEqual(
                 expect.objectContaining({
                     level: "migration.importFormat",
                     data: { format: "json" },
@@ -253,7 +243,7 @@ describe("storageMigration", () => {
             const parsed = await parseBackupFile(file);
 
             expect(parsed.data.chats).toEqual([{ id: "c1" }]);
-            expect(logs).toContainEqual(
+            expect(logs.entries).toContainEqual(
                 expect.objectContaining({
                     level: "migration.importFormat",
                     data: { format: "cbor" },
@@ -335,7 +325,7 @@ describe("storageMigration", () => {
             await importBackup({ data: { unknownTable: [{ id: "x" }] } });
 
             expect(await db.chats.count()).toBe(0);
-            expect(loggedMessages("error")).toEqual([]);
+            expect(logs.messages("error")).toEqual([]);
         });
 
         it("records the schema version after importing", async () => {
@@ -344,7 +334,7 @@ describe("storageMigration", () => {
             await importBackup({ data: { personas: [persona] } });
 
             expect(checkStoredSchemaVersion()).toBe(current);
-            expect(logs).toContainEqual(
+            expect(logs.entries).toContainEqual(
                 expect.objectContaining({
                     level: "migration.import",
                     data: { tableCount: TABLE_NAMES.length },
@@ -363,7 +353,7 @@ describe("storageMigration", () => {
                 },
             });
 
-            expect(loggedMessages("error")).toContain('[Migration] Failed to import table "chats"');
+            expect(logs.messages("error")).toContain('[Migration] Failed to import table "chats"');
             expect((await db.chats.toArray()).map((c) => c.id)).toEqual(["old-chat"]);
             expect(await db.personas.toArray()).toEqual([persona]);
         });

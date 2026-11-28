@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, onTestFinished, vi } from "vitest";
-import { Logger, type AnyLogEntry, type StandardLogEntry } from "@common/logger/Logger";
+import { Logger, type StandardLogEntry } from "@common/logger/Logger";
 import {
     createLogBridgeReceiver,
     createLogBridgeSender,
     type LogBridgeReceiver,
 } from "@common/logger/LogBridge";
 import type { StructuredLogLevel } from "@common/logger/LogType";
+import { captureLogs, type CapturedLogs } from "@test/utils/logger";
 
 vi.unmock("@common/logger/Logger");
 
@@ -125,17 +126,11 @@ describe("createLogBridgeSender", () => {
 });
 
 describe("createLogBridgeReceiver", () => {
-    let entries: AnyLogEntry[];
-    let detach: () => void;
+    let logs: CapturedLogs;
 
     beforeEach(() => {
         Logger.clearListeners();
-        entries = [];
-        detach = Logger.onLog((entry) => entries.push(entry));
-    });
-
-    afterEach(() => {
-        detach();
+        logs = captureLogs();
     });
 
     it.each(["info", "warn", "error", "debug", "verbose", "trace", "log"] as const)(
@@ -148,8 +143,8 @@ describe("createLogBridgeReceiver", () => {
                 data: [{ n: 1 }, "two"],
             });
 
-            expect(entries).toHaveLength(1);
-            expect(entries[0]).toMatchObject({
+            expect(logs.entries).toHaveLength(1);
+            expect(logs.entries[0]).toMatchObject({
                 level,
                 message: `worker ${level}`,
                 data: [{ n: 1 }, "two"],
@@ -160,9 +155,9 @@ describe("createLogBridgeReceiver", () => {
     it("forwards a log without data as a plain message", () => {
         createLogBridgeReceiver().receiveLog({ level: "info", message: "bare", timestamp: 1 });
 
-        expect(entries).toHaveLength(1);
-        expect(entries[0].message).toBe("bare");
-        expect("data" in entries[0] ? entries[0].data : undefined).toBeUndefined();
+        expect(logs.entries).toHaveLength(1);
+        expect(logs.entries[0].message).toBe("bare");
+        expect("data" in logs.entries[0] ? logs.entries[0].data : undefined).toBeUndefined();
     });
 
     it("forwards structured logs as structured events with their data", () => {
@@ -173,8 +168,8 @@ describe("createLogBridgeReceiver", () => {
             data: { workerName: "cardparse", status: "ready" },
         });
 
-        expect(entries).toHaveLength(1);
-        expect(entries[0]).toMatchObject({
+        expect(logs.entries).toHaveLength(1);
+        expect(logs.entries[0]).toMatchObject({
             level: "worker.status",
             data: { workerName: "cardparse", status: "ready" },
         });
@@ -185,8 +180,8 @@ describe("createLogBridgeReceiver", () => {
 
         sender.error("from worker", { code: 3 });
 
-        await vi.waitFor(() => expect(entries).toHaveLength(1));
-        expect(entries[0]).toMatchObject({
+        await vi.waitFor(() => expect(logs.entries).toHaveLength(1));
+        expect(logs.entries[0]).toMatchObject({
             level: "error",
             message: "from worker",
             data: [{ code: 3 }],

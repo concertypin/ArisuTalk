@@ -4,7 +4,7 @@ import "fake-indexeddb/auto";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { PersonaStore } from "@/features/persona/stores/personaStore.svelte";
 import type { IPersonaStorageAdapter } from "@/lib/interfaces";
-import { createLocalStorageMock } from "@test/utils/localStorageMock";
+import { stubLocalStorage } from "@test/utils/globals";
 import { createTestPersona } from "@test/utils/persona";
 
 describe("PersonaStore", () => {
@@ -13,8 +13,7 @@ describe("PersonaStore", () => {
     let localStorageMock: Storage;
 
     beforeEach(() => {
-        localStorageMock = createLocalStorageMock(vi);
-        vi.stubGlobal("localStorage", localStorageMock);
+        localStorageMock = stubLocalStorage();
 
         // Create mock adapter
         mockAdapter = {

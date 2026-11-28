@@ -1,4 +1,4 @@
-import { test, expect, describe, vi, beforeEach } from "vitest";
+import { test, expect, describe, vi, beforeEach, onTestFinished } from "vitest";
 import { render, screen, waitFor } from "@testing-library/svelte";
 import { userEvent } from "@testing-library/user-event";
 import CharacterList from "@/features/character/components/CharacterList.svelte";
@@ -57,7 +57,8 @@ describe("CharacterList Component", () => {
 
         // Mock characterStore
         characterStore.characters = mockCharacters;
-        characterStore.remove = vi.fn().mockResolvedValue(undefined);
+        const remove = vi.spyOn(characterStore, "remove").mockResolvedValue(undefined);
+        onTestFinished(() => remove.mockRestore());
     });
 
     test("renders character cards for all characters", () => {
@@ -113,6 +114,12 @@ describe("CharacterList Component", () => {
         const mockCreateObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:url");
         const mockAppendChild = vi.spyOn(document.body, "appendChild");
         const mockRemoveChild = vi.spyOn(document.body, "removeChild");
+        onTestFinished(() => {
+            mockCreateElement.mockRestore();
+            mockCreateObjectURL.mockRestore();
+            mockAppendChild.mockRestore();
+            mockRemoveChild.mockRestore();
+        });
 
         render(CharacterList, {
             props: {
@@ -127,11 +134,6 @@ describe("CharacterList Component", () => {
         // Verify download link was created
         await waitFor(() => expect(mockCreateElement).toHaveBeenCalledWith("a"));
         expect(mockCreateObjectURL).toHaveBeenCalled();
-
-        mockCreateElement.mockRestore();
-        mockCreateObjectURL.mockRestore();
-        mockAppendChild.mockRestore();
-        mockRemoveChild.mockRestore();
     });
 
     test("displays empty state when no characters", () => {

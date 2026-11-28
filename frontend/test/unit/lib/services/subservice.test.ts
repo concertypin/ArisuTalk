@@ -2,46 +2,40 @@
  * @fileoverview Tests for the cloud backend integration layer. Only `fetch` is stubbed, so the real
  * API client runs and the tests check the requests the service sends and how it maps the answers.
  */
-import { beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
+import { beforeEach, describe, expect, test, type Mock } from "vitest";
 import { setTokenProvider } from "@/lib/api/client";
 import { checkHealth, getUserProfile } from "@/lib/services/subservice";
-import { Logger } from "@common/logger/Logger";
-import { requestUrl } from "@test/utils/fetch";
-
-const BASE_URL = "https://phonebook.test";
+import {
+    PHONEBOOK_TEST_URL,
+    jsonResponse,
+    requestAt,
+    stubFetch,
+    stubPhonebookEnv,
+} from "@test/utils/fetch";
+import { muteLogger } from "@test/utils/logger";
 
 describe("subservice", () => {
-    let fetchMock: ReturnType<typeof vi.fn<typeof fetch>>;
+    let fetchMock: Mock<typeof fetch>;
 
-    /** URL and method of the n-th `fetch` call. */
-    function requestAt(index = 0) {
-        const call = fetchMock.mock.calls[index];
-        if (!call) throw new Error(`fetch was not called ${index + 1} time(s)`);
-        const [url, init] = call;
-        return { url: requestUrl(url), method: init?.method, headers: new Headers(init?.headers) };
+    /** URL, method and headers of the n-th `fetch` call. */
+    function sentRequest(index = 0) {
+        const { url, init } = requestAt(fetchMock, index);
+        return { url, method: init.method, headers: new Headers(init.headers) };
     }
 
     beforeEach(() => {
-        fetchMock = vi.fn<typeof fetch>();
-        vi.stubGlobal("fetch", fetchMock);
-        vi.stubEnv("VITE_PHONEBOOK_BASE_URL", BASE_URL);
-        vi.spyOn(Logger, "error").mockImplementation(() => {});
-        vi.spyOn(Logger, "info").mockImplementation(() => {});
-        onTestFinished(() => {
-            setTokenProvider(null);
-            vi.unstubAllGlobals();
-            vi.unstubAllEnvs();
-            vi.restoreAllMocks();
-        });
+        fetchMock = stubFetch();
+        stubPhonebookEnv();
+        muteLogger("error", "info");
     });
 
     describe("checkHealth", () => {
         test("asks the unauthenticated root endpoint and reports connected with the server message", async () => {
-            fetchMock.mockResolvedValue(new Response(JSON.stringify("Hello"), { status: 200 }));
+            fetchMock.mockResolvedValue(jsonResponse("Hello"));
 
             const res = await checkHealth();
 
-            expect(requestAt()).toMatchObject({ url: `${BASE_URL}/`, method: "GET" });
+            expect(sentRequest()).toMatchObject({ url: `${PHONEBOOK_TEST_URL}/`, method: "GET" });
             expect(res).toEqual({
                 ok: true,
                 status: 200,
@@ -50,9 +44,7 @@ describe("subservice", () => {
         });
 
         test("forwards the status and error message of an HTTP failure", async () => {
-            fetchMock.mockResolvedValue(
-                new Response(JSON.stringify({ message: "maintenance" }), { status: 503 })
-            );
+            fetchMock.mockResolvedValue(jsonResponse({ message: "maintenance" }, 503));
             const res = await checkHealth();
             expect(res).toEqual({ ok: false, status: 503, error: "maintenance" });
         });
@@ -71,16 +63,17 @@ describe("subservice", () => {
 
             const res = await getUserProfile();
 
-            const request = requestAt();
-            expect(request).toMatchObject({ url: `${BASE_URL}/api/check`, method: "POST" });
+            const request = sentRequest();
+            expect(request).toMatchObject({
+                url: `${PHONEBOOK_TEST_URL}/api/check`,
+                method: "POST",
+            });
             expect(request.headers.get("Authorization")).toBe("Bearer jwt-abc");
             expect(res.ok).toBe(true);
         });
 
         test("forwards an authorization failure instead of returning a profile", async () => {
-            fetchMock.mockResolvedValue(
-                new Response(JSON.stringify({ message: "Unauthorized" }), { status: 401 })
-            );
+            fetchMock.mockResolvedValue(jsonResponse({ message: "Unauthorized" }, 401));
             const res = await getUserProfile();
             expect(res).toEqual({ ok: false, status: 401, error: "Unauthorized" });
         });

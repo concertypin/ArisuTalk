@@ -20,9 +20,9 @@ import { personaStore } from "@/features/persona/stores/personaStore.svelte";
 import { settings } from "@/lib/stores/settings.svelte";
 import { ChatProvider } from "@/lib/interfaces";
 import { MockChatProvider } from "@/lib/providers/chat/MockChatProvider";
-import { Logger } from "@common/logger/Logger";
 import { InMemoryChatAdapter } from "@test/utils/mock/InMemoryChatAdapter";
 import { createTestSettings } from "@test/utils/settings";
+import { muteLogger } from "@test/utils/logger";
 
 /** Provider test double standing in for the network: records what it received and runs a script. */
 export class ScriptedProvider extends ChatProvider<"MOCK"> {
@@ -130,9 +130,9 @@ export function installChatStoreHooks(): void {
         characterStore.characters.length = 0;
         personaStore.personas.length = 0;
         personaStore.activePersonaId = null;
-        vi.spyOn(Logger, "structured").mockImplementation(() => {});
+        muteLogger("structured");
         // Stores of earlier tests keep their settings effect alive and log on every settings reset.
-        vi.spyOn(Logger, "info").mockImplementation(() => {});
+        muteLogger("info");
     });
 
     afterEach(() => {

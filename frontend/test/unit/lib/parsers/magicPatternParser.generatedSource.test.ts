@@ -7,13 +7,13 @@
  * the `character`, `persona` and `chat()` it injects into the script, and how it renders results.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { Logger, type AnyLogEntry } from "@common/logger/Logger";
 import { parseMagicPatterns, type MagicPatternContext } from "@/lib/parsers/magicPatternParser";
 import { getScriptingWorker } from "@/lib/workers/workerClient";
 import { mockScriptingWorker, runInVm } from "@test/utils/mockWorkerApi";
 import { createTestMessage } from "@test/utils/message";
 import { createTestCharacter } from "@test/utils/character";
 import { createTestMagicPatternContext } from "@test/utils/magicPattern";
+import { captureLogs, type CapturedLogs } from "@test/utils/logger";
 import type { Message } from "@arisutalk/character-spec/v0/Character/Message";
 
 vi.mock("@/lib/workers/workerClient", () => ({
@@ -42,24 +42,18 @@ function makeContext(overrides: Partial<MagicPatternContext> = {}): MagicPattern
 }
 
 describe("parseMagicPatterns with the generated source (Node vm stand-in)", () => {
-    let logs: AnyLogEntry[];
-    let detach: () => void;
+    let logs: CapturedLogs;
     const execute = vi.fn(runInVm);
 
     beforeEach(() => {
         execute.mockClear();
         vi.mocked(getScriptingWorker).mockResolvedValue(mockScriptingWorker(execute));
-        logs = [];
-        detach = Logger.onLog((entry) => logs.push(entry));
+        logs = captureLogs();
     });
 
     afterEach(() => {
-        detach();
         vi.resetAllMocks();
     });
-
-    const errors = () =>
-        logs.filter((entry) => entry.level === "error").map((entry) => entry.message);
 
     describe("context variables", () => {
         it("exposes character and persona to the pattern", async () => {
@@ -247,7 +241,7 @@ describe("parseMagicPatterns with the generated source (Node vm stand-in)", () =
             );
 
             expect(out).toBe("ok {| throw new Error('boom') |} after");
-            expect(errors().some((message) => message.includes("boom"))).toBe(true);
+            expect(logs.messages("error").some((message) => message.includes("boom"))).toBe(true);
         });
 
         it("keeps the pattern when the worker call itself rejects", async () => {
@@ -256,7 +250,9 @@ describe("parseMagicPatterns with the generated source (Node vm stand-in)", () =
             const out = await parseMagicPatterns("x {| return 1 |} y", makeContext());
 
             expect(out).toBe("x {| return 1 |} y");
-            expect(errors().some((message) => message.includes("worker crashed"))).toBe(true);
+            expect(
+                logs.messages("error").some((message) => message.includes("worker crashed"))
+            ).toBe(true);
         });
 
         it("returns the text unchanged and logs when the worker cannot be created", async () => {
@@ -266,7 +262,9 @@ describe("parseMagicPatterns with the generated source (Node vm stand-in)", () =
 
             expect(out).toBe("{| return 1 |} text");
             expect(execute).not.toHaveBeenCalled();
-            expect(errors().some((message) => message.includes("no worker support"))).toBe(true);
+            expect(
+                logs.messages("error").some((message) => message.includes("no worker support"))
+            ).toBe(true);
         });
 
         it("keeps an empty pattern as is without running anything", async () => {

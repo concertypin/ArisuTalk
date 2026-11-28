@@ -2,11 +2,12 @@
  * @fileoverview Tests for the NovelAI image generation request. `fetch` is stubbed, so the real
  * API is never contacted.
  */
-import { beforeEach, describe, expect, test, vi, onTestFinished } from "vitest";
+import { beforeEach, describe, expect, test, vi, type Mock } from "vitest";
 import { generateImage } from "@/lib/services/ImageGenService";
-import { Logger } from "@common/logger/Logger";
-import { requestUrl } from "@test/utils/fetch";
+import { requestAt, stubFetch } from "@test/utils/fetch";
 import { createTestImageGenConfig } from "@test/utils/imageGen";
+import { Logger } from "@common/logger/Logger";
+import { muteLogger } from "@test/utils/logger";
 
 function imageResponse(bytes = 4, contentType?: string): Response {
     return new Response(new Uint8Array(bytes), {
@@ -16,26 +17,18 @@ function imageResponse(bytes = 4, contentType?: string): Response {
 }
 
 describe("generateImage", () => {
-    let fetchMock: ReturnType<typeof vi.fn<typeof fetch>>;
+    let fetchMock: Mock<typeof fetch>;
 
     /** The URL, init and parsed JSON payload of the single `fetch` call. */
     function sentRequest() {
-        const call = fetchMock.mock.calls[0];
-        if (!call) throw new Error("fetch was not called");
-        const [url, init] = call;
-        const payload: unknown = typeof init?.body === "string" ? JSON.parse(init.body) : null;
-        return { url: requestUrl(url), init: init ?? {}, payload };
+        const { url, init } = requestAt(fetchMock);
+        const payload: unknown = typeof init.body === "string" ? JSON.parse(init.body) : null;
+        return { url, init, payload };
     }
 
     beforeEach(() => {
-        fetchMock = vi.fn<typeof fetch>();
-        vi.stubGlobal("fetch", fetchMock);
-        vi.spyOn(Logger, "debug").mockImplementation(() => {});
-        vi.spyOn(Logger, "error").mockImplementation(() => {});
-        onTestFinished(() => {
-            vi.unstubAllGlobals();
-            vi.restoreAllMocks();
-        });
+        fetchMock = stubFetch();
+        muteLogger("debug", "error");
     });
 
     test("rejects before any request when the API key is empty", async () => {

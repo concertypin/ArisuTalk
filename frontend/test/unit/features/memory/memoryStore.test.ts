@@ -12,6 +12,7 @@ import { getArisuDB } from "@/lib/adapters/storage/IndexedDBHelper";
 import type { MemoryEntry } from "@/lib/types/memory";
 import { Logger } from "@common/logger/Logger";
 import { DAY_MS, HOUR_MS, ago, createTestMemory, seedMemories } from "@test/utils/memory";
+import { muteLogger } from "@test/utils/logger";
 
 /** Asserts that an ISO timestamp lies between two instants, inclusive. */
 function expectBetween(iso: string | undefined, from: number, to: number) {
@@ -31,7 +32,7 @@ describe("MemoryStore", () => {
     }
 
     beforeEach(async () => {
-        vi.spyOn(Logger, "warn").mockImplementation(() => {});
+        muteLogger("warn");
         store = new MemoryStore();
         await store.initPromise;
         await db.memories.clear();

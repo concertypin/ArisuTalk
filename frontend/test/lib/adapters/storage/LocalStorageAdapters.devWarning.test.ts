@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-import { describe, it, expect, afterEach, beforeEach, onTestFinished, vi } from "vitest";
-import { Logger, type AnyLogEntry } from "@common/logger/Logger";
+import { describe, it, expect, beforeEach, onTestFinished, vi } from "vitest";
 import { LocalStorageChatAdapter } from "@/lib/adapters/storage/chat/LocalStorageChatAdapter";
 import { LocalStorageCharacterAdapter } from "@/lib/adapters/storage/character/LocalStorageCharacterAdapter";
 import { LocalStoragePersonaAdapter } from "@/lib/adapters/storage/persona/LocalStoragePersonaAdapter";
 import { LocalStorageSettingsAdapter } from "@/lib/adapters/storage/settings/LocalStorageSettingsAdapter";
+import { captureLogs, type CapturedLogs } from "@test/utils/logger";
 
 type InitAdapter = { init(): Promise<void> };
 type Case = { name: string; create: () => InitAdapter };
@@ -17,16 +17,10 @@ const cases: Case[] = [
 ];
 
 describe("LocalStorage adapters: development-only warning on init", () => {
-    let logs: AnyLogEntry[];
-    let detach: () => void;
+    let logs: CapturedLogs;
 
     beforeEach(() => {
-        logs = [];
-        detach = Logger.onLog((entry) => logs.push(entry));
-    });
-
-    afterEach(() => {
-        detach();
+        logs = captureLogs();
     });
 
     describe.each(cases)("$name", ({ name, create }) => {
@@ -38,7 +32,7 @@ describe("LocalStorage adapters: development-only warning on init", () => {
 
             await create().init();
 
-            const warnings = logs.filter((entry) => entry.level === "warn");
+            const warnings = logs.entries.filter((entry) => entry.level === "warn");
             expect(warnings).toHaveLength(1);
             expect(warnings[0].message).toContain(name);
             expect(warnings[0].message).toContain("development/testing");
@@ -52,7 +46,7 @@ describe("LocalStorage adapters: development-only warning on init", () => {
 
             await create().init();
 
-            expect(logs.filter((entry) => entry.level === "warn")).toEqual([]);
+            expect(logs.entries.filter((entry) => entry.level === "warn")).toEqual([]);
         });
     });
 });

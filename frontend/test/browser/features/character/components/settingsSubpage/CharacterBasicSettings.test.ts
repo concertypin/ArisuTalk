@@ -6,19 +6,13 @@ import CharacterBasicSettings from "@/features/character/components/settingsSubp
 import type { Character } from "@arisutalk/character-spec/v0/Character";
 import { createTestCharacter } from "@test/utils/character";
 import { createTestAsset } from "@test/utils/asset";
-import type { IAssetStorageAdapter } from "@/lib/interfaces";
+import { createMockAssetStorage } from "@test/utils/mock/assetStorage";
 import { cloneDeep } from "lodash-es";
-import { Logger } from "@common/logger/Logger";
 import { characterStore } from "@/features/character/stores/characterStore.svelte";
+import { muteLogger } from "@test/utils/logger";
 
 // Mock the asset storage resolver
-const mockAssetStorage: IAssetStorageAdapter = {
-    init: vi.fn(async () => {}),
-    saveAsset: vi.fn(async (name: string) => new URL(`local://opfs/${name}`)),
-    getAssetUrl: vi.fn(async (url: URL) => `blob:mock-url-${url.pathname.split("/").pop()}`),
-    getAssetBlob: vi.fn(async () => new Blob()),
-    deleteAsset: vi.fn(async () => {}),
-};
+const mockAssetStorage = createMockAssetStorage();
 
 vi.mock("@/features/character/adapters/assetStorage/assetStorageResolver", () => ({
     getAssetStorage: () => mockAssetStorage,
@@ -274,7 +268,7 @@ describe("CharacterBasicSettings Component", () => {
 
         test("re-enables the input and reports the error when deletion fails", async () => {
             const user = userEvent.setup();
-            vi.spyOn(Logger, "error").mockImplementation(() => {});
+            muteLogger("error");
             characterStore.characters = [mockCharacter];
             const removeSpy = vi
                 .spyOn(characterStore, "remove")
@@ -421,7 +415,7 @@ describe("CharacterBasicSettings Component", () => {
 
         test("re-arms the autosave when the deletion fails after it was cancelled", async () => {
             const user = userEvent.setup();
-            vi.spyOn(Logger, "error").mockImplementation(() => {});
+            muteLogger("error");
             characterStore.characters = [mockCharacter];
             const cancelAutosave = vi.fn();
             vi.spyOn(characterStore, "remove").mockRejectedValue(new Error("boom"));

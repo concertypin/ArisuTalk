@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { localeStore, t, translations } from "@/lib/i18n/index.svelte";
 import { Logger } from "@common/logger/Logger";
+import { muteLogger } from "@test/utils/logger";
 
 // Captured at import time, before any test or hook can change the shared store.
 const localeAtImport = localeStore.current;
@@ -9,7 +10,7 @@ const localeAtImport = localeStore.current;
 // rendering). The locale store has to work without touching browser-only globals.
 describe("i18n without a browser environment", () => {
     beforeEach(() => {
-        vi.spyOn(Logger, "info").mockImplementation(() => {});
+        muteLogger("info");
         localeStore.current = "en";
     });
 

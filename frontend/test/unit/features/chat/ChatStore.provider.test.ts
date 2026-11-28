@@ -13,15 +13,12 @@ import { OpenAIChatProvider } from "@/lib/providers/chat/OpenAIChatProvider";
 import { AnthropicChatProvider } from "@/lib/providers/chat/AnthropicChatProvider";
 import { OpenRouterChatProvider } from "@/lib/providers/chat/OpenRouterChatProvider";
 import { GrokChatProvider } from "@/lib/providers/chat/GrokChatProvider";
-import { Logger } from "@common/logger/Logger";
 import { InMemoryChatAdapter } from "@test/utils/mock/InMemoryChatAdapter";
 import { createStore, installChatStoreHooks } from "@test/utils/chatStoreHarness";
 import { createTestLLMConfig } from "@test/utils/settings";
+import { muteLogger } from "@test/utils/logger";
 
-// The magic pattern parser spins up a QuickJS web worker, which is not available in unit tests.
-vi.mock("@/lib/parsers/magicPatternParser", () => ({
-    parseMagicPatterns: vi.fn(async (text: string) => text),
-}));
+vi.mock("@/lib/parsers/magicPatternParser", () => import("@test/utils/mock/magicPatternParser"));
 
 installChatStoreHooks();
 
@@ -191,7 +188,7 @@ describe("initialization and settings wait", () => {
         const adapter = new InMemoryChatAdapter();
         await adapter.createChat("char-1", "Unreachable");
         vi.spyOn(adapter, "getAllChats").mockRejectedValue(new Error("disk unavailable"));
-        const logError = vi.spyOn(Logger, "error").mockImplementation(() => {});
+        const logError = muteLogger("error").error;
 
         const { store } = await createStore(adapter);
 
@@ -203,7 +200,7 @@ describe("initialization and settings wait", () => {
         const { store } = await createStore();
         vi.useFakeTimers();
         settings.isLoaded = false;
-        const warn = vi.spyOn(Logger, "warn").mockImplementation(() => {});
+        const warn = muteLogger("warn").warn;
 
         let settled = false;
         const waiting = store.waitForSettings().then(() => (settled = true));
@@ -220,7 +217,7 @@ describe("initialization and settings wait", () => {
         const { store } = await createStore();
         vi.useFakeTimers();
         settings.isLoaded = false;
-        const warn = vi.spyOn(Logger, "warn").mockImplementation(() => {});
+        const warn = muteLogger("warn").warn;
 
         const waiting = store.waitForSettings();
         await vi.advanceTimersByTimeAsync(4900);

@@ -2,6 +2,7 @@
  * @fileoverview Helpers for browser tests that run components against the real `chatStore`,
  * `characterStore` and settings, backed by the storage adapters the app resolves in browser runs.
  */
+import { vi } from "vitest";
 import { chatStore } from "@/features/chat/stores/chatStore.svelte";
 import { characterStore } from "@/features/character/stores/characterStore.svelte";
 import { settings } from "@/lib/stores/settings.svelte";
@@ -35,6 +36,17 @@ export async function initChatEnvironment(): Promise<void> {
     await characterStore.initPromise;
 }
 
+/**
+ * Drops the provider the `chatStore` picked, so the next test starts without one.
+ * The provider's `disconnect` is stubbed first, so dropping it does not hit a real connection.
+ */
+export function resetChatProvider(): void {
+    const provider = chatStore["activeProvider"];
+    if (provider) vi.spyOn(provider, "disconnect").mockResolvedValue(undefined);
+    chatStore["activeProvider"] = null;
+    chatStore.isGenerating = false;
+}
+
 /** Deletes persisted chats and clears the in-memory state of the chat and character stores. */
 export async function resetChatEnvironment(): Promise<void> {
     const adapter = await StorageResolver.getChatAdapter();
@@ -44,7 +56,7 @@ export async function resetChatEnvironment(): Promise<void> {
     chatStore.chats.length = 0;
     chatStore.activeChatId = null;
     chatStore.activeMessages = [];
-    chatStore.isGenerating = false;
+    resetChatProvider();
     characterStore.characters.length = 0;
 }
 

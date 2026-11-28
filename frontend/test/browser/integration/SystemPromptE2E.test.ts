@@ -16,6 +16,7 @@ import type { BaseMessage } from "@langchain/core/messages";
 import CharacterLayoutTestWrapper from "@test/browser/wrappers/CharacterLayoutTestWrapper.svelte";
 import { SystemMessage } from "@langchain/core/messages";
 import { chatStore } from "@/features/chat/stores/chatStore.svelte";
+import { resetChatProvider } from "@test/utils/chatEnvironment";
 import { characterStore } from "@/features/character/stores/characterStore.svelte";
 import { personaStore } from "@/features/persona/stores/personaStore.svelte";
 import { createTestPersona } from "@test/utils/persona";
@@ -50,14 +51,7 @@ describe("System Prompt E2E", () => {
     });
     afterEach(() => {
         vi.restoreAllMocks();
-        // Reset chatStore singleton state to prevent leaking to next test
-        if (chatStore && chatStore["activeProvider"]) {
-            chatStore["activeProvider"].disconnect = vi.fn().mockResolvedValue(undefined);
-        }
-        if (chatStore) {
-            chatStore["activeProvider"] = null;
-            chatStore.isGenerating = false;
-        }
+        resetChatProvider();
     });
     test("system prompt includes character, persona, and generation prompt", async () => {
         const user = userEvent.setup();

@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach, vi, onTestFinished } from "vitest";
 import { LocalStoragePromptTemplateAdapter } from "@/lib/adapters/storage/promptTemplate/LocalStoragePromptTemplateAdapter";
-import { Logger } from "@common/logger/Logger";
-import { createLocalStorageMock } from "@test/utils/localStorageMock";
+import { stubLocalStorage } from "@test/utils/globals";
 import { createTestPromptTemplate } from "@test/utils/promptTemplate";
+import { muteLogger } from "@test/utils/logger";
 
 const STORAGE_KEY = "arisutalk_prompt_templates";
 
@@ -11,11 +11,9 @@ describe("LocalStoragePromptTemplateAdapter", () => {
     let storage: Storage;
 
     beforeEach(() => {
-        storage = createLocalStorageMock(vi);
-        vi.stubGlobal("localStorage", storage);
+        storage = stubLocalStorage();
         adapter = new LocalStoragePromptTemplateAdapter();
         onTestFinished(() => {
-            vi.unstubAllGlobals();
             vi.unstubAllEnvs();
             vi.restoreAllMocks();
         });
@@ -24,7 +22,7 @@ describe("LocalStoragePromptTemplateAdapter", () => {
     describe("init", () => {
         it("does not warn in development builds", async () => {
             vi.stubEnv("DEV", true);
-            const warn = vi.spyOn(Logger, "warn").mockImplementation(() => {});
+            const warn = muteLogger("warn").warn;
 
             await adapter.init();
 
@@ -33,7 +31,7 @@ describe("LocalStoragePromptTemplateAdapter", () => {
 
         it("warns outside development builds that this adapter is for development only", async () => {
             vi.stubEnv("DEV", false);
-            const warn = vi.spyOn(Logger, "warn").mockImplementation(() => {});
+            const warn = muteLogger("warn").warn;
 
             await adapter.init();
 

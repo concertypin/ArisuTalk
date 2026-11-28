@@ -3,6 +3,7 @@ import { LangChainBaseProvider } from "@/lib/providers/chat/LangChainBaseProvide
 import { HumanMessage } from "@langchain/core/messages";
 import type { BaseChatModel } from "@langchain/core/language_models/chat_models";
 import { Logger } from "@common/logger/Logger";
+import { muteLogger } from "@test/utils/logger";
 
 // Concrete implementation for testing
 class TestProvider extends LangChainBaseProvider<"MOCK"> {
@@ -23,7 +24,7 @@ class TestProvider extends LangChainBaseProvider<"MOCK"> {
 
 describe.concurrent("LangChainBaseProvider", () => {
     beforeEach(() => {
-        vi.spyOn(Logger, "structured").mockImplementation(() => {});
+        muteLogger("structured");
     });
 
     it("logs start and complete on generate", async () => {

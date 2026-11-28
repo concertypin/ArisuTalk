@@ -5,22 +5,22 @@
  * own mock unless the fake has a `clear()` method, so the fake provides one.
  */
 import { describe, it, expect, onTestFinished, vi } from "vitest";
+import { stubGlobalForTest } from "@test/utils/globals";
 
 /** In-memory `localStorage` visible only to the current test, so the real origin storage is never touched. */
 function installBrowser(storedLocale: string | null, language: string): Map<string, string> {
     const data = new Map<string, string>();
     if (storedLocale !== null) data.set("arisutalk:locale", storedLocale);
-    vi.stubGlobal("localStorage", {
+    stubGlobalForTest("localStorage", {
         getItem: (key: string) => data.get(key) ?? null,
         setItem: (key: string, value: string) => void data.set(key, value),
         removeItem: (key: string) => void data.delete(key),
         clear: () => data.clear(),
     });
-    Object.defineProperty(navigator, "language", { value: language, configurable: true });
-    onTestFinished(() => {
-        vi.unstubAllGlobals();
-        Reflect.deleteProperty(navigator, "language");
-    });
+    const languageGetter = vi
+        .spyOn(Navigator.prototype, "language", "get")
+        .mockReturnValue(language);
+    onTestFinished(() => languageGetter.mockRestore());
     return data;
 }
 
