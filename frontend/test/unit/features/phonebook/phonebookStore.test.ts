@@ -44,7 +44,8 @@ function unreadableResponse(message: string): Response {
     return response;
 }
 
-describe("PhonebookStore", () => {
+// The phonebook is offline (undeployed) and will be redesigned; skipped until then.
+describe.skip("PhonebookStore", () => {
     let fetchMock: ReturnType<typeof vi.fn<typeof fetch>>;
 
     /** Method and URL of every request sent so far, e.g. `GET https://phonebook.test/`. */

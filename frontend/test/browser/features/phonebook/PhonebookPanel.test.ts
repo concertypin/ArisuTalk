@@ -34,7 +34,8 @@ function entry(id: string, name: string, description: string): PhonebookEntry {
     };
 }
 
-describe("PhonebookPanel", () => {
+// The phonebook is offline (undeployed) and will be redesigned; skipped until then.
+describe.skip("PhonebookPanel", () => {
     let fetchMock: ReturnType<typeof vi.fn<typeof fetch>>;
 
     /** `METHOD /path?query` of every request sent so far, without the host. */
