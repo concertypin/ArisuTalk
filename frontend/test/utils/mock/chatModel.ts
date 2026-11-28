@@ -29,10 +29,14 @@ export function createMockChatModel(script: { response: string; chunks: string[]
         constructor(options: unknown) {
             constructed.push(options);
         }
-        invoke = vi.fn().mockResolvedValue({ content: script.response });
-        stream = vi.fn().mockImplementation(async function* () {
-            for (const chunk of script.chunks) yield { content: chunk };
-        });
+        invoke = vi
+            .fn<() => Promise<{ content: string }>>()
+            .mockResolvedValue({ content: script.response });
+        stream = vi
+            .fn<() => AsyncGenerator<{ content: string }>>()
+            .mockImplementation(async function* () {
+                for (const chunk of script.chunks) yield { content: chunk };
+            });
     };
 }
 
