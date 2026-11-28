@@ -3,22 +3,11 @@ import { render, screen, waitFor } from "@testing-library/svelte";
 import { userEvent } from "@testing-library/user-event";
 import type { ComponentProps } from "svelte";
 import MessageBubble from "@/components/chat/MessageBubble.svelte";
-import { MessageSchema } from "@arisutalk/character-spec/v0/Character/Message";
-import { apply } from "@arisutalk/character-spec/utils";
+import { createTestMessage } from "@test/utils/message";
 import { recordSubmitEvents } from "@test/utils/submitEvents";
 import { softTest } from "@test/utils/softTest";
 
-/** Builds a text message with the id the tests expect the parent to receive. */
-function textMessage(data: string, role: "user" | "assistant" = "user") {
-    return apply(MessageSchema, {
-        id: "msg-1",
-        role,
-        content: { type: "text", data },
-        chatId: "chat-1",
-    });
-}
-
-const message = textMessage("Hello **world**");
+const message = createTestMessage({ text: "Hello **world**" });
 
 function createHandlers() {
     return {
@@ -42,7 +31,7 @@ describe("MessageBubble Component", () => {
     test("keeps a single newline as a line break (chat-style markdown)", () => {
         render(MessageBubble, {
             props: {
-                message: textMessage("first\nsecond"),
+                message: createTestMessage({ text: "first\nsecond" }),
                 isEditing: false,
                 ...createHandlers(),
             },
@@ -54,7 +43,10 @@ describe("MessageBubble Component", () => {
     test("shows raw HTML in a message as text", () => {
         render(MessageBubble, {
             props: {
-                message: textMessage("<thinking>plan</thinking>", "assistant"),
+                message: createTestMessage({
+                    text: "<thinking>plan</thinking>",
+                    role: "assistant",
+                }),
                 isEditing: false,
                 ...createHandlers(),
             },
@@ -66,7 +58,10 @@ describe("MessageBubble Component", () => {
     test("drops javascript: URLs from links in a message", () => {
         render(MessageBubble, {
             props: {
-                message: textMessage("[link](javascript:window.__xss=1)", "assistant"),
+                message: createTestMessage({
+                    text: "[link](javascript:window.__xss=1)",
+                    role: "assistant",
+                }),
                 isEditing: false,
                 ...createHandlers(),
             },
@@ -157,7 +152,11 @@ describe("MessageBubble Component", () => {
         const user = userEvent.setup();
         const handlers = createHandlers();
         render(MessageBubble, {
-            props: { message: textMessage("Hello", "assistant"), isEditing: false, ...handlers },
+            props: {
+                message: createTestMessage({ text: "Hello", role: "assistant" }),
+                isEditing: false,
+                ...handlers,
+            },
         });
 
         await user.click(screen.getByRole("button", { name: "Regenerate response" }));

@@ -20,6 +20,7 @@ import { CharacterSchema } from "@arisutalk/character-spec/v0/Character";
 import { chatStore } from "@/features/chat/stores/chatStore.svelte";
 import { characterStore } from "@/features/character/stores/characterStore.svelte";
 import { personaStore } from "@/features/persona/stores/personaStore.svelte";
+import { createTestPersona } from "@test/utils/persona";
 import { settings } from "@/lib/stores/settings.svelte";
 import PromptSettings from "@/components/settingSubpage/PromptSettings.svelte";
 import { buildSystemPrompt } from "@/lib/prompts/systemPromptBuilder";
@@ -81,13 +82,12 @@ describe("System Prompt E2E", () => {
         characterStore.characters = [testChar];
 
         // Set up a persona
-        const testPersona = {
-            id: "persona-e2e",
+        const testPersona = createTestPersona({
             name: "꼬마 악당",
-            description: "Bratty girl. Call user 허접♡.",
-        };
+            description: "버릇없는 꼬마 소녀. 사용자를 허접이라고 부른다.",
+        });
         personaStore.personas = [testPersona];
-        personaStore.activePersonaId = "persona-e2e";
+        personaStore.activePersonaId = testPersona.id;
 
         // Set generation prompt
         settings.value.prompt.generationPrompt = "You are a helpful assistant.";
@@ -131,7 +131,7 @@ describe("System Prompt E2E", () => {
         // System prompt should contain all sections
         expect(systemMsg.content).toContain("You are a helpful assistant."); // generation prompt
         expect(systemMsg.content).toContain("주인님"); // character prompt
-        expect(systemMsg.content).toContain("Bratty girl"); // persona description
+        expect(systemMsg.content).toContain(testPersona.description);
     });
 
     test("toggling a section in PromptSettings updates settings.value.prompt.promptSections", async () => {

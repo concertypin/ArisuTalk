@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { describe, it, expect, beforeEach } from "vitest";
 import { IDBSettingsAdapter } from "@/lib/adapters/storage/settings/IDBSettingsAdapter";
 import { getArisuDB } from "@/lib/adapters/storage/IndexedDBHelper";
-import { SettingsSchema } from "@/lib/types/IDataModel";
+import { createTestSettings } from "@test/utils/settings";
 
 describe("DexieSettingsAdapter", () => {
     let adapter: IDBSettingsAdapter;
@@ -18,12 +18,7 @@ describe("DexieSettingsAdapter", () => {
         expect(adapter).toBeDefined();
     });
     it("should save and retrieve settings", async () => {
-        const settings = SettingsSchema.parse({});
-        settings.theme = "dark";
-        settings.activePersonaId = "test-persona-id";
-        settings.advanced = { debug: false, experimental: false };
-        settings.llmConfigs = [];
-        settings.prompt = { generationPrompt: "You are a helpful assistant." };
+        const settings = createTestSettings({ theme: "dark", activePersonaId: "test-persona-id" });
         await adapter.saveSettings(settings);
         const got = await adapter.getSettings();
         expect(got.theme).toBe("dark");

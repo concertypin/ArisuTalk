@@ -17,7 +17,7 @@ import {
 } from "@/lib/plugins/types";
 import type { CharacterPlugin, PluginMeta } from "@/lib/plugins/types";
 import type { Character } from "@arisutalk/character-spec/v0/Character";
-import type { Message } from "@arisutalk/character-spec/v0/Character/Message";
+import { createTestMessage } from "@test/utils/message";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -59,14 +59,7 @@ const emptyCharacter: Character = {
     metadata: { license: "" },
     assets: { assets: [] },
 };
-const emptyMessage: Message = {
-    id: "msg-1",
-    chatId: "chat-1",
-    role: "user",
-    content: { type: "text", data: "Hello" },
-    timestamp: Date.now(),
-    inlays: [],
-};
+const emptyMessage = createTestMessage({ text: "Hello" });
 
 // ---------------------------------------------------------------------------
 // Tests

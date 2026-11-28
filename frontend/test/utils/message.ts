@@ -1,26 +1,27 @@
 /**
  * @fileoverview Shared message fixture for tests that need a valid `Message`.
  */
+import type * as z from "zod";
 import { apply } from "@arisutalk/character-spec/utils";
 import { MessageSchema, type Message } from "@arisutalk/character-spec/v0/Character/Message";
 
 /**
- * Builds a valid text message with every schema default filled in.
- * @param id - Message id.
- * @param text - Text content.
- * @param options - `chatId` (default `chat-1`), `role` (default `user`) and `timestamp` (default 1).
- * @returns A fresh, schema-parsed message.
+ * Builds a valid text message with every schema default filled in, so tests only spell out the
+ * fields they care about. Each call returns a fresh object, so tests may mutate the result.
+ * @param overrides - Fields to set on top of the fixture. `text` is shorthand for a text `content`.
+ * @returns A schema-parsed message.
  */
-export function makeMessage(
-    id: string,
-    text: string,
-    options: { chatId?: string; role?: Message["role"]; timestamp?: number } = {}
+export function createTestMessage(
+    overrides: Partial<z.input<typeof MessageSchema>> & { text?: string } = {}
 ): Message {
+    const { text, ...rest } = overrides;
     return apply(MessageSchema, {
-        id,
-        chatId: options.chatId ?? "chat-1",
-        role: options.role ?? "user",
-        content: { type: "text", data: text },
-        timestamp: options.timestamp ?? 1,
+        id: "msg-1",
+        chatId: "chat-1",
+        role: "user",
+        content: { type: "text", data: text ?? "안녕하세요" },
+        timestamp: 1767225600000,
+        inlays: [],
+        ...rest,
     });
 }

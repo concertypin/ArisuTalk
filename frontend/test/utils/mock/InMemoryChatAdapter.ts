@@ -9,6 +9,7 @@
  */
 import { cloneDeep } from "lodash-es";
 import type { IChatStorageAdapter, LocalChat, ChatType } from "@/lib/interfaces";
+import { createTestChat } from "@test/utils/chat";
 import type { Message } from "@arisutalk/character-spec/v0/Character/Message";
 
 /** In-memory chat storage for tests. Chats and messages are exposed for direct assertions. */
@@ -29,17 +30,19 @@ export class InMemoryChatAdapter implements IChatStorageAdapter {
     ): Promise<string> {
         const id = `chat-${++this.counter}`;
         const now = Date.now();
-        this.chats.set(id, {
+        this.chats.set(
             id,
-            characterId,
-            title,
-            name: title,
-            chatType,
-            participantIds: participantIds ?? [],
-            createdAt: now,
-            updatedAt: now,
-            lastMessage: now,
-        });
+            createTestChat({
+                id,
+                characterId,
+                title,
+                chatType,
+                participantIds: participantIds ?? [],
+                createdAt: now,
+                updatedAt: now,
+                lastMessage: now,
+            })
+        );
         this.messages.set(id, []);
         return id;
     }

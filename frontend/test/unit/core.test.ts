@@ -1,5 +1,6 @@
 import { describe, it, expect, expectTypeOf } from "vitest";
 import type { Character, Message } from "@arisutalk/character-spec/v0/Character";
+import { createTestMessage } from "@test/utils/message";
 import { SettingsSchema } from "@/lib/types/IDataModel";
 import { ChatProvider, type ProviderSettings } from "@/lib/interfaces";
 import { BaseMessage, HumanMessage } from "@langchain/core/messages";
@@ -8,17 +9,7 @@ import { cloneDeep } from "lodash-es";
 
 describe("Data Models", () => {
     it.concurrent("should generate valid IDs for new instances", async () => {
-        const msg = {
-            role: "user",
-            content: {
-                type: "text",
-                data: "Hello",
-            },
-            id: "test",
-            chatId: "chat-1",
-            timestamp: Date.now(),
-            inlays: [],
-        } satisfies Message;
+        const msg = createTestMessage({ id: "test" });
         expectTypeOf(msg).toExtend<Message>();
         expect(msg.id).toBeDefined();
         expect(typeof msg.id).toBe("string");

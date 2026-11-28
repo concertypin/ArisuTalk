@@ -3,7 +3,7 @@
  * @fileoverview Branching and affection of `ChatStore`.
  */
 import { describe, it, expect, vi } from "vitest";
-import { makeMessage } from "@test/utils/message";
+import { createTestMessage } from "@test/utils/message";
 import { createStore, installChatStoreHooks, openChat } from "@test/utils/chatStoreHarness";
 
 // The magic pattern parser spins up a QuickJS web worker, which is not available in unit tests.
@@ -21,15 +21,21 @@ describe("branching", () => {
         await store.setActiveChat(id);
         await store.addMessage(
             id,
-            makeMessage("m1", "one", { chatId: id, role: "user", timestamp: 1 })
+            createTestMessage({ id: "m1", text: "one", chatId: id, timestamp: 1 })
         );
         await store.addMessage(
             id,
-            makeMessage("m2", "two", { chatId: id, role: "assistant", timestamp: 2 })
+            createTestMessage({
+                id: "m2",
+                text: "two",
+                chatId: id,
+                role: "assistant",
+                timestamp: 2,
+            })
         );
         await store.addMessage(
             id,
-            makeMessage("m3", "three", { chatId: id, role: "user", timestamp: 3 })
+            createTestMessage({ id: "m3", text: "three", chatId: id, timestamp: 3 })
         );
         return { store, adapter, id };
     }

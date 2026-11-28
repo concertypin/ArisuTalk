@@ -13,8 +13,7 @@ import { getRegexWorker, getScriptingWorker } from "@/lib/workers/workerClient";
 import { api as regexApi } from "@worker/regex/main";
 import { api as scriptingApi } from "@worker/scripting/main";
 import type { Character } from "@arisutalk/character-spec/v0/Character";
-import { apply } from "@arisutalk/character-spec/utils";
-import { PersonaSchema, type Persona } from "@/features/persona/schema";
+import { createTestPersona } from "@test/utils/persona";
 import { mockScriptingWorker, mockWorkerApi, runInVm } from "@test/utils/mockWorkerApi";
 import { createTestCharacter } from "@test/utils/character";
 
@@ -177,12 +176,7 @@ describe("HookService with scripted hooks", () => {
         });
 
         it("passes message content, role by hook type, persona and permissions to the script", async () => {
-            const persona: Persona = apply(PersonaSchema, {
-                id: "persona-1",
-                name: "Arisu",
-                description: "",
-                allowLowLevelAccess: true,
-            });
+            const persona = createTestPersona({ allowLowLevelAccess: true });
             const character = characterWith({
                 input: [hook("'x'", "y", { scriptedInput: true })],
                 display: [hook("'x'", "y", { scriptedInput: true })],
@@ -194,7 +188,7 @@ describe("HookService with scripted hooks", () => {
             expect(execute).toHaveBeenNthCalledWith(1, "'x'", {
                 context: {
                     message: { content: "hello", role: "user", metadata: {} },
-                    persona: { name: "Arisu", id: "persona-1" },
+                    persona: { name: persona.name, id: persona.id },
                 },
                 allowNetwork: true,
                 characterId: "char-hooks",
@@ -356,11 +350,7 @@ describe("HookService with scripted hooks", () => {
         });
 
         it("hands the message and the persona to the script", async () => {
-            const persona: Persona = apply(PersonaSchema, {
-                id: "persona-1",
-                name: "아리스",
-                description: "",
-            });
+            const persona = createTestPersona();
             const character = characterWith({
                 input: [
                     hook("context.message.role + '/' + context.persona.name", "hit", {
@@ -369,7 +359,9 @@ describe("HookService with scripted hooks", () => {
                 ],
             });
 
-            expect(await service.process("user/아리스", character, "input", persona)).toBe("hit");
+            expect(await service.process(`user/${persona.name}`, character, "input", persona)).toBe(
+                "hit"
+            );
         });
 
         it("logs a script error and applies the hook with the literal pattern", async () => {

@@ -1,13 +1,12 @@
 import { test, expect, describe, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/svelte";
 import { userEvent } from "@testing-library/user-event";
-import { apply } from "@arisutalk/character-spec/utils";
-import { MessageSchema } from "@arisutalk/character-spec/v0/Character/Message";
 import type { ChatMessage } from "@/lib/interfaces";
 import BranchViewer from "@/features/chat/components/BranchViewer.svelte";
 import { chatStore } from "@/features/chat/stores/chatStore.svelte";
 import { characterStore } from "@/features/character/stores/characterStore.svelte";
 import { createTestCharacter } from "@test/utils/character";
+import { createTestMessage } from "@test/utils/message";
 import {
     initChatEnvironment,
     resetChatEnvironment,
@@ -91,12 +90,7 @@ describe("BranchViewer message tree", () => {
 
         await chatStore.addMessage(
             chatId,
-            apply(MessageSchema, {
-                id: "late",
-                chatId,
-                role: "assistant",
-                content: { type: "text", data: "두 번째 메시지" },
-            })
+            createTestMessage({ id: "late", chatId, role: "assistant", text: "두 번째 메시지" })
         );
 
         await screen.findByText("두 번째 메시지");
@@ -113,11 +107,11 @@ describe("BranchViewer branched messages", () => {
             { role: "assistant", text: "루트 답변" },
         ]);
         const branched: ChatMessage = {
-            ...apply(MessageSchema, {
+            ...createTestMessage({
                 id: "branched-reply",
                 chatId,
                 role: "assistant",
-                content: { type: "text", data: "다른 답변" },
+                text: "다른 답변",
             }),
             branchFromId: `${chatId}-m1`,
             branchRootId: `${chatId}-m1`,

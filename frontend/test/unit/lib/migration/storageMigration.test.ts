@@ -17,9 +17,9 @@ import {
     parseBackupFile,
 } from "@/lib/migration/storageMigration";
 import { exampleCharacter, exampleChatData, exampleMessageData } from "@/const/example_data";
-import { SettingsSchema } from "@/lib/types/IDataModel";
-import type { MemoryEntry } from "@/lib/types/memory";
-import type { Persona } from "@/features/persona/schema";
+import { createTestMemory } from "@test/utils/memory";
+import { createTestPersona } from "@test/utils/persona";
+import { createTestSettings } from "@test/utils/settings";
 import { createLocalStorageMock } from "@test/utils/localStorageMock";
 import { cloneDeep } from "lodash-es";
 
@@ -47,16 +47,12 @@ function makeCharacterWithBinaryAsset() {
     return character;
 }
 
-const persona: Persona = { id: "persona-1", name: "Arisu", description: "Test persona" };
-const memory: MemoryEntry = {
+const persona = createTestPersona();
+const memory = createTestMemory({
     id: "mem-1",
     characterId: exampleCharacter.id,
-    content: "Likes tea",
-    type: "fact",
-    timestamp: "2025-01-01T00:00:00.000Z",
     importance: 0.8,
-    lastAccessed: "2025-01-02T00:00:00.000Z",
-};
+});
 
 /** Fills the chats/characters/messages/personas/settings/memories tables with non-empty data. */
 async function seedDatabase() {
@@ -64,7 +60,7 @@ async function seedDatabase() {
     await db.characters.put(makeCharacterWithBinaryAsset());
     await db.messages.bulkPut(cloneDeep(exampleMessageData));
     await db.personas.put(persona);
-    await db.settings.put({ ...SettingsSchema.parse({ theme: "dark" }), id: "main" });
+    await db.settings.put({ ...createTestSettings({ theme: "dark" }), id: "main" });
     await db.memories.put(memory);
 }
 

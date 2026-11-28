@@ -3,7 +3,7 @@
  * @fileoverview Chat management of `ChatStore`: creating, listing, updating and deleting chats, participants, and editing messages of the active chat.
  */
 import { describe, it, expect, vi } from "vitest";
-import { makeMessage } from "@test/utils/message";
+import { createTestMessage } from "@test/utils/message";
 import {
     createStore,
     installChatStoreHooks,
@@ -125,7 +125,7 @@ describe("chat management", () => {
         const id = await openChat(store);
         await store.addMessage(
             id,
-            makeMessage("m1", "hi", { chatId: id, role: "user", timestamp: 1 })
+            createTestMessage({ id: "m1", text: "hi", chatId: id, timestamp: 1 })
         );
 
         await store.deleteChat(id);
@@ -142,7 +142,7 @@ describe("chat management", () => {
         const other = await store.createChat("char-2", "Other");
         await store.addMessage(
             active,
-            makeMessage("m1", "hi", { chatId: active, role: "user", timestamp: 1 })
+            createTestMessage({ id: "m1", text: "hi", chatId: active, timestamp: 1 })
         );
 
         await store.deleteChat(other);
@@ -227,11 +227,11 @@ describe("active chat and message editing", () => {
         const id = await store.createChat("char-1", "Chat");
         await adapter.addMessage(
             id,
-            makeMessage("m1", "hello", { chatId: id, role: "user", timestamp: 1 })
+            createTestMessage({ id: "m1", text: "hello", chatId: id, timestamp: 1 })
         );
         await adapter.addMessage(
             id,
-            makeMessage("m2", "hi", { chatId: id, role: "assistant", timestamp: 2 })
+            createTestMessage({ id: "m2", text: "hi", chatId: id, role: "assistant", timestamp: 2 })
         );
 
         await store.setActiveChat(id);
@@ -254,7 +254,7 @@ describe("active chat and message editing", () => {
 
         await store.addMessage(
             id,
-            makeMessage("m1", "hello", { chatId: id, role: "user", timestamp: 1 })
+            createTestMessage({ id: "m1", text: "hello", chatId: id, timestamp: 1 })
         );
 
         expect(transcript(store.activeMessages)).toEqual([["user", "hello"]]);
@@ -270,7 +270,7 @@ describe("active chat and message editing", () => {
 
         await store.addMessage(
             other,
-            makeMessage("m1", "psst", { chatId: other, role: "user", timestamp: 1 })
+            createTestMessage({ id: "m1", text: "psst", chatId: other, timestamp: 1 })
         );
 
         expect(store.activeChatId).toBe(active);
@@ -283,7 +283,7 @@ describe("active chat and message editing", () => {
         const id = await openChat(store);
         await store.addMessage(
             id,
-            makeMessage("m1", "typo", { chatId: id, role: "user", timestamp: 1 })
+            createTestMessage({ id: "m1", text: "typo", chatId: id, timestamp: 1 })
         );
 
         await store.updateMessage("m1", "fixed");
@@ -307,7 +307,7 @@ describe("active chat and message editing", () => {
         const id = await openChat(store);
         await store.addMessage(
             id,
-            makeMessage("m1", "keep", { chatId: id, role: "user", timestamp: 1 })
+            createTestMessage({ id: "m1", text: "keep", chatId: id, timestamp: 1 })
         );
 
         await expect(store.updateMessage("nope", "x")).rejects.toThrow("Message not found: nope");
@@ -329,7 +329,7 @@ describe("active chat and message editing", () => {
         const id = await openChat(store);
         await store.addMessage(
             id,
-            makeMessage("m1", "keep", { chatId: id, role: "user", timestamp: 1 })
+            createTestMessage({ id: "m1", text: "keep", chatId: id, timestamp: 1 })
         );
 
         await expect(store.deleteMessage("nope")).rejects.toThrow("Message not found: nope");

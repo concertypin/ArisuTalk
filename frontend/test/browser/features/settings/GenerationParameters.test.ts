@@ -6,8 +6,9 @@ import { tick } from "svelte";
 import Wrapper from "../../wrappers/GenerationParametersTestWrapper.svelte";
 import { settings } from "@/lib/stores/settings.svelte";
 import type { LLMConfig } from "@/lib/types/IDataModel";
+import { createTestLLMConfig } from "@test/utils/settings";
 
-// Mock the settings store
+// The hoisted factory cannot use the settings fixture, which imports this mocked module.
 vi.mock("@/lib/stores/settings.svelte", () => {
     const mockSettings = {
         isLoaded: true,
@@ -35,24 +36,7 @@ describe("GenerationParameters Component", () => {
     let mockConfig: LLMConfig;
 
     beforeEach(() => {
-        mockConfig = {
-            id: "config-1",
-            name: "Test Config",
-            enabled: true,
-            provider: "OpenAI",
-            model: "gpt-4",
-            apiKey: "sk-test-key",
-            baseURL: "https://api.openai.com/v1",
-            generationParameters: {
-                temperature: 0.7,
-                maxInputTokens: 4096,
-                maxOutputTokens: 2048,
-                topP: 0.95,
-                topK: 40,
-                frequencyPenalty: 0,
-                presencePenalty: 0,
-            },
-        };
+        mockConfig = createTestLLMConfig();
 
         settings.value.llmConfigs = [mockConfig];
         settings.value.activeLLMConfigId = "config-1";
@@ -67,7 +51,7 @@ describe("GenerationParameters Component", () => {
         });
 
         const nameInput = screen.getAllByRole("textbox")[0];
-        expect(nameInput).toHaveValue("Test Config");
+        expect(nameInput).toHaveValue(mockConfig.name);
     });
 
     test("shows active badge when config is active", () => {
@@ -152,10 +136,7 @@ describe("GenerationParameters Component", () => {
     });
 
     test("calls setAsActive when set as active button is clicked", () => {
-        const inactiveConfig = {
-            ...mockConfig,
-            id: "config-2",
-        };
+        const inactiveConfig = createTestLLMConfig({ id: "config-2" });
         settings.value.llmConfigs = [mockConfig, inactiveConfig];
         settings.value.activeLLMConfigId = "config-1";
 

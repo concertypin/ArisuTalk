@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { LocalStorageChatAdapter } from "@/lib/adapters/storage/chat/LocalStorageChatAdapter";
-import type { Message } from "@arisutalk/character-spec/v0/Character/Message";
-import { apply } from "@arisutalk/character-spec/utils";
-import { MessageSchema } from "@arisutalk/character-spec/v0/Character";
+import { createTestChat } from "@test/utils/chat";
+import { createTestMessage } from "@test/utils/message";
 
 describe("LocalStorageChatAdapter", () => {
     let adapter: LocalStorageChatAdapter;
@@ -43,14 +42,7 @@ describe("LocalStorageChatAdapter", () => {
 
     it("should add and retrieve messages", async () => {
         const chatId = await adapter.createChat("char-1");
-        const message: Message = {
-            id: "msg-1",
-            chatId,
-            role: "user",
-            content: { type: "text", data: "Hello" },
-            timestamp: Date.now(),
-            inlays: [],
-        };
+        const message = createTestMessage({ id: "msg-1", chatId, text: "Hello" });
 
         await adapter.addMessage(chatId, message);
 
@@ -61,14 +53,7 @@ describe("LocalStorageChatAdapter", () => {
 
     it("should delete chat and its messages", async () => {
         const chatId = await adapter.createChat("char-1");
-        const message: Message = {
-            id: "msg-1",
-            chatId,
-            role: "user",
-            content: { type: "text", data: "Hello" },
-            timestamp: Date.now(),
-            inlays: [],
-        };
+        const message = createTestMessage({ id: "msg-1", chatId, text: "Hello" });
         await adapter.addMessage(chatId, message);
 
         await adapter.deleteChat(chatId);
@@ -96,15 +81,11 @@ describe("LocalStorageChatAdapter", () => {
         expect(updated?.name).toBe("Updated");
 
         // Save a full chat object (new chat path)
-        const newChat = {
+        const newChat = createTestChat({
             id: "new-chat-id",
             characterId: "char-2",
-            createdAt: Date.now(),
-            updatedAt: Date.now(),
             title: "Direct Save",
-            lastMessage: Date.now(),
-            name: "Direct Save",
-        };
+        });
         await adapter.saveChat(newChat);
         const saved = await adapter.getChat("new-chat-id");
         expect(saved?.name).toBe("Direct Save");
@@ -122,14 +103,11 @@ describe("LocalStorageChatAdapter", () => {
     });
 
     it("should do nothing when adding message to non-existent chat", async () => {
-        const message: Message = {
+        const message = createTestMessage({
             id: "orphan-msg",
             chatId: "no-such-chat",
-            role: "user",
-            content: { type: "text", data: "Orphan" },
-            timestamp: Date.now(),
-            inlays: [],
-        };
+            text: "Orphan",
+        });
         await adapter.addMessage("no-such-chat", message);
 
         const messages = await adapter.getMessages("no-such-chat");
@@ -194,14 +172,7 @@ describe("LocalStorageChatAdapter", () => {
         const charId = "char-export";
         const chatId = await adapter.createChat(charId, "Export Chat");
 
-        expect(MessageSchema).toBeDefined();
-
-        const message: Message = apply(MessageSchema, {
-            id: "msg-export",
-            chatId,
-            role: "user",
-            content: { type: "text", data: "Export Me" },
-        });
+        const message = createTestMessage({ id: "msg-export", chatId, text: "Export Me" });
         await adapter.addMessage(chatId, message);
 
         const stream = await adapter.exportData();

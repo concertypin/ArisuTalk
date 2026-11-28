@@ -11,7 +11,7 @@ import { buildSystemPrompt } from "@/lib/prompts/systemPromptBuilder";
 import { getScriptingWorker } from "@/lib/workers/workerClient";
 import { mockScriptingWorker, runInVm } from "@test/utils/mockWorkerApi";
 import { createTestCharacter } from "@test/utils/character";
-import { makeMessage } from "@test/utils/message";
+import { createTestMessage } from "@test/utils/message";
 import type { Character } from "@arisutalk/character-spec/v0/Character";
 
 vi.mock("@/lib/workers/workerClient", () => ({
@@ -75,8 +75,8 @@ describe("buildSystemPrompt with magic patterns", () => {
 
         it("exposes the chat history passed to the builder through chat()", async () => {
             const history = [
-                makeMessage("m1", "first", { timestamp: 1 }),
-                makeMessage("m2", "latest", { timestamp: 2 }),
+                createTestMessage({ id: "m1", text: "first", timestamp: 1 }),
+                createTestMessage({ id: "m2", text: "latest", timestamp: 2 }),
             ];
 
             const prompt = await buildSystemPrompt(

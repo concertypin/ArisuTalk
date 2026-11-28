@@ -3,6 +3,10 @@ import { PromptTemplateStore } from "@/features/promptTemplate/stores/promptTemp
 import type { PromptTemplate, IPromptTemplateStorageAdapter } from "@/features/promptTemplate";
 import { Logger } from "@common/logger/Logger";
 import { createLocalStorageMock } from "@test/utils/localStorageMock";
+import {
+    createTestPromptTemplate,
+    createTestPromptTemplateDraft,
+} from "@test/utils/promptTemplate";
 
 const STORAGE_KEY = "arisutalk_prompt_templates";
 
@@ -20,18 +24,6 @@ class MemoryAdapter implements IPromptTemplateStorageAdapter {
     delete = vi.fn(async (id: string) => {
         this.items = this.items.filter((t) => t.id !== id);
     });
-}
-
-function makeTemplate(overrides: Partial<PromptTemplate> = {}): PromptTemplate {
-    return {
-        id: "tpl-1",
-        name: "Existing",
-        description: "desc",
-        prompts: { system: "sys", generation: "gen" },
-        createdAt: "2026-01-01T00:00:00.000Z",
-        updatedAt: "2026-01-01T00:00:00.000Z",
-        ...overrides,
-    };
 }
 
 describe("PromptTemplateStore", () => {
@@ -53,7 +45,10 @@ describe("PromptTemplateStore", () => {
 
     describe("initialization", () => {
         it("initializes the adapter and loads existing templates", async () => {
-            adapter.items = [makeTemplate({ id: "a" }), makeTemplate({ id: "b" })];
+            adapter.items = [
+                createTestPromptTemplate({ id: "a" }),
+                createTestPromptTemplate({ id: "b" }),
+            ];
             storage.setItem(STORAGE_KEY, "[]");
 
             const store = new PromptTemplateStore(adapter);
@@ -101,7 +96,7 @@ describe("PromptTemplateStore", () => {
         });
 
         it("does not seed when the adapter already holds templates but the key is missing", async () => {
-            adapter.items = [makeTemplate({ id: "kept" })];
+            adapter.items = [createTestPromptTemplate({ id: "kept" })];
 
             const store = new PromptTemplateStore(adapter);
             await store.initPromise;
@@ -162,7 +157,7 @@ describe("PromptTemplateStore", () => {
         });
 
         it("gives each created template a distinct id", async () => {
-            const input = { name: "T", description: "", prompts: { system: "", generation: "" } };
+            const input = createTestPromptTemplateDraft();
 
             const first = await store.create(input);
             const second = await store.create(input);
@@ -174,24 +169,16 @@ describe("PromptTemplateStore", () => {
         it("does not add the template to the state when persisting fails", async () => {
             adapter.save.mockRejectedValue(new Error("quota exceeded"));
 
-            await expect(
-                store.create({
-                    name: "T",
-                    description: "",
-                    prompts: { system: "", generation: "" },
-                })
-            ).rejects.toThrow("quota exceeded");
+            await expect(store.create(createTestPromptTemplateDraft())).rejects.toThrow(
+                "quota exceeded"
+            );
             expect(store.templates).toEqual([]);
         });
 
         it("falls back to a timestamp-based id when crypto.randomUUID is unavailable", async () => {
             vi.stubGlobal("crypto", {});
 
-            const created = await store.create({
-                name: "T",
-                description: "",
-                prompts: { system: "", generation: "" },
-            });
+            const created = await store.create(createTestPromptTemplateDraft());
 
             expect(created.id).toMatch(/^\d+-[a-z0-9]+$/);
         });
@@ -199,12 +186,11 @@ describe("PromptTemplateStore", () => {
 
     describe("update", () => {
         let store: PromptTemplateStore;
+        let original: PromptTemplate;
 
         beforeEach(async () => {
-            adapter.items = [
-                makeTemplate({ id: "a", name: "First" }),
-                makeTemplate({ id: "b", name: "Second" }),
-            ];
+            original = createTestPromptTemplate({ id: "a", name: "First" });
+            adapter.items = [original, createTestPromptTemplate({ id: "b", name: "Second" })];
             storage.setItem(STORAGE_KEY, "[]");
             store = new PromptTemplateStore(adapter);
             await store.initPromise;
@@ -215,9 +201,9 @@ describe("PromptTemplateStore", () => {
 
             const updated = store.templates.find((t) => t.id === "a");
             expect(updated?.name).toBe("Renamed");
-            expect(updated?.description).toBe("desc");
-            expect(updated?.createdAt).toBe("2026-01-01T00:00:00.000Z");
-            expect(updated?.updatedAt).not.toBe("2026-01-01T00:00:00.000Z");
+            expect(updated?.description).toBe(original.description);
+            expect(updated?.createdAt).toBe(original.createdAt);
+            expect(updated?.updatedAt).not.toBe(original.updatedAt);
             expect(adapter.items.find((t) => t.id === "a")?.name).toBe("Renamed");
         });
 
@@ -247,7 +233,10 @@ describe("PromptTemplateStore", () => {
         let store: PromptTemplateStore;
 
         beforeEach(async () => {
-            adapter.items = [makeTemplate({ id: "a" }), makeTemplate({ id: "b" })];
+            adapter.items = [
+                createTestPromptTemplate({ id: "a" }),
+                createTestPromptTemplate({ id: "b" }),
+            ];
             storage.setItem(STORAGE_KEY, "[]");
             store = new PromptTemplateStore(adapter);
             await store.initPromise;

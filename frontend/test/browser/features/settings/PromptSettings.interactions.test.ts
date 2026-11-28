@@ -3,33 +3,21 @@ import { render, screen } from "@testing-library/svelte";
 import { userEvent } from "@testing-library/user-event";
 import PromptSettings from "@/components/settingSubpage/PromptSettings.svelte";
 import { settings } from "@/lib/stores/settings.svelte";
-import { SettingsSchema } from "@/lib/types/IDataModel";
-import { promptTemplateStore } from "@/features/promptTemplate/stores/promptTemplateStore.svelte";
 import { fillText } from "@test/utils/user";
+import { resetPromptTemplates } from "@test/utils/promptTemplate";
+import { resetSettings } from "@test/utils/settings";
 
 const SECTION_LABELS = ["System Prompt", "Character", "Persona", "Lore"] as const;
 
-/** Replaces the saved templates with the given ones. */
-async function resetTemplates(
-    ...templates: Array<Parameters<typeof promptTemplateStore.create>[0]>
-) {
-    await promptTemplateStore.initPromise;
-    for (const id of promptTemplateStore.templates.map((template) => template.id)) {
-        await promptTemplateStore.delete(id);
-    }
-    for (const template of templates) await promptTemplateStore.create(template);
-}
-
 describe("PromptSettings interactions", () => {
     beforeEach(async () => {
-        settings.value = SettingsSchema.parse({});
-        vi.spyOn(settings, "save").mockResolvedValue(undefined);
-        await resetTemplates();
+        resetSettings();
+        await resetPromptTemplates();
     });
 
     afterEach(async () => {
         vi.restoreAllMocks();
-        await resetTemplates();
+        await resetPromptTemplates();
     });
 
     describe("system prompt", () => {
@@ -146,9 +134,8 @@ describe("PromptSettings interactions", () => {
 
         it("applies a template's generation prompt to the settings and saves", async () => {
             const user = userEvent.setup();
-            await resetTemplates({
+            await resetPromptTemplates({
                 name: "간결",
-                description: "",
                 prompts: { system: "여기서는 무시됨", generation: "한 줄로 답하세요." },
             });
             render(PromptSettings);
@@ -164,9 +151,8 @@ describe("PromptSettings interactions", () => {
         it("keeps the current prompt when the applied template has no generation prompt", async () => {
             const user = userEvent.setup();
             settings.value.prompt.generationPrompt = "그대로 두세요.";
-            await resetTemplates({
+            await resetPromptTemplates({
                 name: "시스템만",
-                description: "",
                 prompts: { system: "어떤 시스템 문구", generation: "" },
             });
             render(PromptSettings);

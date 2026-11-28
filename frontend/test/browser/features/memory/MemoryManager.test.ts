@@ -3,51 +3,23 @@
  * fake IndexedDB, so each test checks both what the user sees and what ends up persisted.
  */
 import "fake-indexeddb/auto";
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { userEvent } from "@testing-library/user-event";
 import MemoryManager from "@/features/memory/components/MemoryManager.svelte";
 import { memoryStore } from "@/features/memory/stores/memoryStore.svelte";
 import { getArisuDB } from "@/lib/adapters/storage/IndexedDBHelper";
-import type { MemoryEntry } from "@/lib/types/memory";
+import { DAY_MS, ago, createTestMemory, seedMemories } from "@test/utils/memory";
 import { fillText } from "@test/utils/user";
-
-const DAY_MS = 864e5;
-
-/** ISO timestamp `ms` milliseconds before now. */
-function ago(ms: number): string {
-    return new Date(Date.now() - ms).toISOString();
-}
-
-function memory(overrides: Partial<MemoryEntry> & Pick<MemoryEntry, "id">): MemoryEntry {
-    return {
-        characterId: "char-1",
-        content: `content of ${overrides.id}`,
-        type: "fact",
-        timestamp: ago(60_000),
-        importance: 0.5,
-        lastAccessed: ago(60_000),
-        ...overrides,
-    };
-}
 
 describe("MemoryManager", () => {
     const db = getArisuDB();
-
-    /** Seeds the database before the component mounts and loads it. */
-    async function seed(...entries: MemoryEntry[]) {
-        await db.memories.bulkPut(entries);
-    }
 
     beforeEach(async () => {
         await memoryStore.initPromise;
         await db.memories.clear();
         memoryStore.memories = [];
         memoryStore.activeCharacterId = null;
-    });
-
-    afterEach(async () => {
-        await db.memories.clear();
     });
 
     describe("listing", () => {
@@ -59,10 +31,10 @@ describe("MemoryManager", () => {
         });
 
         test("lists the loaded memories with their type and the total count", async () => {
-            await seed(
-                memory({ id: "f", type: "fact", content: "차를 좋아함" }),
-                memory({ id: "c", type: "conversation", content: "날씨를 물어봄" }),
-                memory({ id: "s", type: "summary", content: "이전 대화 요약" })
+            await seedMemories(
+                createTestMemory({ id: "f", type: "fact", content: "차를 좋아함" }),
+                createTestMemory({ id: "c", type: "conversation", content: "날씨를 물어봄" }),
+                createTestMemory({ id: "s", type: "summary", content: "이전 대화 요약" })
             );
             render(MemoryManager, { props: { characterId: "char-1" } });
 
@@ -75,9 +47,9 @@ describe("MemoryManager", () => {
         });
 
         test("only shows memories that belong to the given character", async () => {
-            await seed(
-                memory({ id: "mine", content: "내 기억" }),
-                memory({ id: "theirs", characterId: "char-2", content: "남의 기억" })
+            await seedMemories(
+                createTestMemory({ id: "mine", content: "내 기억" }),
+                createTestMemory({ id: "theirs", characterId: "char-2", content: "남의 기억" })
             );
             render(MemoryManager, { props: { characterId: "char-1" } });
 
@@ -86,9 +58,9 @@ describe("MemoryManager", () => {
         });
 
         test("reloads the list when the character changes", async () => {
-            await seed(
-                memory({ id: "a", content: "알파 기억" }),
-                memory({ id: "b", characterId: "char-2", content: "베타 기억" })
+            await seedMemories(
+                createTestMemory({ id: "a", content: "알파 기억" }),
+                createTestMemory({ id: "b", characterId: "char-2", content: "베타 기억" })
             );
             const { rerender } = render(MemoryManager, { props: { characterId: "char-1" } });
             await screen.findByText("알파 기억");
@@ -103,9 +75,9 @@ describe("MemoryManager", () => {
     describe("tabs", () => {
         test("filters the list by type and shows the empty message for a type without entries", async () => {
             const user = userEvent.setup();
-            await seed(
-                memory({ id: "f", type: "fact", content: "사실 하나" }),
-                memory({ id: "c", type: "conversation", content: "대화 하나" })
+            await seedMemories(
+                createTestMemory({ id: "f", type: "fact", content: "사실 하나" }),
+                createTestMemory({ id: "c", type: "conversation", content: "대화 하나" })
             );
             render(MemoryManager, { props: { characterId: "char-1" } });
             await screen.findByText("사실 하나");
@@ -182,8 +154,13 @@ describe("MemoryManager", () => {
     describe("details and deletion", () => {
         test("expands an entry on click and collapses it on a second click", async () => {
             const user = userEvent.setup();
-            await seed(
-                memory({ id: "m", content: "펼쳐 보세요", importance: 0.9, type: "conversation" })
+            await seedMemories(
+                createTestMemory({
+                    id: "m",
+                    content: "펼쳐 보세요",
+                    importance: 0.9,
+                    type: "conversation",
+                })
             );
             render(MemoryManager, { props: { characterId: "char-1" } });
             const header = await screen.findByText("펼쳐 보세요");
@@ -200,7 +177,7 @@ describe("MemoryManager", () => {
 
         test("expands the focused entry with the Enter key", async () => {
             const user = userEvent.setup();
-            await seed(memory({ id: "m", content: "키보드 항목" }));
+            await seedMemories(createTestMemory({ id: "m", content: "키보드 항목" }));
             render(MemoryManager, { props: { characterId: "char-1" } });
 
             const row = await screen.findByRole("button", { name: /키보드 항목/ });
@@ -213,9 +190,9 @@ describe("MemoryManager", () => {
 
         test("deletes the entry from the list and from storage", async () => {
             const user = userEvent.setup();
-            await seed(
-                memory({ id: "keep", content: "남길 기억" }),
-                memory({ id: "drop", content: "버릴 기억", timestamp: ago(2 * DAY_MS) })
+            await seedMemories(
+                createTestMemory({ id: "keep", content: "남길 기억" }),
+                createTestMemory({ id: "drop", content: "버릴 기억", timestamp: ago(2 * DAY_MS) })
             );
             render(MemoryManager, { props: { characterId: "char-1" } });
             await user.click(await screen.findByText("버릴 기억"));
@@ -232,22 +209,22 @@ describe("MemoryManager", () => {
     describe("summarize old", () => {
         test("replaces old low-importance conversations with one summary entry", async () => {
             const user = userEvent.setup();
-            await seed(
-                memory({
+            await seedMemories(
+                createTestMemory({
                     id: "o1",
                     type: "conversation",
                     importance: 0.1,
                     content: "인사를 나눔",
                     timestamp: ago(10 * DAY_MS),
                 }),
-                memory({
+                createTestMemory({
                     id: "o2",
                     type: "conversation",
                     importance: 0.2,
                     content: "날씨 이야기",
                     timestamp: ago(12 * DAY_MS),
                 }),
-                memory({
+                createTestMemory({
                     id: "fresh",
                     type: "conversation",
                     importance: 0.1,
@@ -270,8 +247,13 @@ describe("MemoryManager", () => {
 
         test("leaves the list unchanged when nothing is old enough", async () => {
             const user = userEvent.setup();
-            await seed(
-                memory({ id: "m", type: "conversation", importance: 0.1, content: "최근 기억" })
+            await seedMemories(
+                createTestMemory({
+                    id: "m",
+                    type: "conversation",
+                    importance: 0.1,
+                    content: "최근 기억",
+                })
             );
             render(MemoryManager, { props: { characterId: "char-1" } });
             await screen.findByText("최근 기억");

@@ -4,7 +4,7 @@ import { render, screen, waitFor } from "@testing-library/svelte";
 import { userEvent } from "@testing-library/user-event";
 import App from "@/App.svelte";
 import { settings } from "@/lib/stores/settings.svelte";
-import { SettingsSchema } from "@/lib/types/IDataModel";
+import { createTestSettings } from "@test/utils/settings";
 import { versionInfo } from "@/lib/stores/versionInfo.svelte";
 import { toastStore } from "@/lib/stores/toast.svelte";
 import { registerServiceWorker } from "@/lib/serviceWorker";
@@ -37,9 +37,9 @@ function goTo(path: string) {
 }
 
 /** Installs known settings, standing in for loading them from storage. */
-function installSettings(overrides: Parameters<typeof SettingsSchema.parse>[0], loaded = true) {
+function installSettings(overrides: Parameters<typeof createTestSettings>[0], loaded = true) {
     vi.spyOn(settings, "init").mockImplementation(async () => {
-        settings.value = SettingsSchema.parse(overrides);
+        settings.value = createTestSettings(overrides);
         settings.isLoaded = loaded;
     });
 }

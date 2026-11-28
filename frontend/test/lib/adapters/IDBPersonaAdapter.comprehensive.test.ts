@@ -2,18 +2,13 @@ import "fake-indexeddb/auto";
 import { describe, it, expect, beforeEach } from "vitest";
 import { IDBPersonaAdapter } from "@/lib/adapters/storage/persona/IDBPersonaAdapter";
 import { getArisuDB } from "@/lib/adapters/storage/IndexedDBHelper";
-import type { Persona } from "@/features/persona/schema";
+import { createTestPersona } from "@test/utils/persona";
 
 describe("DexiePersonaAdapter (comprehensive)", () => {
     let adapter: IDBPersonaAdapter;
     const db = getArisuDB();
 
-    const testPersona: Persona = {
-        id: "persona-1",
-        name: "Test Persona",
-        description: "A test persona for unit tests",
-        assets: { assets: [] },
-    };
+    const testPersona = createTestPersona();
 
     beforeEach(async () => {
         await db.personas.clear();
@@ -27,7 +22,7 @@ describe("DexiePersonaAdapter (comprehensive)", () => {
             await adapter.savePersona(testPersona);
             const all = await adapter.getAllPersonas();
             expect(all.length).toBe(1);
-            expect(all[0].name).toBe("Test Persona");
+            expect(all[0].name).toBe(testPersona.name);
         });
 
         it("updates an existing persona", async () => {

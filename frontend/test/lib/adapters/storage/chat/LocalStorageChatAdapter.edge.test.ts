@@ -2,24 +2,12 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { Logger, type AnyLogEntry } from "@common/logger/Logger";
 import { LocalStorageChatAdapter } from "@/lib/adapters/storage/chat/LocalStorageChatAdapter";
-import type { LocalChat } from "@/lib/interfaces";
 import { createLocalStorageMock } from "@test/utils/localStorageMock";
-import { makeMessage } from "@test/utils/message";
+import { createTestChat } from "@test/utils/chat";
+import { createTestMessage } from "@test/utils/message";
 
 const CHATS_KEY = "arisutalk_chats_v1";
 const MESSAGES_KEY = "arisutalk_messages_v1";
-
-function makeChat(overrides: Partial<LocalChat> & { id: string }): LocalChat {
-    return {
-        characterId: "char-1",
-        title: "Chat",
-        name: "Chat",
-        createdAt: 1000,
-        updatedAt: 1000,
-        lastMessage: 1000,
-        ...overrides,
-    };
-}
 
 function streamOf(text: string): ReadableStream<Uint8Array> {
     return new ReadableStream<Uint8Array>({
@@ -52,14 +40,18 @@ describe("LocalStorageChatAdapter edge cases", () => {
 
     describe("getChatsByParticipant", () => {
         it("returns chats owned by the character and group chats listing it as participant", async () => {
-            await adapter.saveChat(makeChat({ id: "own", characterId: "char-A" }));
+            await adapter.saveChat(createTestChat({ id: "own", characterId: "char-A" }));
             await adapter.saveChat(
-                makeChat({ id: "group", characterId: "char-B", participantIds: ["char-A", "x"] })
+                createTestChat({
+                    id: "group",
+                    characterId: "char-B",
+                    participantIds: ["char-A", "x"],
+                })
             );
             await adapter.saveChat(
-                makeChat({ id: "other", characterId: "char-B", participantIds: ["char-C"] })
+                createTestChat({ id: "other", characterId: "char-B", participantIds: ["char-C"] })
             );
-            await adapter.saveChat(makeChat({ id: "noParticipants", characterId: "char-B" }));
+            await adapter.saveChat(createTestChat({ id: "noParticipants", characterId: "char-B" }));
 
             const found = await adapter.getChatsByParticipant("char-A");
 
@@ -67,7 +59,7 @@ describe("LocalStorageChatAdapter edge cases", () => {
         });
 
         it("returns an empty list when nothing matches", async () => {
-            await adapter.saveChat(makeChat({ id: "c1", characterId: "char-B" }));
+            await adapter.saveChat(createTestChat({ id: "c1", characterId: "char-B" }));
 
             expect(await adapter.getChatsByParticipant("nobody")).toEqual([]);
         });
@@ -75,8 +67,8 @@ describe("LocalStorageChatAdapter edge cases", () => {
 
     describe("updateChat", () => {
         it("merges the updates into the stored chat and keeps the other fields", async () => {
-            await adapter.saveChat(makeChat({ id: "c1", name: "Old", title: "Old title" }));
-            await adapter.saveChat(makeChat({ id: "c2", name: "Untouched" }));
+            await adapter.saveChat(createTestChat({ id: "c1", name: "Old", title: "Old title" }));
+            await adapter.saveChat(createTestChat({ id: "c2", name: "Untouched" }));
 
             await adapter.updateChat("c1", { name: "New" });
 
@@ -100,8 +92,14 @@ describe("LocalStorageChatAdapter edge cases", () => {
     describe("message updates", () => {
         it("updateMessage replaces the content and refreshes the timestamp of only that message", async () => {
             const chatId = await adapter.createChat("char-1");
-            await adapter.addMessage(chatId, makeMessage("m1", "first", { chatId, timestamp: 1 }));
-            await adapter.addMessage(chatId, makeMessage("m2", "second", { chatId, timestamp: 2 }));
+            await adapter.addMessage(
+                chatId,
+                createTestMessage({ id: "m1", text: "first", chatId, timestamp: 1 })
+            );
+            await adapter.addMessage(
+                chatId,
+                createTestMessage({ id: "m2", text: "second", chatId, timestamp: 2 })
+            );
 
             await adapter.updateMessage(chatId, "m1", { type: "text", data: "edited" });
 
@@ -117,8 +115,14 @@ describe("LocalStorageChatAdapter edge cases", () => {
         it("updateMessage does not touch a message with the same id in another chat", async () => {
             const chatA = await adapter.createChat("char-1");
             const chatB = await adapter.createChat("char-1");
-            await adapter.addMessage(chatA, makeMessage("same", "A", { chatId: chatA }));
-            await adapter.addMessage(chatB, makeMessage("same", "B", { chatId: chatB }));
+            await adapter.addMessage(
+                chatA,
+                createTestMessage({ id: "same", text: "A", chatId: chatA })
+            );
+            await adapter.addMessage(
+                chatB,
+                createTestMessage({ id: "same", text: "B", chatId: chatB })
+            );
 
             await adapter.updateMessage(chatB, "same", { type: "text", data: "B edited" });
 
@@ -128,8 +132,8 @@ describe("LocalStorageChatAdapter edge cases", () => {
 
         it("deleteMessage removes only the targeted message", async () => {
             const chatId = await adapter.createChat("char-1");
-            await adapter.addMessage(chatId, makeMessage("m1", "one", { chatId }));
-            await adapter.addMessage(chatId, makeMessage("m2", "two", { chatId }));
+            await adapter.addMessage(chatId, createTestMessage({ id: "m1", text: "one", chatId }));
+            await adapter.addMessage(chatId, createTestMessage({ id: "m2", text: "two", chatId }));
 
             await adapter.deleteMessage(chatId, "m1");
 
@@ -139,7 +143,10 @@ describe("LocalStorageChatAdapter edge cases", () => {
 
         it("deleteMessage throws when the message belongs to another chat", async () => {
             const chatA = await adapter.createChat("char-1");
-            await adapter.addMessage(chatA, makeMessage("m1", "one", { chatId: chatA }));
+            await adapter.addMessage(
+                chatA,
+                createTestMessage({ id: "m1", text: "one", chatId: chatA })
+            );
 
             await expect(adapter.deleteMessage("other-chat", "m1")).rejects.toThrow(
                 "Message not found: m1"
@@ -152,10 +159,13 @@ describe("LocalStorageChatAdapter edge cases", () => {
         it("stores the message under the target chat and bumps that chat's lastMessage", async () => {
             const chatId = await adapter.createChat("char-1");
             await adapter.saveChat(
-                makeChat({ id: chatId, characterId: "char-1", lastMessage: 5, updatedAt: 5 })
+                createTestChat({ id: chatId, characterId: "char-1", lastMessage: 5, updatedAt: 5 })
             );
 
-            await adapter.addMessage(chatId, makeMessage("m1", "hi", { chatId: "wrong-chat" }));
+            await adapter.addMessage(
+                chatId,
+                createTestMessage({ id: "m1", text: "hi", chatId: "wrong-chat" })
+            );
 
             const [stored] = await adapter.getMessages(chatId);
             expect(stored.id).toBe("m1");
@@ -182,7 +192,7 @@ describe("LocalStorageChatAdapter edge cases", () => {
         });
 
         it("drops entries that are not valid chats and keeps valid ones", async () => {
-            const valid = makeChat({ id: "ok" });
+            const valid = createTestChat({ id: "ok" });
             localStorage.setItem(
                 CHATS_KEY,
                 JSON.stringify([valid, null, 42, { id: "no-name", characterId: "c" }])
@@ -192,7 +202,7 @@ describe("LocalStorageChatAdapter edge cases", () => {
         });
 
         it("drops stored messages whose content is malformed", async () => {
-            const good = makeMessage("good", "hello", { chatId: "c1" });
+            const good = createTestMessage({ id: "good", text: "hello", chatId: "c1" });
             localStorage.setItem(
                 MESSAGES_KEY,
                 JSON.stringify([
@@ -236,7 +246,7 @@ describe("LocalStorageChatAdapter edge cases", () => {
             });
             vi.stubGlobal("localStorage", storage);
 
-            await expect(adapter.saveChat(makeChat({ id: "c1" }))).resolves.toBeUndefined();
+            await expect(adapter.saveChat(createTestChat({ id: "c1" }))).resolves.toBeUndefined();
 
             expect(errorMessages()).toContain("Failed to save chats");
             expect(storage.getItem(CHATS_KEY)).toBeNull();
@@ -251,7 +261,7 @@ describe("LocalStorageChatAdapter edge cases", () => {
             });
 
             await expect(
-                adapter.addMessage(chatId, makeMessage("m1", "lost", { chatId }))
+                adapter.addMessage(chatId, createTestMessage({ id: "m1", text: "lost", chatId }))
             ).resolves.toBeUndefined();
 
             expect(errorMessages()).toContain("Failed to save messages");
@@ -261,9 +271,9 @@ describe("LocalStorageChatAdapter edge cases", () => {
 
     describe("importData", () => {
         it("replaces stored chats and messages with the valid imported entries only", async () => {
-            await adapter.saveChat(makeChat({ id: "old" }));
-            const chat = makeChat({ id: "new" });
-            const message = makeMessage("m1", "imported", { chatId: "new" });
+            await adapter.saveChat(createTestChat({ id: "old" }));
+            const chat = createTestChat({ id: "new" });
+            const message = createTestMessage({ id: "m1", text: "imported", chatId: "new" });
             const payload = JSON.stringify({
                 chats: [chat, { id: "broken" }],
                 messages: [message, { id: "broken-message" }],
@@ -279,7 +289,7 @@ describe("LocalStorageChatAdapter edge cases", () => {
         });
 
         it("leaves existing data untouched when the payload has no usable chats or messages", async () => {
-            await adapter.saveChat(makeChat({ id: "keep" }));
+            await adapter.saveChat(createTestChat({ id: "keep" }));
 
             await adapter.importData(streamOf(JSON.stringify({ chats: "nope", messages: 7 })));
 
@@ -290,7 +300,10 @@ describe("LocalStorageChatAdapter edge cases", () => {
     describe("exportData", () => {
         it("serializes stored chats and messages as JSON", async () => {
             const chatId = await adapter.createChat("char-1", "Exported");
-            await adapter.addMessage(chatId, makeMessage("m1", "payload", { chatId }));
+            await adapter.addMessage(
+                chatId,
+                createTestMessage({ id: "m1", text: "payload", chatId })
+            );
 
             const text = await new Response(await adapter.exportData()).text();
             const parsed: unknown = JSON.parse(text);

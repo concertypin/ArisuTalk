@@ -12,7 +12,7 @@ import { parseMagicPatterns, type MagicPatternContext } from "@/lib/parsers/magi
 import { getScriptingWorker } from "@/lib/workers/workerClient";
 import { exampleCharacter } from "@/const/example_data";
 import { mockScriptingWorker, runInVm } from "@test/utils/mockWorkerApi";
-import { makeMessage } from "@test/utils/message";
+import { createTestMessage } from "@test/utils/message";
 import type { Message } from "@arisutalk/character-spec/v0/Character/Message";
 
 vi.mock("@/lib/workers/workerClient", () => ({
@@ -21,10 +21,10 @@ vi.mock("@/lib/workers/workerClient", () => ({
 
 /** Oldest first, like chat history in storage: m1 is the oldest, m4 the newest. */
 const history: Message[] = [
-    makeMessage("m1", "one", { role: "user", timestamp: 1 }),
-    makeMessage("m2", "two", { role: "assistant", timestamp: 2 }),
-    makeMessage("m3", "three", { role: "user", timestamp: 3 }),
-    makeMessage("m4", "four", { role: "assistant", timestamp: 4 }),
+    createTestMessage({ id: "m1", text: "one", timestamp: 1 }),
+    createTestMessage({ id: "m2", text: "two", role: "assistant", timestamp: 2 }),
+    createTestMessage({ id: "m3", text: "three", timestamp: 3 }),
+    createTestMessage({ id: "m4", text: "four", role: "assistant", timestamp: 4 }),
 ];
 
 /**
@@ -101,7 +101,7 @@ describe("parseMagicPatterns with the generated source (Node vm stand-in)", () =
 
         it("turns non-text message content into an empty string in the snapshot", async () => {
             const imageMessage: Message = {
-                ...makeMessage("img", "ignored", { role: "user", timestamp: 9 }),
+                ...createTestMessage({ id: "img", text: "ignored", timestamp: 9 }),
                 content: { type: "file", data: new Uint8Array([1, 2, 3]), mimeType: "image/png" },
             };
 
@@ -132,7 +132,11 @@ describe("parseMagicPatterns with the generated source (Node vm stand-in)", () =
         });
 
         it("passes the same characters in a persona and in message text through unchanged", async () => {
-            const message = makeMessage("m1", hostile, { role: "user", timestamp: 1 });
+            const message = createTestMessage({
+                id: "m1",
+                text: hostile,
+                timestamp: 1,
+            });
 
             const out = await parseMagicPatterns(
                 "{| return [persona.description, chat(0, 0)[0].content] |}",

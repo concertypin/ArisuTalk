@@ -2,6 +2,7 @@ import "fake-indexeddb/auto";
 import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
 import { IDBChatAdapter } from "@/lib/adapters/storage/chat/IDBChatAdapter";
 import { getArisuDB } from "@/lib/adapters/storage/IndexedDBHelper";
+import { createTestMessage } from "@test/utils/message";
 
 describe("IDBChatAdapter participant queries and chat updates", () => {
     const db = getArisuDB();
@@ -72,14 +73,10 @@ describe("IDBChatAdapter participant queries and chat updates", () => {
         it("does not remove the chat's messages or touch other chats", async () => {
             const chatId = await adapter.createChat("char-A", "Chat");
             const otherId = await adapter.createChat("char-B", "Other");
-            await adapter.addMessage(chatId, {
-                id: "m1",
+            await adapter.addMessage(
                 chatId,
-                role: "user",
-                content: { type: "text", data: "keep me" },
-                timestamp: 10,
-                inlays: [],
-            });
+                createTestMessage({ id: "m1", chatId, text: "keep me" })
+            );
 
             await adapter.updateChat(chatId, { title: "Renamed" });
 

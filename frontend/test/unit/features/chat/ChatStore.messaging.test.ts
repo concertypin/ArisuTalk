@@ -9,7 +9,8 @@ import { personaStore } from "@/features/persona/stores/personaStore.svelte";
 import { hookService } from "@/lib/services/HookService";
 import { Logger } from "@common/logger/Logger";
 import { createTestCharacter } from "@test/utils/character";
-import { makeMessage } from "@test/utils/message";
+import { createTestMessage } from "@test/utils/message";
+import { createTestPersona } from "@test/utils/persona";
 import {
     ScriptedProvider,
     createStore,
@@ -80,9 +81,10 @@ describe("sending messages", () => {
         const id = await openChat(store);
         await store.addMessage(
             id,
-            makeMessage("future", "from the future", {
+            createTestMessage({
+                id: "future",
+                text: "from the future",
                 chatId: id,
-                role: "user",
                 timestamp: 99_000,
             })
         );
@@ -124,11 +126,22 @@ describe("sending messages", () => {
         const id = await openChat(store);
         await store.addMessage(
             id,
-            makeMessage("m1", "earlier question", { chatId: id, role: "user", timestamp: 1 })
+            createTestMessage({
+                id: "m1",
+                text: "earlier question",
+                chatId: id,
+                timestamp: 1,
+            })
         );
         await store.addMessage(
             id,
-            makeMessage("m2", "earlier answer", { chatId: id, role: "assistant", timestamp: 2 })
+            createTestMessage({
+                id: "m2",
+                text: "earlier answer",
+                chatId: id,
+                role: "assistant",
+                timestamp: 2,
+            })
         );
         const provider = replying("ok");
         await useProvider(store, provider);
@@ -151,12 +164,9 @@ describe("sending messages", () => {
                 prompt: { description: "A stern librarian" },
             })
         );
-        personaStore.personas.push({
-            id: "p1",
-            name: "Tester",
-            description: "Writes unit tests for fun",
-        });
-        personaStore.activePersonaId = "p1";
+        const persona = createTestPersona();
+        personaStore.personas.push(persona);
+        personaStore.activePersonaId = persona.id;
         const { store } = await createStore();
         await openChat(store, "alice");
         const provider = replying("ok");
@@ -167,7 +177,7 @@ describe("sending messages", () => {
         const [system] = provider.received[0];
         expect(system).toBeInstanceOf(SystemMessage);
         expect(textOf(system)).toContain("A stern librarian");
-        expect(textOf(system)).toContain("Writes unit tests for fun");
+        expect(textOf(system)).toContain(persona.description);
     });
 
     it("sendMessage labels open chats as open in the participant context", async () => {
@@ -212,9 +222,9 @@ describe("sending messages", () => {
     it("sendMessage runs input and output hooks of the character with the active persona", async () => {
         const alice = createTestCharacter({ id: "alice", name: "Alice" });
         characterStore.characters.push(alice);
-        const persona = { id: "p1", name: "Tester", description: "desc" };
+        const persona = createTestPersona();
         personaStore.personas.push(persona);
-        personaStore.activePersonaId = "p1";
+        personaStore.activePersonaId = persona.id;
         const process = vi
             .spyOn(hookService, "process")
             .mockImplementation(async (content, _character, type) => `${type}(${content})`);
@@ -320,19 +330,41 @@ describe("regenerateMessage", () => {
         const id = await openChat(store, "alice");
         await store.addMessage(
             id,
-            makeMessage("u1", "first question", { chatId: id, role: "user", timestamp: 1 })
+            createTestMessage({
+                id: "u1",
+                text: "first question",
+                chatId: id,
+                timestamp: 1,
+            })
         );
         await store.addMessage(
             id,
-            makeMessage("a1", "first answer", { chatId: id, role: "assistant", timestamp: 2 })
+            createTestMessage({
+                id: "a1",
+                text: "first answer",
+                chatId: id,
+                role: "assistant",
+                timestamp: 2,
+            })
         );
         await store.addMessage(
             id,
-            makeMessage("u2", "second question", { chatId: id, role: "user", timestamp: 3 })
+            createTestMessage({
+                id: "u2",
+                text: "second question",
+                chatId: id,
+                timestamp: 3,
+            })
         );
         await store.addMessage(
             id,
-            makeMessage("a2", "second answer", { chatId: id, role: "assistant", timestamp: 4 })
+            createTestMessage({
+                id: "a2",
+                text: "second answer",
+                chatId: id,
+                role: "assistant",
+                timestamp: 4,
+            })
         );
         return { store, adapter, id };
     }
@@ -366,11 +398,22 @@ describe("regenerateMessage", () => {
         await store.setActiveChat(id);
         await store.addMessage(
             id,
-            makeMessage("u1", "question", { chatId: id, role: "user", timestamp: 1 })
+            createTestMessage({
+                id: "u1",
+                text: "question",
+                chatId: id,
+                timestamp: 1,
+            })
         );
         await store.addMessage(
             id,
-            makeMessage("a1", "answer", { chatId: id, role: "assistant", timestamp: 2 })
+            createTestMessage({
+                id: "a1",
+                text: "answer",
+                chatId: id,
+                role: "assistant",
+                timestamp: 2,
+            })
         );
         const provider = replying("again");
         await useProvider(store, provider);

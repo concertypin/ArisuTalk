@@ -1,17 +1,11 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
 import { LocalStoragePersonaAdapter } from "@/lib/adapters/storage/persona/LocalStoragePersonaAdapter";
-import { PersonaSchema, type Persona } from "@/features/persona/schema";
-import { apply } from "@arisutalk/character-spec/utils";
+import { createTestPersona } from "@test/utils/persona";
 import { createLocalStorageMock } from "@test/utils/localStorageMock";
 
 describe("LocalStoragePersonaAdapter", () => {
     let adapter: LocalStoragePersonaAdapter;
-    const testPersona: Persona = apply(PersonaSchema, {
-        id: "persona-1",
-        name: "Arisu",
-        description: "A test persona",
-        allowLowLevelAccess: false,
-    });
+    const testPersona = createTestPersona();
 
     beforeEach(() => {
         // create localStorage mock

@@ -15,7 +15,8 @@ import { OpenRouterChatProvider } from "@/lib/providers/chat/OpenRouterChatProvi
 import { GrokChatProvider } from "@/lib/providers/chat/GrokChatProvider";
 import { Logger } from "@common/logger/Logger";
 import { InMemoryChatAdapter } from "@test/utils/mock/InMemoryChatAdapter";
-import { createStore, installChatStoreHooks, makeConfig } from "@test/utils/chatStoreHarness";
+import { createStore, installChatStoreHooks } from "@test/utils/chatStoreHarness";
+import { createTestLLMConfig } from "@test/utils/settings";
 
 // The magic pattern parser spins up a QuickJS web worker, which is not available in unit tests.
 vi.mock("@/lib/parsers/magicPatternParser", () => ({
@@ -39,8 +40,8 @@ describe("provider selection", () => {
 
     it("uses the config selected by activeLLMConfigId", async () => {
         settings.value.llmConfigs = [
-            makeConfig("anthropic-1", "Anthropic"),
-            makeConfig("gemini-1", "Gemini"),
+            createTestLLMConfig({ id: "anthropic-1", provider: "Anthropic" }),
+            createTestLLMConfig({ id: "gemini-1", provider: "Gemini" }),
         ];
         settings.value.activeLLMConfigId = "gemini-1";
 
@@ -53,8 +54,8 @@ describe("provider selection", () => {
 
     it("skips a disabled active config and uses the first enabled one", async () => {
         settings.value.llmConfigs = [
-            makeConfig("off", "Gemini", false),
-            makeConfig("on", "Anthropic"),
+            createTestLLMConfig({ id: "off", provider: "Gemini", enabled: false }),
+            createTestLLMConfig({ id: "on", provider: "Anthropic" }),
         ];
         settings.value.activeLLMConfigId = "off";
 
@@ -66,7 +67,10 @@ describe("provider selection", () => {
     });
 
     it("uses the first enabled config when the active id matches no config", async () => {
-        settings.value.llmConfigs = [makeConfig("a", "Grok"), makeConfig("b", "Anthropic")];
+        settings.value.llmConfigs = [
+            createTestLLMConfig({ id: "a", provider: "Grok" }),
+            createTestLLMConfig({ id: "b", provider: "Anthropic" }),
+        ];
         settings.value.activeLLMConfigId = "deleted-config";
 
         const store = new ChatStore(new InMemoryChatAdapter());
@@ -77,7 +81,9 @@ describe("provider selection", () => {
     });
 
     it("falls back to the Mock provider when every config is disabled", async () => {
-        settings.value.llmConfigs = [makeConfig("off", "Gemini", false)];
+        settings.value.llmConfigs = [
+            createTestLLMConfig({ id: "off", provider: "Gemini", enabled: false }),
+        ];
 
         const store = new ChatStore(new InMemoryChatAdapter());
         await store.initPromise;
@@ -86,13 +92,15 @@ describe("provider selection", () => {
     });
 
     it("forgets the active config id when the active config is disabled later", async () => {
-        settings.value.llmConfigs = [makeConfig("on", "Anthropic")];
+        settings.value.llmConfigs = [createTestLLMConfig({ id: "on", provider: "Anthropic" })];
         settings.value.activeLLMConfigId = "on";
         const store = new ChatStore(new InMemoryChatAdapter());
         await store.initPromise;
         expect(store.activeConfigId).toBe("on");
 
-        settings.value.llmConfigs = [makeConfig("on", "Anthropic", false)];
+        settings.value.llmConfigs = [
+            createTestLLMConfig({ id: "on", provider: "Anthropic", enabled: false }),
+        ];
 
         await vi.waitFor(() => expect(store["activeProvider"]).toBeInstanceOf(MockChatProvider));
         expect(store.activeConfigId).toBeNull();
@@ -110,7 +118,10 @@ describe("provider selection", () => {
         "applyConfig maps a %s config to its provider class",
         async (name, providerClass) => {
             const { store } = await createStore();
-            const config = makeConfig(`cfg-${name}`, name);
+            const config = createTestLLMConfig({
+                id: `cfg-${name}`,
+                provider: name,
+            });
 
             await store.applyConfig(config);
 
@@ -136,7 +147,7 @@ describe("provider selection", () => {
         const reload = vi.spyOn(store, "loadProviderFromSettings");
         // While settings are not loaded the automatic reload is paused, so only the explicit call can switch.
         settings.isLoaded = false;
-        settings.value.llmConfigs = [makeConfig("late", "Anthropic")];
+        settings.value.llmConfigs = [createTestLLMConfig({ id: "late", provider: "Anthropic" })];
         await tick();
         expect(reload).not.toHaveBeenCalled();
         expect(store["activeProvider"]).toBeInstanceOf(MockChatProvider);
@@ -149,7 +160,10 @@ describe("provider selection", () => {
     });
 
     it("reloads the provider on its own when the active config setting changes", async () => {
-        settings.value.llmConfigs = [makeConfig("one", "Anthropic"), makeConfig("two", "Grok")];
+        settings.value.llmConfigs = [
+            createTestLLMConfig({ id: "one", provider: "Anthropic" }),
+            createTestLLMConfig({ id: "two", provider: "Grok" }),
+        ];
         settings.value.activeLLMConfigId = "one";
         const store = new ChatStore(new InMemoryChatAdapter());
         await store.initPromise;

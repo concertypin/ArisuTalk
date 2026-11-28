@@ -7,8 +7,7 @@ import { characterStore } from "@/features/character/stores/characterStore.svelt
 import { settings } from "@/lib/stores/settings.svelte";
 import { StorageResolver } from "@/lib/adapters/storage/storageResolver";
 import type { LocalChat } from "@/lib/interfaces";
-import { MessageSchema } from "@arisutalk/character-spec/v0/Character/Message";
-import { apply } from "@arisutalk/character-spec/utils";
+import { createTestMessage } from "@test/utils/message";
 
 /** Fields that can be seeded on top of a freshly created chat. */
 export type SeedChatOptions = {
@@ -82,12 +81,12 @@ export async function seedMessages(chatId: string, messages: SeedMessage[]): Pro
     for (const message of messages) {
         await chatStore.addMessage(
             chatId,
-            apply(MessageSchema, {
+            createTestMessage({
                 id: `${chatId}-m${counter}`,
                 chatId,
                 role: message.role,
+                text: message.text,
                 timestamp: message.timestamp ?? counter,
-                content: { type: "text", data: message.text },
             })
         );
         counter++;

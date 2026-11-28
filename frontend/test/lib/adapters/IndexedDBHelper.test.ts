@@ -2,6 +2,7 @@ import "fake-indexeddb/auto";
 import { describe, it, expect, beforeEach } from "vitest";
 import { getArisuDB } from "@/lib/adapters/storage/IndexedDBHelper";
 import { CharacterSchema } from "@arisutalk/character-spec/v0/Character";
+import { createTestChat } from "@test/utils/chat";
 import { apply } from "@arisutalk/character-spec/utils";
 
 describe("IndexedDBHelper (ArisuDB)", () => {
@@ -46,13 +47,7 @@ describe("IndexedDBHelper (ArisuDB)", () => {
                     metadata: {},
                 })
             );
-            await db.chats.put({
-                id: "ch1",
-                characterId: "c1",
-                title: "",
-                createdAt: 0,
-                updatedAt: 0,
-            });
+            await db.chats.put(createTestChat({ id: "ch1", characterId: "c1" }));
             await db.deleteAll();
             expect((await db.characters.toArray()).length).toBe(0);
             expect((await db.chats.toArray()).length).toBe(0);

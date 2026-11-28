@@ -245,7 +245,7 @@ Do not write tests that only exercise a library: a zod enum accepts one of its v
 
 ### Fixtures
 
-- Build characters (and other schema types) with `apply(CharacterSchema, {...})` from `@arisutalk/character-spec/utils`, or with a shared fixture such as `createTestCharacter()` in [`test/utils/character.ts`](../../frontend/test/utils/character.ts). Do not hand-write every field of a `Character`: it duplicates the schema defaults and breaks on every schema change. See [Using Schema](./regional.md#using-schema).
+- Build characters (and other schema types) with `apply(CharacterSchema, {...})` from `@arisutalk/character-spec/utils`, or with a shared fixture from [`test/utils/`](../../frontend/test/utils/): `createTestCharacter`, `createTestMessage`, `createTestChat`, `createTestPersona`, `createTestSettings`, `createTestLLMConfig`, `createTestPromptTemplate` and `createTestMemory`. Each returns one complete, realistic object that a test overrides only where it matters; add a new type there instead of a per-file builder. Do not hand-write every field of a `Character`: it duplicates the schema defaults and breaks on every schema change. See [Using Schema](./regional.md#using-schema).
 - A fixture used by several tests in a file is declared once at the top of the file or `describe`, not repeated in each test. This is fine for fixtures that tests only read. When tests mutate it, build a fresh one per test (`beforeEach`, or a factory function).
 - Use Korean for non-ASCII sample text. Do not use Chinese or Japanese. A Hangul syllable is 3 bytes in UTF-8 like a CJK character, so byte-based assertions stay the same.
 

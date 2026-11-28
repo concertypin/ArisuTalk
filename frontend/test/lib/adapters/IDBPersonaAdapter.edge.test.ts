@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { describe, it, expect, beforeEach } from "vitest";
 import { IDBPersonaAdapter } from "@/lib/adapters/storage/persona/IDBPersonaAdapter";
 import { getArisuDB } from "@/lib/adapters/storage/IndexedDBHelper";
-import type { Persona } from "@/features/persona/schema";
+import { createTestPersona } from "@test/utils/persona";
 
 describe("DexiePersonaAdapter (edge)", () => {
     let adapter: IDBPersonaAdapter;
@@ -21,8 +21,8 @@ describe("DexiePersonaAdapter (edge)", () => {
     });
 
     it("deleting active persona keeps active id (adapter does not clear it)", async () => {
-        const p1: Persona = { id: "p-1", name: "One", description: "First" };
-        const p2: Persona = { id: "p-2", name: "Two", description: "Second" };
+        const p1 = createTestPersona({ id: "p-1", name: "One" });
+        const p2 = createTestPersona({ id: "p-2", name: "Two" });
         await adapter.savePersona(p1);
         await adapter.savePersona(p2);
         await adapter.setActivePersonaId(p1.id);

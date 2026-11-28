@@ -13,7 +13,6 @@
  */
 import { vi, beforeAll, beforeEach, afterEach } from "vitest";
 import type { BaseMessage } from "@langchain/core/messages";
-import { apply } from "@arisutalk/character-spec/utils";
 import type { Message } from "@arisutalk/character-spec/v0/Character/Message";
 import { ChatStore } from "@/features/chat/stores/chatStore.svelte";
 import { characterStore } from "@/features/character/stores/characterStore.svelte";
@@ -21,9 +20,9 @@ import { personaStore } from "@/features/persona/stores/personaStore.svelte";
 import { settings } from "@/lib/stores/settings.svelte";
 import { ChatProvider } from "@/lib/interfaces";
 import { MockChatProvider } from "@/lib/providers/chat/MockChatProvider";
-import { LLMConfigSchema, SettingsSchema, type LLMConfig } from "@/lib/types/IDataModel";
 import { Logger } from "@common/logger/Logger";
 import { InMemoryChatAdapter } from "@test/utils/mock/InMemoryChatAdapter";
+import { createTestSettings } from "@test/utils/settings";
 
 /** Provider test double standing in for the network: records what it received and runs a script. */
 export class ScriptedProvider extends ChatProvider<"MOCK"> {
@@ -61,23 +60,6 @@ export class ScriptedProvider extends ChatProvider<"MOCK"> {
 export function replying(...chunks: string[]): ScriptedProvider {
     return new ScriptedProvider(async function* () {
         yield* chunks;
-    });
-}
-
-/**
- * Builds a provider config for the given provider.
- * @param id - Config id.
- * @param provider - Provider kind.
- * @param enabled - Whether the config is enabled.
- */
-export function makeConfig(id: string, provider: LLMConfig["provider"], enabled = true): LLMConfig {
-    return apply(LLMConfigSchema, {
-        id,
-        provider,
-        name: id,
-        apiKey: "test-key",
-        model: "test-model",
-        enabled,
     });
 }
 
@@ -144,7 +126,7 @@ export function installChatStoreHooks(): void {
 
     beforeEach(() => {
         settings.isLoaded = true;
-        settings.value = apply(SettingsSchema, {});
+        settings.value = createTestSettings();
         characterStore.characters.length = 0;
         personaStore.personas.length = 0;
         personaStore.activePersonaId = null;

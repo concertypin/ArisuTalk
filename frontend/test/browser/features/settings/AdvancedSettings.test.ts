@@ -3,10 +3,10 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { userEvent } from "@testing-library/user-event";
 import AdvancedSettings from "@/components/settingSubpage/AdvancedSettings.svelte";
 import { settings } from "@/lib/stores/settings.svelte";
-import { SettingsSchema } from "@/lib/types/IDataModel";
 import { toastStore } from "@/lib/stores/toast.svelte";
 import { versionInfo, type VersionInfo } from "@/lib/stores/versionInfo.svelte";
 import { Logger } from "@common/logger/Logger";
+import { createTestSettings } from "@test/utils/settings";
 
 const migration = vi.hoisted(() => ({
     exportDataAsBlob: vi.fn<() => Promise<Blob>>(),
@@ -26,7 +26,7 @@ function clearToasts() {
 
 describe("AdvancedSettings", () => {
     beforeEach(() => {
-        settings.value = SettingsSchema.parse({});
+        settings.value = createTestSettings();
         vi.spyOn(Logger, "error").mockImplementation(() => {});
         migration.exportDataAsBlob.mockReset();
         migration.parseBackupFile.mockReset();

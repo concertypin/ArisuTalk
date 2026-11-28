@@ -5,6 +5,7 @@ import CharacterPromptSettings from "@/features/character/components/settingsSub
 import { promptTemplateStore } from "@/features/promptTemplate/stores/promptTemplateStore.svelte";
 import type { Character } from "@arisutalk/character-spec/v0/Character";
 import { createCharacterEditor, createSettingsCharacter } from "@test/utils/characterEditor.svelte";
+import { createTestPromptTemplateDraft } from "@test/utils/promptTemplate";
 import { fillText } from "@test/utils/user";
 
 function renderPrompt(character: Character = createSettingsCharacter()) {
@@ -128,11 +129,12 @@ describe("CharacterPromptSettings", () => {
 
         async function createTemplate(lore: string | undefined) {
             await promptTemplateStore.initPromise;
-            const template = await promptTemplateStore.create({
-                name: "커버리지 템플릿",
-                description: "",
-                prompts: { system: "템플릿 시스템 프롬프트", generation: "unused", lore },
-            });
+            const template = await promptTemplateStore.create(
+                createTestPromptTemplateDraft({
+                    name: "커버리지 템플릿",
+                    prompts: { system: "템플릿 시스템 프롬프트", generation: "unused", lore },
+                })
+            );
             createdIds.push(template.id);
             return template;
         }

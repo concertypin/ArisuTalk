@@ -1,23 +1,10 @@
 import { describe, it, expect, beforeEach, vi, onTestFinished } from "vitest";
 import { LocalStoragePromptTemplateAdapter } from "@/lib/adapters/storage/promptTemplate/LocalStoragePromptTemplateAdapter";
-import type { PromptTemplate } from "@/lib/types/promptTemplate";
 import { Logger } from "@common/logger/Logger";
 import { createLocalStorageMock } from "@test/utils/localStorageMock";
+import { createTestPromptTemplate } from "@test/utils/promptTemplate";
 
 const STORAGE_KEY = "arisutalk_prompt_templates";
-
-/** Builds a valid template, letting a test override only the fields it cares about. */
-function makeTemplate(overrides: Partial<PromptTemplate> = {}): PromptTemplate {
-    return {
-        id: "tpl-1",
-        name: "Roleplay",
-        description: "A template",
-        prompts: { system: "sys", generation: "gen", lore: "lore" },
-        createdAt: "2026-01-01T00:00:00.000Z",
-        updatedAt: "2026-01-01T00:00:00.000Z",
-        ...overrides,
-    };
-}
 
 describe("LocalStoragePromptTemplateAdapter", () => {
     let adapter: LocalStoragePromptTemplateAdapter;
@@ -60,7 +47,7 @@ describe("LocalStoragePromptTemplateAdapter", () => {
         });
 
         it("returns the stored templates", async () => {
-            const template = makeTemplate();
+            const template = createTestPromptTemplate();
             storage.setItem(STORAGE_KEY, JSON.stringify([template]));
 
             expect(await adapter.getAll()).toEqual([template]);
@@ -79,7 +66,7 @@ describe("LocalStoragePromptTemplateAdapter", () => {
         });
 
         it("drops entries that lack a string id or name but keeps valid ones", async () => {
-            const valid = makeTemplate({ id: "valid" });
+            const valid = createTestPromptTemplate({ id: "valid" });
             storage.setItem(
                 STORAGE_KEY,
                 JSON.stringify([
@@ -100,15 +87,15 @@ describe("LocalStoragePromptTemplateAdapter", () => {
 
     describe("get", () => {
         it("returns the template with the matching id", async () => {
-            const first = makeTemplate({ id: "a", name: "First" });
-            const second = makeTemplate({ id: "b", name: "Second" });
+            const first = createTestPromptTemplate({ id: "a", name: "First" });
+            const second = createTestPromptTemplate({ id: "b", name: "Second" });
             storage.setItem(STORAGE_KEY, JSON.stringify([first, second]));
 
             expect(await adapter.get("b")).toEqual(second);
         });
 
         it("returns undefined for an unknown id", async () => {
-            await adapter.save(makeTemplate({ id: "a" }));
+            await adapter.save(createTestPromptTemplate({ id: "a" }));
 
             expect(await adapter.get("missing")).toBeUndefined();
         });
@@ -116,18 +103,18 @@ describe("LocalStoragePromptTemplateAdapter", () => {
 
     describe("save", () => {
         it("appends a template with a new id", async () => {
-            await adapter.save(makeTemplate({ id: "a" }));
-            await adapter.save(makeTemplate({ id: "b" }));
+            await adapter.save(createTestPromptTemplate({ id: "a" }));
+            await adapter.save(createTestPromptTemplate({ id: "b" }));
 
             const ids = (await adapter.getAll()).map((t) => t.id);
             expect(ids).toEqual(["a", "b"]);
         });
 
         it("overwrites the template with the same id in place instead of duplicating it", async () => {
-            await adapter.save(makeTemplate({ id: "a", name: "Old" }));
-            await adapter.save(makeTemplate({ id: "b", name: "Other" }));
+            await adapter.save(createTestPromptTemplate({ id: "a", name: "Old" }));
+            await adapter.save(createTestPromptTemplate({ id: "b", name: "Other" }));
 
-            await adapter.save(makeTemplate({ id: "a", name: "New" }));
+            await adapter.save(createTestPromptTemplate({ id: "a", name: "New" }));
 
             const all = await adapter.getAll();
             expect(all.map((t) => [t.id, t.name])).toEqual([
@@ -137,7 +124,7 @@ describe("LocalStoragePromptTemplateAdapter", () => {
         });
 
         it("persists to localStorage as JSON under the templates key", async () => {
-            const template = makeTemplate();
+            const template = createTestPromptTemplate();
 
             await adapter.save(template);
 
@@ -147,8 +134,8 @@ describe("LocalStoragePromptTemplateAdapter", () => {
 
     describe("delete", () => {
         it("removes only the template with the given id", async () => {
-            await adapter.save(makeTemplate({ id: "a" }));
-            await adapter.save(makeTemplate({ id: "b" }));
+            await adapter.save(createTestPromptTemplate({ id: "a" }));
+            await adapter.save(createTestPromptTemplate({ id: "b" }));
 
             await adapter.delete("a");
 
@@ -156,7 +143,7 @@ describe("LocalStoragePromptTemplateAdapter", () => {
         });
 
         it("leaves an empty array in storage after deleting the last template", async () => {
-            await adapter.save(makeTemplate({ id: "a" }));
+            await adapter.save(createTestPromptTemplate({ id: "a" }));
 
             await adapter.delete("a");
 
@@ -164,7 +151,7 @@ describe("LocalStoragePromptTemplateAdapter", () => {
         });
 
         it("is a no-op for an unknown id", async () => {
-            await adapter.save(makeTemplate({ id: "a" }));
+            await adapter.save(createTestPromptTemplate({ id: "a" }));
 
             await adapter.delete("missing");
 

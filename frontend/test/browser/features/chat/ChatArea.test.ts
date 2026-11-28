@@ -5,9 +5,8 @@ import { fillText } from "@test/utils/user";
 import { renderWithAppContext } from "@test/utils/appContext.svelte";
 import ChatArea from "@/components/ChatArea.svelte";
 import { chatStore } from "@/features/chat/stores/chatStore.svelte";
-import type { LocalChat } from "@/lib/interfaces";
-import { MessageSchema, type Message } from "@arisutalk/character-spec/v0/Character/Message";
-import { apply } from "@arisutalk/character-spec/utils";
+import { createTestChat } from "@test/utils/chat";
+import { createTestMessage } from "@test/utils/message";
 
 // Mock the chat store module
 vi.mock("@/features/chat/stores/chatStore.svelte", () => {
@@ -50,17 +49,7 @@ describe("ChatArea Component", () => {
 
     test("renders empty messages prompt when chat is empty", () => {
         chatStore.activeChatId = "chat-1";
-        chatStore.chats = [
-            {
-                id: "chat-1",
-                name: "Test Chat",
-                characterId: "char-1",
-                createdAt: 0,
-                updatedAt: 0,
-                lastMessage: 0,
-                title: "Test Chat",
-            },
-        ] satisfies LocalChat[];
+        chatStore.chats = [createTestChat({ title: "Test Chat" })];
         chatStore.activeMessages = [];
 
         renderWithAppContext(ChatArea, {});
@@ -71,31 +60,11 @@ describe("ChatArea Component", () => {
 
     test("renders messages correctly", () => {
         chatStore.activeChatId = "chat-1";
-        chatStore.chats = [
-            {
-                id: "chat-1",
-                name: "Test Chat",
-                characterId: "char-1",
-                createdAt: 0,
-                updatedAt: 0,
-                lastMessage: 0,
-                title: "Test Chat",
-            },
-        ] satisfies LocalChat[];
+        chatStore.chats = [createTestChat({ title: "Test Chat" })];
         chatStore.activeMessages = [
-            apply(MessageSchema, {
-                id: "1",
-                role: "user",
-                content: { type: "text", data: "Hello" },
-                chatId: "chat-1",
-            }),
-            apply(MessageSchema, {
-                id: "2",
-                role: "assistant",
-                content: { type: "text", data: "Hi there!" },
-                chatId: "chat-1",
-            }),
-        ] satisfies Message[]; // Casting partially correct objects
+            createTestMessage({ id: "msg-1", text: "Hello" }),
+            createTestMessage({ id: "msg-2", role: "assistant", text: "Hi there!" }),
+        ];
 
         renderWithAppContext(ChatArea, {});
 
@@ -105,17 +74,7 @@ describe("ChatArea Component", () => {
     test("sends message when clicking send button", async () => {
         const user = userEvent.setup();
         chatStore.activeChatId = "chat-1";
-        chatStore.chats = [
-            {
-                id: "chat-1",
-                name: "Test Chat",
-                characterId: "char-1",
-                createdAt: 0,
-                updatedAt: 0,
-                lastMessage: 0,
-                title: "Test Chat",
-            } satisfies LocalChat,
-        ];
+        chatStore.chats = [createTestChat({ title: "Test Chat" })];
 
         renderWithAppContext(ChatArea, {});
 
@@ -130,17 +89,7 @@ describe("ChatArea Component", () => {
 
     test("shows typing indicator when generating", () => {
         chatStore.activeChatId = "chat-1";
-        chatStore.chats = [
-            {
-                id: "chat-1",
-                name: "Test Chat",
-                characterId: "char-1",
-                createdAt: 0,
-                updatedAt: 0,
-                lastMessage: 0,
-                title: "Test Chat",
-            } satisfies LocalChat,
-        ];
+        chatStore.chats = [createTestChat({ title: "Test Chat" })];
         chatStore.isGenerating = true;
 
         const { container } = renderWithAppContext(ChatArea, {});
@@ -152,25 +101,8 @@ describe("ChatArea Component", () => {
 
     test("renders action buttons on messages", () => {
         chatStore.activeChatId = "chat-1";
-        chatStore.chats = [
-            {
-                id: "chat-1",
-                name: "Test Chat",
-                characterId: "char-1",
-                createdAt: 0,
-                updatedAt: 0,
-                lastMessage: 0,
-                title: "Test Chat",
-            } satisfies LocalChat,
-        ];
-        chatStore.activeMessages = [
-            apply(MessageSchema, {
-                id: "msg-1",
-                role: "user",
-                content: { type: "text", data: "Hello" },
-                chatId: "chat-1",
-            }),
-        ] satisfies Message[];
+        chatStore.chats = [createTestChat({ title: "Test Chat" })];
+        chatStore.activeMessages = [createTestMessage({ id: "msg-1", text: "Hello" })];
 
         renderWithAppContext(ChatArea, {});
 
@@ -182,25 +114,8 @@ describe("ChatArea Component", () => {
     test("calls deleteMessage when delete button is clicked", async () => {
         const user = userEvent.setup();
         chatStore.activeChatId = "chat-1";
-        chatStore.chats = [
-            {
-                id: "chat-1",
-                name: "Test Chat",
-                characterId: "char-1",
-                createdAt: 0,
-                updatedAt: 0,
-                lastMessage: 0,
-                title: "Test Chat",
-            } satisfies LocalChat,
-        ];
-        chatStore.activeMessages = [
-            apply(MessageSchema, {
-                id: "msg-1",
-                role: "user",
-                content: { type: "text", data: "Hello" },
-                chatId: "chat-1",
-            }),
-        ] satisfies Message[];
+        chatStore.chats = [createTestChat({ title: "Test Chat" })];
+        chatStore.activeMessages = [createTestMessage({ id: "msg-1", text: "Hello" })];
 
         renderWithAppContext(ChatArea, {});
 
@@ -217,31 +132,11 @@ describe("ChatArea Component", () => {
 
     test("shows regenerate button only on assistant messages", () => {
         chatStore.activeChatId = "chat-1";
-        chatStore.chats = [
-            {
-                id: "chat-1",
-                name: "Test Chat",
-                characterId: "char-1",
-                createdAt: 0,
-                updatedAt: 0,
-                lastMessage: 0,
-                title: "Test Chat",
-            } satisfies LocalChat,
-        ];
+        chatStore.chats = [createTestChat({ title: "Test Chat" })];
         chatStore.activeMessages = [
-            apply(MessageSchema, {
-                id: "msg-1",
-                role: "user",
-                content: { type: "text", data: "Hello" },
-                chatId: "chat-1",
-            }),
-            apply(MessageSchema, {
-                id: "msg-2",
-                role: "assistant",
-                content: { type: "text", data: "Hi there!" },
-                chatId: "chat-1",
-            }),
-        ] satisfies Message[];
+            createTestMessage({ id: "msg-1", text: "Hello" }),
+            createTestMessage({ id: "msg-2", role: "assistant", text: "Hi there!" }),
+        ];
 
         renderWithAppContext(ChatArea, {});
 
@@ -253,31 +148,11 @@ describe("ChatArea Component", () => {
     test("calls regenerateMessage when regenerate button is clicked", async () => {
         const user = userEvent.setup();
         chatStore.activeChatId = "chat-1";
-        chatStore.chats = [
-            {
-                id: "chat-1",
-                name: "Test Chat",
-                characterId: "char-1",
-                createdAt: 0,
-                updatedAt: 0,
-                lastMessage: 0,
-                title: "Test Chat",
-            } satisfies LocalChat,
-        ];
+        chatStore.chats = [createTestChat({ title: "Test Chat" })];
         chatStore.activeMessages = [
-            apply(MessageSchema, {
-                id: "msg-1",
-                role: "user",
-                content: { type: "text", data: "Hello" },
-                chatId: "chat-1",
-            }),
-            apply(MessageSchema, {
-                id: "msg-2",
-                role: "assistant",
-                content: { type: "text", data: "Hi there!" },
-                chatId: "chat-1",
-            }),
-        ] satisfies Message[];
+            createTestMessage({ id: "msg-1", text: "Hello" }),
+            createTestMessage({ id: "msg-2", role: "assistant", text: "Hi there!" }),
+        ];
 
         renderWithAppContext(ChatArea, {});
 

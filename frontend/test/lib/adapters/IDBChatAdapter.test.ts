@@ -4,6 +4,7 @@ import { IDBChatAdapter } from "@/lib/adapters/storage/chat/IDBChatAdapter";
 import { getArisuDB } from "@/lib/adapters/storage/IndexedDBHelper";
 import { exampleChatData } from "@/const/example_data";
 import { cloneDeep } from "lodash-es";
+import { createTestMessage } from "@test/utils/message";
 
 describe("DexieChatAdapter", () => {
     let adapter: IDBChatAdapter;
@@ -40,14 +41,7 @@ describe("DexieChatAdapter", () => {
 
     it("should update a message's content", async () => {
         const chatId = await adapter.createChat("char-1", "Test Chat");
-        const message = {
-            id: "msg-1",
-            chatId,
-            role: "user" as const,
-            content: { type: "text" as const, data: "Original content" },
-            timestamp: Date.now(),
-            inlays: [],
-        };
+        const message = createTestMessage({ chatId, text: "Original content" });
         await adapter.addMessage(chatId, message);
 
         const newContent = { type: "text" as const, data: "Updated content" };
@@ -69,14 +63,7 @@ describe("DexieChatAdapter", () => {
 
     it("should delete a message", async () => {
         const chatId = await adapter.createChat("char-1", "Test Chat");
-        const message = {
-            id: "msg-1",
-            chatId,
-            role: "user" as const,
-            content: { type: "text" as const, data: "To be deleted" },
-            timestamp: Date.now(),
-            inlays: [],
-        };
+        const message = createTestMessage({ chatId, text: "To be deleted" });
         await adapter.addMessage(chatId, message);
 
         await adapter.deleteMessage(chatId, message.id);

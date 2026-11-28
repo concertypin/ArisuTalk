@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { LocalStoragePersonaAdapter } from "@/features/persona/adapters/storage/LocalStoragePersonaAdapter";
-import { PersonaSchema, type Persona } from "@/features/persona/schema";
-import { apply } from "@arisutalk/character-spec/utils";
+import { createTestPersona } from "@test/utils/persona";
 
 // Note: The previous test file was importing from lib/adapters/storage/persona/LocalStoragePersonaAdapter
 // which might be an alias or duplicate file.
@@ -13,11 +12,7 @@ import { apply } from "@arisutalk/character-spec/utils";
 
 describe("LocalStoragePersonaAdapter (Feature)", () => {
     let adapter: LocalStoragePersonaAdapter;
-    const testPersona: Persona = apply(PersonaSchema, {
-        id: "persona-1",
-        name: "Arisu",
-        description: "A test persona",
-    });
+    const testPersona = createTestPersona();
 
     beforeEach(() => {
         localStorage.clear();

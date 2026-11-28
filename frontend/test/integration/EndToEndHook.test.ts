@@ -1,13 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { ChatStore } from "@/features/chat/stores/chatStore.svelte";
-import {
-    CharacterSchema,
-    type Character,
-    ChatSchema,
-} from "@arisutalk/character-spec/v0/Character";
-import { PersonaSchema, type Persona } from "@/features/persona/schema";
+import { CharacterSchema, type Character } from "@arisutalk/character-spec/v0/Character";
+import type { Persona } from "@/features/persona/schema";
 import { apply } from "@arisutalk/character-spec/utils";
-import type { IChatStorageAdapter, LocalChat } from "@/lib/interfaces";
+import type { IChatStorageAdapter } from "@/lib/interfaces";
+import { createTestChat } from "@test/utils/chat";
+import { createTestPersona } from "@test/utils/persona";
 
 // Use vi.hoisted to ensure these are available when vi.mock factories run
 const { mockCharacterStoreState, mockPersonaStoreState } = vi.hoisted(() => ({
@@ -40,7 +38,7 @@ vi.mock("@/lib/workers/workerClient", () => ({
     })),
 }));
 
-// Mock settings
+// Hoisted factory: it cannot import the settings fixture, which itself imports the mocked module.
 vi.mock("@/lib/stores/settings.svelte", () => ({
     settings: {
         isLoaded: true,
@@ -115,25 +113,9 @@ describe("End-to-End Hook Integration", () => {
             },
         });
 
-        const mockPersona = apply(PersonaSchema, {
-            id: "p1",
-            name: "User",
-            description: "User description",
-            allowLowLevelAccess: false,
-        });
+        const mockPersona = createTestPersona();
 
-        const mockChat: LocalChat = {
-            ...apply(ChatSchema, {
-                id: "chat-1",
-                characterId: "char-1",
-                title: "Test Chat",
-                createdAt: Date.now(),
-                updatedAt: Date.now(),
-            }),
-            name: "Test Chat",
-            lastMessage: Date.now(),
-            characterId: "char-1",
-        };
+        const mockChat = createTestChat();
 
         // Set mock data via mutable mock state (no type casts needed)
         mockCharacterStoreState.characters = [mockCharacter];

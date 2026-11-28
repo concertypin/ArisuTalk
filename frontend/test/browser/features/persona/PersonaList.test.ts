@@ -4,6 +4,7 @@ import { userEvent } from "@testing-library/user-event";
 import PersonaList from "@/features/persona/components/PersonaList.svelte";
 import { personaStore } from "@/features/persona/stores/personaStore.svelte";
 import type { Persona } from "@/features/persona/schema";
+import { createTestPersona } from "@test/utils/persona";
 
 // Mock the OpFSAssetStorageAdapter
 vi.mock("@/features/character/adapters/assetStorage/OpFSAssetStorageAdapter", () => {
@@ -27,19 +28,18 @@ describe("PersonaList Component", () => {
         mockOnEdit.mockClear();
 
         mockPersonas = [
-            {
+            createTestPersona({
                 id: "persona-1",
                 name: "User-kun",
                 description: "A friendly user",
                 note: "Custom note",
-                assets: { assets: [] },
-            },
-            {
+            }),
+            createTestPersona({
                 id: "persona-2",
                 name: "Admin-san",
                 description: "An admin persona",
-                assets: { assets: [] },
-            },
+                note: undefined,
+            }),
         ];
 
         // Mock personaStore

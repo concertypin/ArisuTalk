@@ -8,7 +8,7 @@ import { describe, it, expect, vi } from "vitest";
 import { parseMagicPatterns, type MagicPatternContext } from "@/lib/parsers/magicPatternParser";
 import { exampleCharacter } from "@/const/example_data";
 import { mockScriptingWorker } from "@test/utils/mockWorkerApi";
-import { makeMessage } from "@test/utils/message";
+import { createTestMessage } from "@test/utils/message";
 
 vi.mock("comlink", () => ({ expose: vi.fn() }));
 // The getter hands out the real worker api, so no test has to configure a shared mock.
@@ -18,8 +18,8 @@ vi.mock("@/lib/workers/workerClient", async () => {
 });
 
 const history = [
-    makeMessage("m1", "안녕하세요", { role: "user", timestamp: 1 }),
-    makeMessage("m2", "반가워요", { role: "assistant", timestamp: 2 }),
+    createTestMessage({ id: "m1", text: "안녕하세요", timestamp: 1 }),
+    createTestMessage({ id: "m2", text: "반가워요", role: "assistant", timestamp: 2 }),
 ];
 
 function makeContext(overrides: Partial<MagicPatternContext> = {}): MagicPatternContext {
