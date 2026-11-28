@@ -14,7 +14,7 @@ import { AnthropicChatProvider } from "@/lib/providers/chat/AnthropicChatProvide
 import { OpenRouterChatProvider } from "@/lib/providers/chat/OpenRouterChatProvider";
 import { GrokChatProvider } from "@/lib/providers/chat/GrokChatProvider";
 import { InMemoryChatAdapter } from "@test/utils/mock/InMemoryChatAdapter";
-import { createStore, installChatStoreHooks } from "@test/utils/chatStoreHarness";
+import { createStore, installChatStoreHooks, transcript } from "@test/utils/chatStoreHarness";
 import { createTestLLMConfig } from "@test/utils/settings";
 import { muteLogger } from "@test/utils/logger";
 
@@ -33,6 +33,25 @@ describe("provider selection", () => {
         await expect(provider?.generate([new HumanMessage("hi")])).resolves.toBe(
             "Please configure an LLM in Settings → LLM Configuration."
         );
+    });
+
+    it("replies with the configure hint when a message is sent without an LLM config", async () => {
+        // The fallback streams at 50 ms per character; skip the wait and keep the rest of the real path.
+        const connect = MockChatProvider.factory.connect;
+        vi.spyOn(MockChatProvider.factory, "connect").mockImplementation((providerSettings) =>
+            connect({ ...providerSettings, mockDelay: 0 })
+        );
+        const store = new ChatStore(new InMemoryChatAdapter());
+        await store.initPromise;
+        await store.setActiveChat(await store.createChat("char-1"));
+
+        await store.sendMessage("Hello");
+
+        expect(transcript(store.activeMessages)).toEqual([
+            ["user", "Hello"],
+            ["assistant", "Please configure an LLM in Settings → LLM Configuration."],
+        ]);
+        expect(store.isGenerating).toBe(false);
     });
 
     it("uses the config selected by activeLLMConfigId", async () => {

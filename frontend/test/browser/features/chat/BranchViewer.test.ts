@@ -1,4 +1,4 @@
-import { test, expect, describe, vi, beforeAll, beforeEach, afterEach } from "vitest";
+import { test, expect, describe, vi, afterEach } from "vitest";
 import { render, screen } from "@testing-library/svelte";
 import { userEvent } from "@testing-library/user-event";
 import type { ChatMessage } from "@/lib/interfaces";
@@ -7,25 +7,14 @@ import { chatStore } from "@/features/chat/stores/chatStore.svelte";
 import { characterStore } from "@/features/character/stores/characterStore.svelte";
 import { createTestCharacter } from "@test/utils/character";
 import { createTestMessage } from "@test/utils/message";
-import {
-    initChatEnvironment,
-    resetChatEnvironment,
-    seedChat,
-    seedMessages,
-} from "@test/utils/chatEnvironment";
+import { installChatEnvironmentHooks, seedChat, seedMessages } from "@test/utils/chatEnvironment";
 
 /** Formats a timestamp the way the component does, so the test does not depend on the locale. */
 function timeLabel(ts: number): string {
     return new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
-beforeAll(async () => {
-    await initChatEnvironment();
-});
-
-beforeEach(async () => {
-    await resetChatEnvironment();
-});
+installChatEnvironmentHooks();
 
 afterEach(() => {
     vi.restoreAllMocks();

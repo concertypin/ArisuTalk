@@ -1,9 +1,18 @@
 import { describe, it, expect } from "vitest";
 import CheckIcon from "phosphor-svelte/lib/CheckIcon";
 import GearIcon from "phosphor-svelte/lib/GearIcon";
+import PlaceholderIcon from "phosphor-svelte/lib/PlaceholderIcon";
 import { preload } from "@/components/dialog/settingsPreload";
+import { parseMarkdown } from "@/lib/utils/markdown";
 
-// Markdown pages and the label and icon defaults are covered in test/browser/components/settingsPreload.test.ts.
+/** Preloads one markdown template and returns the HTML of its page. */
+function preloadMarkdownHtml(text: string): string {
+    const { tabList, pageMap } = preload([{ type: "markdown", text }]);
+    const page = pageMap[tabList[0].id];
+    if (page.type !== "markdown") throw new Error("markdown page expected");
+    return page.html;
+}
+
 describe.concurrent("settings dialog preload", () => {
     it("returns empty collections for no templates", () => {
         expect(preload([])).toEqual({ tabList: [], pageMap: {} });
@@ -37,5 +46,21 @@ describe.concurrent("settings dialog preload", () => {
 
         expect(pageMap[tabList[0].id]).toEqual({ type: "component", component: CheckIcon });
         expect(pageMap[tabList[1].id]).toEqual({ type: "static", component: GearIcon });
+    });
+
+    it("compiles markdown pages with the shared markdown module", () => {
+        const text = "<thinking>x</thinking> ~~y~~";
+
+        expect(preloadMarkdownHtml(text)).toBe(parseMarkdown(text));
+    });
+
+    it("gives tabs the given label and icon, or the placeholder defaults", () => {
+        const { tabList } = preload([
+            { type: "markdown", text: "# A", label: "First", icon: GearIcon },
+            { type: "markdown", text: "# B" },
+        ]);
+
+        expect(tabList.map((tab) => tab.label)).toEqual(["First", "Untitled"]);
+        expect(tabList.map((tab) => tab.icon)).toEqual([GearIcon, PlaceholderIcon]);
     });
 });

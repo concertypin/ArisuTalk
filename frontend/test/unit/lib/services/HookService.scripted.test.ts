@@ -148,6 +148,25 @@ describe("HookService with scripted hooks", () => {
             );
         });
 
+        it("does not treat a dot as a wildcard", async () => {
+            const character = characterWith({ input: [hook("a.b", "X", { type: "string" })] });
+
+            expect(await service.process("a.b and aXb", character, "input")).toBe("X and aXb");
+        });
+
+        it.each([
+            [true, "Hi world, hello again"],
+            [false, "Hi world, Hi again"],
+        ])("honours caseSensitive: %s", async (caseSensitive, expected) => {
+            const character = characterWith({
+                input: [hook("Hello", "Hi", { type: "string", caseSensitive })],
+            });
+
+            expect(await service.process("Hello world, hello again", character, "input")).toBe(
+                expected
+            );
+        });
+
         it("replaces every occurrence", async () => {
             const character = characterWith({
                 input: [hook("x", "y", { type: "string", caseSensitive: true })],

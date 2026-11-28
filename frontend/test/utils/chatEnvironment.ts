@@ -2,7 +2,7 @@
  * @fileoverview Helpers for browser tests that run components against the real `chatStore`,
  * `characterStore` and settings, backed by the storage adapters the app resolves in browser runs.
  */
-import { vi } from "vitest";
+import { beforeAll, beforeEach, expect, vi } from "vitest";
 import { chatStore } from "@/features/chat/stores/chatStore.svelte";
 import { characterStore } from "@/features/character/stores/characterStore.svelte";
 import { settings } from "@/lib/stores/settings.svelte";
@@ -73,6 +73,27 @@ export async function seedChat(options: SeedChatOptions = {}): Promise<string> {
     if (options.branchRootId !== undefined) updates.branchRootId = options.branchRootId;
     if (Object.keys(updates).length > 0) await chatStore.updateChat(id, updates);
     return id;
+}
+
+/**
+ * Creates several chats in order, so later ones sort as created later.
+ * @returns The ids of the created chats, in the order of `options`.
+ */
+export async function seedChats(...options: SeedChatOptions[]): Promise<string[]> {
+    const ids: string[] = [];
+    for (const option of options) ids.push(await seedChat(option));
+    return ids;
+}
+
+/** Registers the hooks that initialize the environment once and reset it before every test. */
+export function installChatEnvironmentHooks(): void {
+    beforeAll(initChatEnvironment);
+    beforeEach(resetChatEnvironment);
+}
+
+/** Waits until the store has made `id` the active chat (components pick one in an effect). */
+export async function expectActiveChat(id: string | null): Promise<void> {
+    await vi.waitFor(() => expect(chatStore.activeChatId).toBe(id));
 }
 
 /** One message to seed into a chat. */

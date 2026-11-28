@@ -198,6 +198,24 @@ describe("sending messages", () => {
         );
     });
 
+    it("sendMessage puts the group context after the system prompt and before the history", async () => {
+        characterStore.characters.push(
+            createTestCharacter({ id: "alice", name: "Alice" }),
+            createTestCharacter({ id: "bob", name: "Bob" })
+        );
+        const { store } = await createStore();
+        await store.setActiveChat(await store.createGroupChat(["alice", "bob"]));
+        const provider = replying("ok");
+        await useProvider(store, provider);
+
+        await store.sendMessage("Hello group");
+
+        const [system, context, ...history] = provider.received[0];
+        expect(system).toBeInstanceOf(SystemMessage);
+        expect(textOf(context)).toContain("Primary character: Alice. Other participants: Bob.");
+        expect(history.map((m) => textOf(m))).toEqual(["Hello group"]);
+    });
+
     it("sendMessage adds no group context for direct chats or when no participant can be resolved", async () => {
         characterStore.characters.push(createTestCharacter({ id: "alice", name: "Alice" }));
         const { store } = await createStore();
@@ -492,10 +510,26 @@ describe("regenerateMessage", () => {
 
     it("regenerating a middle reply drops every later message from the list and from storage", async () => {
         const { store, adapter, id } = await conversation();
-        const provider = replying("fresh");
+        let release: () => void = () => {};
+        const gate = new Promise<void>((resolve) => (release = resolve));
+        const provider = new ScriptedProvider(async function* () {
+            yield "fre";
+            await gate;
+            yield "sh";
+        });
         await useProvider(store, provider);
 
-        await store.regenerateMessage("a1");
+        const regenerating = store.regenerateMessage("a1");
+
+        // The later messages are already gone while the new reply is still streaming.
+        await vi.waitFor(() =>
+            expect(transcript(store.activeMessages)).toEqual([
+                ["user", "first question"],
+                ["assistant", "fre"],
+            ])
+        );
+        release();
+        await regenerating;
 
         expect(transcript(store.activeMessages)).toEqual([
             ["user", "first question"],
@@ -539,5 +573,24 @@ describe("regenerateMessage", () => {
         await expect(store.regenerateMessage("a2")).rejects.toThrow("storage locked");
 
         expect(store.isGenerating).toBe(false);
+    });
+});
+
+describe("telemetry", () => {
+    it("sendMessage logs the message length and the reply", async () => {
+        const { store } = await createStore();
+        const id = await openChat(store);
+
+        await store.sendMessage("Hello");
+
+        expect(Logger.structured).toHaveBeenCalledWith("chat.message.send", {
+            chatId: id,
+            chatType: "direct",
+            messageLength: "Hello".length,
+        });
+        expect(Logger.structured).toHaveBeenCalledWith(
+            "chat.message.receive",
+            expect.objectContaining({ chatId: id })
+        );
     });
 });

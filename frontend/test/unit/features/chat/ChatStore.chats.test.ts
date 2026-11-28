@@ -3,6 +3,7 @@
  * @fileoverview Chat management of `ChatStore`: creating, listing, updating and deleting chats, participants, and editing messages of the active chat.
  */
 import { describe, it, expect, vi } from "vitest";
+import { Logger } from "@common/logger/Logger";
 import { createTestMessage } from "@test/utils/message";
 import {
     createStore,
@@ -321,6 +322,24 @@ describe("active chat and message editing", () => {
         expect(remove).not.toHaveBeenCalled();
     });
 
+    it("deleteMessage removes the message from the UI list and from storage", async () => {
+        const { store, adapter } = await createStore();
+        const id = await openChat(store);
+        await store.addMessage(
+            id,
+            createTestMessage({ id: "m1", text: "remove me", chatId: id, timestamp: 1 })
+        );
+        await store.addMessage(
+            id,
+            createTestMessage({ id: "m2", text: "keep me", chatId: id, timestamp: 2 })
+        );
+
+        await store.deleteMessage("m1");
+
+        expect(transcript(store.activeMessages)).toEqual([["user", "keep me"]]);
+        expect(transcript(adapter.messages.get(id) ?? [])).toEqual([["user", "keep me"]]);
+    });
+
     it("deleteMessage rejects for an unknown message and keeps the UI list", async () => {
         const { store } = await createStore();
         const id = await openChat(store);
@@ -332,5 +351,33 @@ describe("active chat and message editing", () => {
         await expect(store.deleteMessage("nope")).rejects.toThrow("Message not found: nope");
 
         expect(store.activeMessages).toHaveLength(1);
+    });
+});
+
+describe("telemetry", () => {
+    it("createChat logs the new session", async () => {
+        const { store } = await createStore();
+
+        const id = await store.createChat("char-1", "New Chat");
+
+        expect(Logger.structured).toHaveBeenCalledWith("chat.session.start", {
+            chatId: id,
+            characterId: "char-1",
+            chatType: "direct",
+            participantCount: 0,
+        });
+    });
+
+    it("setActiveChat logs the session of the chat it opens", async () => {
+        const { store } = await createStore();
+        const id = await store.createChat("char-1", "New Chat");
+        vi.mocked(Logger.structured).mockClear();
+
+        await store.setActiveChat(id);
+
+        expect(Logger.structured).toHaveBeenCalledWith("chat.session.start", {
+            chatId: id,
+            characterId: "char-1",
+        });
     });
 });

@@ -140,17 +140,14 @@ describe("CharacterPromptSettings", () => {
             return template;
         }
 
-        test("the template manager is hidden until Load Template is pressed, and Hide Templates closes it", async () => {
+        // This page owns its own toggle, so it is pinned here as well as in PromptSettings.
+        test("Hide Templates closes the template manager opened by Load Template", async () => {
             const { user } = renderPrompt();
-
-            expect(
-                screen.queryByRole("heading", { name: "Prompt Templates" })
-            ).not.toBeInTheDocument();
-
             await user.click(screen.getByRole("button", { name: "Load Template" }));
             await screen.findByRole("heading", { name: "Prompt Templates" });
 
             await user.click(screen.getByRole("button", { name: "Hide Templates" }));
+
             expect(
                 screen.queryByRole("heading", { name: "Prompt Templates" })
             ).not.toBeInTheDocument();
