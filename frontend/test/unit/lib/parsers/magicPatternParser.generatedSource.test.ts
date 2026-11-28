@@ -10,9 +10,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { Logger, type AnyLogEntry } from "@common/logger/Logger";
 import { parseMagicPatterns, type MagicPatternContext } from "@/lib/parsers/magicPatternParser";
 import { getScriptingWorker } from "@/lib/workers/workerClient";
-import { exampleCharacter } from "@/const/example_data";
 import { mockScriptingWorker, runInVm } from "@test/utils/mockWorkerApi";
 import { createTestMessage } from "@test/utils/message";
+import { createTestCharacter } from "@test/utils/character";
+import { createTestMagicPatternContext } from "@test/utils/magicPattern";
 import type { Message } from "@arisutalk/character-spec/v0/Character/Message";
 
 vi.mock("@/lib/workers/workerClient", () => ({
@@ -35,13 +36,9 @@ function wholeHistory(messages: Message[]): MagicPatternContext["chat"] {
     return (a, b) => (a < 0 && b >= 0 ? messages : []);
 }
 
+/** The shared context fixture, with the history above as its chat. */
 function makeContext(overrides: Partial<MagicPatternContext> = {}): MagicPatternContext {
-    return {
-        character: { ...exampleCharacter, id: "char-ctx", name: "Anella" },
-        persona: { name: "Arisu", description: "A curious user" },
-        chat: wholeHistory(history),
-        ...overrides,
-    };
+    return createTestMagicPatternContext({ chat: wholeHistory(history), ...overrides });
 }
 
 describe("parseMagicPatterns with the generated source (Node vm stand-in)", () => {
@@ -66,19 +63,25 @@ describe("parseMagicPatterns with the generated source (Node vm stand-in)", () =
 
     describe("context variables", () => {
         it("exposes character and persona to the pattern", async () => {
+            const context = makeContext();
+
             const out = await parseMagicPatterns(
                 "Hi {| return character.name + ' meets ' + persona.name + ' (' + persona.description + ')' |}!",
-                makeContext()
+                context
             );
 
-            expect(out).toBe("Hi Anella meets Arisu (A curious user)!");
+            expect(out).toBe(
+                `Hi ${context.character.name} meets ${context.persona.name} (${context.persona.description})!`
+            );
         });
 
         it("sends the character id and a timeout with every execution", async () => {
-            await parseMagicPatterns("{| return 1 |}", makeContext());
+            const context = makeContext();
+
+            await parseMagicPatterns("{| return 1 |}", context);
 
             expect(execute).toHaveBeenCalledWith(expect.any(String), {
-                characterId: "char-ctx",
+                characterId: context.character.id,
                 timeout: 5000,
             });
         });
@@ -122,7 +125,7 @@ describe("parseMagicPatterns with the generated source (Node vm stand-in)", () =
         it("passes quotes, newlines and line separators in the character name through unchanged", async () => {
             const out = await parseMagicPatterns(
                 "{| return character.name |}",
-                makeContext({ character: { ...exampleCharacter, id: "char-ctx", name: hostile } })
+                makeContext({ character: createTestCharacter({ name: hostile }) })
             );
 
             expect(out).toBe(hostile);

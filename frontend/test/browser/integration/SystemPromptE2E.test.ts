@@ -12,15 +12,14 @@ import { render, screen } from "@testing-library/svelte";
 import { userEvent } from "@testing-library/user-event";
 import { fillText } from "@test/utils/user";
 import { renderWithAppContext } from "@test/utils/appContext.svelte";
-import { apply } from "@arisutalk/character-spec/utils";
 import type { BaseMessage } from "@langchain/core/messages";
 import CharacterLayoutTestWrapper from "@test/browser/wrappers/CharacterLayoutTestWrapper.svelte";
 import { SystemMessage } from "@langchain/core/messages";
-import { CharacterSchema } from "@arisutalk/character-spec/v0/Character";
 import { chatStore } from "@/features/chat/stores/chatStore.svelte";
 import { characterStore } from "@/features/character/stores/characterStore.svelte";
 import { personaStore } from "@/features/persona/stores/personaStore.svelte";
 import { createTestPersona } from "@test/utils/persona";
+import { createTestCharacter } from "@test/utils/character";
 import { settings } from "@/lib/stores/settings.svelte";
 import PromptSettings from "@/components/settingSubpage/PromptSettings.svelte";
 import { buildSystemPrompt } from "@/lib/prompts/systemPromptBuilder";
@@ -63,21 +62,11 @@ describe("System Prompt E2E", () => {
     test("system prompt includes character, persona, and generation prompt", async () => {
         const user = userEvent.setup();
         // Set up a character with a system prompt
-        const testChar = apply(CharacterSchema, {
+        const testChar = createTestCharacter({
             id: "char-e2e",
-            name: "Arisu",
-            description: "A maid",
-            specVersion: 0,
             prompt: {
-                description: "You are Arisu, a loyal maid. Call the user 주인님.",
-                authorsNote: "",
-                lorebook: { config: {}, data: [] },
+                description: "당신은 아넬라, 충직한 메이드입니다. 사용자를 주인님이라고 부르세요.",
             },
-            executables: {
-                runtimeSetting: { timeout: 30000 },
-                replaceHooks: { display: [], input: [], output: [], request: [] },
-            },
-            assets: { assets: [] },
         });
         characterStore.characters = [testChar];
 
@@ -96,7 +85,7 @@ describe("System Prompt E2E", () => {
         renderWithAppContext(CharacterLayoutTestWrapper, {});
 
         // Select the character
-        const charBtn = screen.getByRole("button", { name: "Arisu" });
+        const charBtn = screen.getByRole("button", { name: testChar.name });
         expect(charBtn).toBeInTheDocument();
         await user.click(charBtn);
         // Create a new chat
@@ -178,23 +167,9 @@ describe("System Prompt E2E", () => {
         const result = await buildSystemPrompt(
             {
                 generationPrompt: "Base prompt.",
-                character: {
-                    id: "c1",
-                    name: "TestChar",
-                    description: "A test character",
-                    specVersion: 0,
-                    metadata: { license: "" },
-                    prompt: {
-                        description: "You are TestChar with a unique marker XYZ123.",
-                        authorsNote: "",
-                        lorebook: { config: {}, data: [] },
-                    },
-                    executables: {
-                        runtimeSetting: { timeout: 30000 },
-                        replaceHooks: { display: [], input: [], output: [], request: [] },
-                    },
-                    assets: { assets: [] },
-                },
+                character: createTestCharacter({
+                    prompt: { description: "당신은 아넬라입니다. 고유 표식 XYZ123을 가집니다." },
+                }),
                 persona: { name: "Test Persona", description: "Test persona desc" },
             },
             settings.value.prompt.promptSections

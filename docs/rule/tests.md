@@ -245,7 +245,20 @@ Do not write tests that only exercise a library: a zod enum accepts one of its v
 
 ### Fixtures
 
-- Build characters (and other schema types) with `apply(CharacterSchema, {...})` from `@arisutalk/character-spec/utils`, or with a shared fixture from [`test/utils/`](../../frontend/test/utils/): `createTestCharacter`, `createTestMessage`, `createTestChat`, `createTestPersona`, `createTestSettings`, `createTestLLMConfig`, `createTestPromptTemplate` and `createTestMemory`. Each returns one complete, realistic object that a test overrides only where it matters; add a new type there instead of a per-file builder. Do not hand-write every field of a `Character`: it duplicates the schema defaults and breaks on every schema change. See [Using Schema](./regional.md#using-schema).
+- Build test data with a shared fixture from [`test/utils/`](../../frontend/test/utils/), not by hand. Each one returns a complete, realistic object that a test overrides only where it matters:
+  - `character.ts`: `createTestCharacter` (the model for the others), `characterEditor.svelte.ts`: `createCharacterEditor` (drives a settings subpage)
+  - `message.ts`: `createTestMessage`, `chat.ts`: `createTestChat`, `persona.ts`: `createTestPersona`
+  - `settings.ts`: `createTestSettings`, `createTestLLMConfig`, `resetSettings`
+  - `promptTemplate.ts`: `createTestPromptTemplate`, `createTestPromptTemplateDraft`, `resetPromptTemplates`
+  - `memory.ts`: `createTestMemory`, `lorebook.ts`: `createTestLoreEntry`, `hook.ts`: `createTestHook`, `asset.ts`: `createTestAsset`
+  - `magicPattern.ts`: `createTestMagicPatternContext`, `imageGen.ts`: `createTestImageGenConfig`
+- Fixture rules:
+  - Every call returns a fresh object, so a test may mutate it.
+  - A collection that changes behavior (lorebook entries, assets, replace hooks, inlays) defaults to empty, and a test asks for the items it needs.
+  - Read fixture text from the fixture (`character.name`) instead of retyping it in an assertion. Pass a value explicitly only when the value is the point of the test.
+  - Fixtures of schema types take `Partial<z.input<typeof Schema>>` overrides and run them through `apply(Schema, ...)`, so schema defaults fill the rest. A fixture may skip the schema when tests need data the schema rejects (`createTestAsset`, `createTestImageGenConfig`).
+  - Do not hand-write a full domain object (`Character`, `LorebookEntry`, `ReplaceHookEntity`, `AssetEntity`, `MemoryEntry`, ...) or a local `make*` / `memory()` builder in a test file. Add the type to `test/utils/` instead. A thin per-file wrapper that only binds a file-specific default (such as a shared history) on top of a fixture is fine.
+  - Use `apply(CharacterSchema, {...})` from `@arisutalk/character-spec/utils` only for a type that has no fixture yet. See [Using Schema](./regional.md#using-schema).
 - A fixture used by several tests in a file is declared once at the top of the file or `describe`, not repeated in each test. This is fine for fixtures that tests only read. When tests mutate it, build a fresh one per test (`beforeEach`, or a factory function).
 - Use Korean for non-ASCII sample text. Do not use Chinese or Japanese. A Hangul syllable is 3 bytes in UTF-8 like a CJK character, so byte-based assertions stay the same.
 

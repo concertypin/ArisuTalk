@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { parseMagicPatterns, type MagicPatternContext } from "@/lib/parsers/magicPatternParser";
-import type { Character } from "@arisutalk/character-spec/v0/Character";
-import { createTestCharacter } from "@test/utils/character";
+import { parseMagicPatterns } from "@/lib/parsers/magicPatternParser";
+import { createTestMagicPatternContext } from "@test/utils/magicPattern";
 
 // Mock the scripting worker
 const mockExecute = vi.fn();
@@ -17,26 +16,7 @@ vi.mock("@/lib/workers/workerClient", () => ({
 }));
 
 describe("magicPatternParser", () => {
-    const mockContext: MagicPatternContext = {
-        character: {
-            id: "char-1",
-            name: "Test Character",
-            specVersion: 0,
-            description: "A test character",
-            assets: { assets: [] },
-            prompt: {
-                description: "",
-                lorebook: { config: {}, data: [] },
-            },
-            executables: {
-                runtimeSetting: { timeout: 30000 },
-                replaceHooks: { display: [], input: [], output: [], request: [] },
-            },
-            metadata: { license: "" },
-        } satisfies Character,
-        persona: { name: "Test User" },
-        chat: () => [],
-    };
+    const mockContext = createTestMagicPatternContext();
 
     beforeEach(() => {
         vi.resetAllMocks();
@@ -66,19 +46,15 @@ describe("magicPatternParser", () => {
 describe("magicPatternParser sandbox context", () => {
     it("hands the character to the sandbox code and its id to the worker", async () => {
         mockExecute.mockReset();
-        mockExecute.mockResolvedValue({ result: "Arisu", logs: [] });
-        const context: MagicPatternContext = {
-            character: createTestCharacter({ id: "char-ctx", name: "Arisu" }),
-            persona: { name: "Test User" },
-            chat: () => [],
-        };
+        const context = createTestMagicPatternContext();
+        mockExecute.mockResolvedValue({ result: context.character.name, logs: [] });
 
         const result = await parseMagicPatterns("Hi {| return character.name |}", context);
 
-        expect(result).toBe("Hi Arisu");
+        expect(result).toBe(`Hi ${context.character.name}`);
         expect(mockExecute).toHaveBeenCalledWith(
             expect.stringContaining(`const character = ${JSON.stringify(context.character)};`),
-            { characterId: "char-ctx", timeout: 5000 }
+            { characterId: context.character.id, timeout: 5000 }
         );
     });
 });

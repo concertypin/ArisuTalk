@@ -1,17 +1,19 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { ChatStore } from "@/features/chat/stores/chatStore.svelte";
-import { CharacterSchema, type Character } from "@arisutalk/character-spec/v0/Character";
+import type { Character } from "@arisutalk/character-spec/v0/Character";
 import type { Persona } from "@/features/persona/schema";
-import { apply } from "@arisutalk/character-spec/utils";
 import type { IChatStorageAdapter } from "@/lib/interfaces";
 import { createTestChat } from "@test/utils/chat";
+import { createTestCharacter } from "@test/utils/character";
+import { createTestHook } from "@test/utils/hook";
 import { createTestPersona } from "@test/utils/persona";
 
 // Use vi.hoisted to ensure these are available when vi.mock factories run
-const { mockCharacterStoreState, mockPersonaStoreState } = vi.hoisted(() => ({
-    mockCharacterStoreState: { characters: [] as Character[] },
-    mockPersonaStoreState: { activePersona: null as Persona | null },
-}));
+const { mockCharacterStoreState, mockPersonaStoreState } = vi.hoisted(() => {
+    const characterState: { characters: Character[] } = { characters: [] };
+    const personaState: { activePersona: Persona | null } = { activePersona: null };
+    return { mockCharacterStoreState: characterState, mockPersonaStoreState: personaState };
+});
 
 vi.mock("@/features/character/stores/characterStore.svelte", () => ({
     characterStore: mockCharacterStoreState,
@@ -60,56 +62,12 @@ describe("End-to-End Hook Integration", () => {
     });
 
     it("should transform message content through hooks", async () => {
-        const mockCharacter = apply(CharacterSchema, {
-            id: "char-1",
-            name: "Test Character",
-            description: "Test description",
-            specVersion: 0,
-            prompt: {
-                description: "Prompt description",
-                lorebook: {
-                    config: {},
-                    data: [],
-                },
-            },
+        const mockCharacter = createTestCharacter({
             executables: {
-                runtimeSetting: { timeout: 3 },
                 replaceHooks: {
-                    input: [
-                        {
-                            input: "hello",
-                            output: "HI",
-                            meta: {
-                                type: "string",
-                                caseSensitive: false,
-                                priority: 0,
-                                isInputPatternScripted: false,
-                                isOutputScripted: false,
-                            },
-                        },
-                    ],
-                    output: [
-                        {
-                            input: "AI",
-                            output: "ROBOT",
-                            meta: {
-                                type: "string",
-                                caseSensitive: false,
-                                priority: 0,
-                                isInputPatternScripted: false,
-                                isOutputScripted: false,
-                            },
-                        },
-                    ],
-                    display: [],
-                    request: [],
+                    input: [createTestHook({ input: "hello", output: "HI" })],
+                    output: [createTestHook({ input: "AI", output: "ROBOT" })],
                 },
-            },
-            metadata: {
-                license: "MIT",
-            },
-            assets: {
-                assets: [],
             },
         });
 

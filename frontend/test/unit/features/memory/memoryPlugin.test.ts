@@ -3,8 +3,8 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import type { Character } from "@arisutalk/character-spec/v0/Character";
 import { memoryPlugin as plugin } from "@/features/memory/memoryPlugin";
+import { createTestCharacter } from "@test/utils/character";
 
 const { mockAddMemory, mockLoadMemories } = vi.hoisted(() => ({
     mockAddMemory: vi.fn(),
@@ -39,19 +39,19 @@ describe.concurrent("memoryPlugin", () => {
     });
 
     it("onCharacterActivate should load memories for the character", async () => {
-        const char = { id: "char-1", name: "Test" } as Character;
+        const char = createTestCharacter({ id: "char-1" });
         await plugin.onCharacterActivate?.(char);
         expect(mockLoadMemories).toHaveBeenCalledWith("char-1");
     });
 
     it("onCharacterChange should load memories for the new character", async () => {
-        const char = { id: "char-2", name: "Test2" } as Character;
+        const char = createTestCharacter({ id: "char-2" });
         await plugin.onCharacterChange?.(char);
         expect(mockLoadMemories).toHaveBeenCalledWith("char-2");
     });
 
     it("onAIResponse should store the response as conversation memory", async () => {
-        const char = { id: "char-1", name: "Test" } as Character;
+        const char = createTestCharacter({ id: "char-1" });
         await plugin.onAIResponse?.("Hello from AI", { character: char });
         expect(mockAddMemory).toHaveBeenCalledWith("Hello from AI", "conversation", 0.5);
     });

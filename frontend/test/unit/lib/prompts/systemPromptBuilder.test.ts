@@ -4,61 +4,38 @@
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { buildSystemPrompt, type SystemPromptContext } from "@/lib/prompts/systemPromptBuilder";
-import type { Character } from "@arisutalk/character-spec/v0/Character";
+import { createTestCharacter } from "@test/utils/character";
+import { createTestLoreEntry } from "@test/utils/lorebook";
 
 vi.mock("@/lib/parsers/magicPatternParser", () => ({
     parseMagicPatterns: vi.fn(async (text: string) => text),
     TEST_REGEX: /\{\|[\s\S]*?\|\}/,
 }));
 
-function makeCharacter(overrides?: Record<string, unknown>): Character {
-    return {
-        id: "char-1",
-        name: "Arisu",
-        description: "A maid",
-        specVersion: 0,
-        metadata: { createdAt: "", updatedAt: "" },
-        prompt: {
-            description: "You are Arisu, a loyal maid. Call the user 御主人様.",
-            authorsNote: "",
-            lorebook: {
-                config: {},
-                data: [
-                    {
-                        id: "lore-1",
-                        condition: [{ type: "always" }],
-                        content: "Arisu loves tea.",
-                        name: "Tea",
-                        enabled: true,
-                        priority: 0,
-                        multipleConditionResolveStrategy: "any",
-                    },
-                    {
-                        id: "lore-2",
-                        condition: [{ type: "always" }],
-                        content: "This should be disabled.",
-                        name: "Disabled",
-                        enabled: false,
-                        priority: 0,
-                        multipleConditionResolveStrategy: "any",
-                    },
-                ],
-            },
-        },
-        executables: {
-            runtimeSetting: { timeout: 30000 },
-            replaceHooks: { display: [], input: [], output: [], request: [] },
-        },
-        assets: { assets: [] },
-        ...overrides,
-    } as unknown as Character;
-}
-
 function makeCtx(overrides?: Partial<SystemPromptContext>): SystemPromptContext {
     return {
         generationPrompt: "You are a helpful assistant.",
-        character: makeCharacter(),
-        persona: { name: "メスガキ", description: "Bratty girl. Use ♡." },
+        character: createTestCharacter({
+            prompt: {
+                description: "당신은 아리스, 충직한 메이드입니다. 사용자를 주인님이라고 부르세요.",
+                lorebook: {
+                    data: [
+                        createTestLoreEntry({
+                            id: "lore-1",
+                            name: "차",
+                            content: "아리스는 차를 좋아한다.",
+                        }),
+                        createTestLoreEntry({
+                            id: "lore-2",
+                            name: "비활성",
+                            content: "이 설정은 비활성이다.",
+                            enabled: false,
+                        }),
+                    ],
+                },
+            },
+        }),
+        persona: { name: "꼬마 악당", description: "버릇없는 꼬마 소녀. 말끝에 하트를 붙인다." },
         ...overrides,
     };
 }
@@ -72,9 +49,9 @@ describe("SystemPromptBuilder", () => {
         const result = await buildSystemPrompt(makeCtx());
         expect(result).not.toBeNull();
         expect(result).toContain("You are a helpful assistant.");
-        expect(result).toContain("御主人様");
-        expect(result).toContain("Bratty girl");
-        expect(result).toContain("Arisu loves tea.");
+        expect(result).toContain("주인님");
+        expect(result).toContain("버릇없는 꼬마 소녀");
+        expect(result).toContain("아리스는 차를 좋아한다.");
     });
 
     it("returns null when all sections produce no content", async () => {
@@ -132,21 +109,19 @@ describe("SystemPromptBuilder", () => {
             { key: "lore", enabled: true },
         ]);
         expect(result).toContain("You are a helpful assistant.");
-        expect(result).not.toContain("御主人様");
-        expect(result).not.toContain("Bratty girl");
-        expect(result).toContain("Arisu loves tea.");
+        expect(result).not.toContain("주인님");
+        expect(result).not.toContain("버릇없는 꼬마 소녀");
+        expect(result).toContain("아리스는 차를 좋아한다.");
     });
 
     it("includes enabled lore but excludes disabled lore entries", async () => {
         const result = await buildSystemPrompt(makeCtx());
-        expect(result).toContain("Arisu loves tea.");
-        expect(result).not.toContain("This should be disabled.");
+        expect(result).toContain("아리스는 차를 좋아한다.");
+        expect(result).not.toContain("이 설정은 비활성이다.");
     });
 
     it("omits character section when prompt.description is empty", async () => {
-        const char = makeCharacter({
-            prompt: { description: "", authorsNote: "", lorebook: { config: {}, data: [] } },
-        });
+        const char = createTestCharacter({ prompt: { description: "" } });
         const result = await buildSystemPrompt(makeCtx({ character: char }));
         expect(result).not.toContain("[Character Persona]");
     });
@@ -190,8 +165,8 @@ describe("SystemPromptBuilder", () => {
         const result = await buildSystemPrompt(makeCtx({ generationPrompt: "" }));
         expect(result).not.toBeNull();
         expect(result).not.toContain("[System Prompt]");
-        expect(result).toContain("御主人様");
-        expect(result).toContain("Bratty girl");
+        expect(result).toContain("주인님");
+        expect(result).toContain("버릇없는 꼬마 소녀");
     });
 
     it("exhaustiveness guard fires at compile time when a new key is added", () => {

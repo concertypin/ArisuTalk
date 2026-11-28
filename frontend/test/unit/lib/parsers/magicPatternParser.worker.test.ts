@@ -6,9 +6,10 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { parseMagicPatterns, type MagicPatternContext } from "@/lib/parsers/magicPatternParser";
-import { exampleCharacter } from "@/const/example_data";
 import { mockScriptingWorker } from "@test/utils/mockWorkerApi";
 import { createTestMessage } from "@test/utils/message";
+import { createTestCharacter } from "@test/utils/character";
+import { createTestMagicPatternContext } from "@test/utils/magicPattern";
 
 vi.mock("comlink", () => ({ expose: vi.fn() }));
 // The getter hands out the real worker api, so no test has to configure a shared mock.
@@ -22,25 +23,26 @@ const history = [
     createTestMessage({ id: "m2", text: "반가워요", role: "assistant", timestamp: 2 }),
 ];
 
+/** The shared context fixture, with the history above as its chat. */
 function makeContext(overrides: Partial<MagicPatternContext> = {}): MagicPatternContext {
-    return {
-        character: { ...exampleCharacter, id: "char-worker", name: "아넬라" },
-        persona: { name: "아리스", description: "호기심 많은 사용자" },
+    return createTestMagicPatternContext({
         chat: (a, b) => (a < 0 && b >= 0 ? history : []),
         ...overrides,
-    };
+    });
 }
 
 // Not concurrent: overlapping `execute` calls of the real worker leak results into each other (a thrown
 // error showed up in the output of another test), so these tests must run one after another.
 describe("parseMagicPatterns through the real scripting worker", () => {
     it("exposes character, persona and the newest message to the pattern", async () => {
+        const context = makeContext();
+
         const out = await parseMagicPatterns(
             "{| return character.name + '/' + persona.name + '/' + chat(0, 0)[0].content |}",
-            makeContext()
+            context
         );
 
-        expect(out).toBe("아넬라/아리스/반가워요");
+        expect(out).toBe(`${context.character.name}/${context.persona.name}/반가워요`);
     });
 
     it("keeps a pattern whose script throws and still evaluates the others", async () => {
@@ -57,7 +59,7 @@ describe("parseMagicPatterns through the real scripting worker", () => {
 
         const out = await parseMagicPatterns(
             "{| return character.name |}",
-            makeContext({ character: { ...exampleCharacter, id: "char-worker", name } })
+            makeContext({ character: createTestCharacter({ name }) })
         );
 
         expect(out).toBe(name);

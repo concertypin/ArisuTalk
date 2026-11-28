@@ -5,6 +5,7 @@ import { fillText } from "@test/utils/user";
 import CharacterForm from "@/features/character/components/CharacterForm.svelte";
 import { characterStore } from "@/features/character/stores/characterStore.svelte";
 import type { Character } from "@arisutalk/character-spec/v0/Character";
+import { createTestCharacter } from "@test/utils/character";
 
 // Mock the characterStore
 vi.mock("@/features/character/stores/characterStore.svelte", () => {
@@ -32,30 +33,7 @@ describe("CharacterForm Component", () => {
         mockOnCancel.mockClear();
         mockOnSubmit.mockClear();
 
-        mockCharacter = {
-            id: "char-1",
-            specVersion: 0,
-            name: "Test Character",
-            description: "A test character",
-            avatarUrl: "https://example.com/avatar.png",
-            assets: { assets: [] },
-            prompt: {
-                description: "",
-                authorsNote: "",
-                lorebook: { config: { tokenLimit: 0 }, data: [] },
-            },
-            executables: {
-                runtimeSetting: { mem: undefined, timeout: 30000 },
-                replaceHooks: { display: [], input: [], output: [], request: [] },
-            },
-            metadata: {
-                author: undefined,
-                license: "",
-                version: undefined,
-                distributedOn: undefined,
-                additionalInfo: undefined,
-            },
-        };
+        mockCharacter = createTestCharacter();
 
         characterStore.characters = [];
         characterStore.importCharacter = vi.fn();
@@ -82,9 +60,9 @@ describe("CharacterForm Component", () => {
             },
         });
 
-        expect(screen.getByRole("textbox", { name: /Name/i })).toHaveValue("Test Character");
+        expect(screen.getByRole("textbox", { name: /Name/i })).toHaveValue(mockCharacter.name);
         expect(screen.getByRole("textbox", { name: /Description/i })).toHaveValue(
-            "A test character"
+            mockCharacter.description
         );
     });
 
@@ -103,8 +81,8 @@ describe("CharacterForm Component", () => {
 
         expect(mockOnSubmit).toHaveBeenCalledWith(
             expect.objectContaining({
-                name: "Test Character",
-                description: "A test character",
+                name: mockCharacter.name,
+                description: mockCharacter.description,
             })
         );
     });

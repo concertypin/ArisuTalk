@@ -3,7 +3,8 @@ import { parseCharacter } from "@worker/cardparse/parse";
 import { exportCharacter } from "@worker/cardparse/encode";
 import { iterableToStream, readAll, setLogger } from "@worker/cardparse/shared";
 import type { createLogBridgeSender } from "@common/logger/LogBridge";
-import { CharacterSchema } from "@arisutalk/character-spec/v0/Character";
+import { createTestCharacter } from "@test/utils/character";
+import { createTestAsset } from "@test/utils/asset";
 
 // Helper to cast ReadableStream (from iterableToStream) to the typed version
 function asTypedStream(s: ReadableStream): ReadableStream<Uint8Array<ArrayBuffer>> {
@@ -18,43 +19,6 @@ vi.mock("comlink", async (importOriginal) => {
         transfer: (value: unknown) => value,
     };
 });
-
-// Minimal valid character matching CharacterSchema
-// Note: tokenLimit must be >= 1 (positiveInteger in schema), timeout must be >= 1
-function createTestCharacter(
-    overrides: Record<string, unknown> = {}
-): import("@arisutalk/character-spec/v0/Character").Character {
-    return CharacterSchema.parse({
-        specVersion: 0 as const,
-        id: crypto.randomUUID(),
-        name: "Test Character",
-        description: "A test character for cardparse tests",
-        avatarUrl: "",
-        assets: { assets: [] as never[] },
-        prompt: {
-            description: "",
-            authorsNote: "",
-            lorebook: { config: { tokenLimit: 1 }, data: [] as never[] },
-        },
-        executables: {
-            runtimeSetting: { mem: undefined, timeout: 3 },
-            replaceHooks: {
-                display: [] as never[],
-                input: [] as never[],
-                output: [] as never[],
-                request: [] as never[],
-            },
-        },
-        metadata: {
-            author: undefined,
-            license: "ARR",
-            version: undefined,
-            distributedOn: undefined,
-            additionalInfo: undefined,
-        },
-        ...overrides,
-    }) as import("@arisutalk/character-spec/v0/Character").Character;
-}
 
 describe.concurrent("CardParse Worker — parseCharacter", () => {
     it("should parse a valid exported character", async () => {
@@ -84,12 +48,11 @@ describe.concurrent("CardParse Worker — parseCharacter", () => {
             name: "Asset Test",
             assets: {
                 assets: [
-                    {
-                        id: "asset-1",
+                    createTestAsset({
                         name: "test.bin",
                         mimeType: "application/octet-stream",
                         data: assetData,
-                    },
+                    }),
                 ],
             },
         });

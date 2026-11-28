@@ -13,32 +13,15 @@ import { mockScriptingWorker, runInVm } from "@test/utils/mockWorkerApi";
 import { createTestCharacter } from "@test/utils/character";
 import { createTestMessage } from "@test/utils/message";
 import type { Character } from "@arisutalk/character-spec/v0/Character";
+import type { LorebookEntry } from "@arisutalk/character-spec/v0/Character/Lorebook";
+import { createTestLoreEntry } from "@test/utils/lorebook";
 
 vi.mock("@/lib/workers/workerClient", () => ({
     getScriptingWorker: vi.fn(),
 }));
 
-type LoreEntry = NonNullable<Character["prompt"]["lorebook"]>["data"][number];
-
-function lore(
-    id: string,
-    content: string,
-    overrides: Partial<Pick<LoreEntry, "enabled" | "condition">> = {}
-): LoreEntry {
-    return {
-        id,
-        name: id,
-        content,
-        priority: 0,
-        enabled: true,
-        multipleConditionResolveStrategy: "any",
-        condition: [{ type: "always" }],
-        ...overrides,
-    };
-}
-
 /** The fixture character with the given system description and lorebook entries. */
-function characterWithPrompt(description: string, loreEntries: LoreEntry[] = []): Character {
+function characterWithPrompt(description: string, loreEntries: LorebookEntry[] = []): Character {
     return createTestCharacter({
         name: "Arisu",
         description: "A maid",
@@ -150,7 +133,9 @@ describe("buildSystemPrompt with magic patterns", () => {
     describe("section ordering and filtering", () => {
         const ctx = {
             generationPrompt: "SYS",
-            character: characterWithPrompt("CHAR", [lore("l1", "LORE")]),
+            character: characterWithPrompt("CHAR", [
+                createTestLoreEntry({ id: "l1", content: "LORE" }),
+            ]),
             persona: { name: "P", description: "PERSONA" },
         };
 
@@ -196,8 +181,8 @@ describe("buildSystemPrompt with magic patterns", () => {
             const prompt = await buildSystemPrompt({
                 generationPrompt: "",
                 character: characterWithPrompt("", [
-                    lore("a", "first fact"),
-                    lore("b", "second fact"),
+                    createTestLoreEntry({ id: "a", content: "first fact" }),
+                    createTestLoreEntry({ id: "b", content: "second fact" }),
                 ]),
                 persona: null,
             });
@@ -209,11 +194,13 @@ describe("buildSystemPrompt with magic patterns", () => {
             const prompt = await buildSystemPrompt({
                 generationPrompt: "",
                 character: characterWithPrompt("", [
-                    lore("off", "disabled", { enabled: false }),
-                    lore("kw", "keyword only", {
+                    createTestLoreEntry({ id: "off", content: "disabled", enabled: false }),
+                    createTestLoreEntry({
+                        id: "kw",
+                        content: "keyword only",
                         condition: [{ type: "plain_text_match", text: "tea" }],
                     }),
-                    lore("on", "kept"),
+                    createTestLoreEntry({ id: "on", content: "kept" }),
                 ]),
                 persona: null,
             });
@@ -224,7 +211,9 @@ describe("buildSystemPrompt with magic patterns", () => {
         it("produces no prompt when every lore entry is filtered out", async () => {
             const prompt = await buildSystemPrompt({
                 generationPrompt: "",
-                character: characterWithPrompt("", [lore("off", "disabled", { enabled: false })]),
+                character: characterWithPrompt("", [
+                    createTestLoreEntry({ id: "off", content: "disabled", enabled: false }),
+                ]),
                 persona: null,
             });
 

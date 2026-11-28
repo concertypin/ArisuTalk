@@ -10,18 +10,11 @@ import {
 } from "@/lib/utils/characterState";
 import type { Character } from "@arisutalk/character-spec/v0/Character";
 import { strictObject } from "@test/utils/strictObject";
+import { createTestCharacter } from "@test/utils/character";
 
 interface MockIdentifiable extends Identifiable {
     name: string;
     value: number;
-}
-
-function createMockCharacter(overrides: Partial<Character> = {}): Character {
-    return {
-        name: "Test Character",
-        description: "A test character",
-        ...overrides,
-    } as Character;
 }
 
 function createMockArray(): MockIdentifiable[] {
@@ -35,7 +28,7 @@ function createMockArray(): MockIdentifiable[] {
 describe.concurrent("characterState utilities", () => {
     describe.concurrent("withCharacter", () => {
         it("creates a deep clone and applies mutations", () => {
-            const original = createMockCharacter({ name: "Original" });
+            const original = createTestCharacter({ name: "Original" });
             const updated = withCharacter(original, (draft) => {
                 draft.name = "Modified";
             });
@@ -45,14 +38,14 @@ describe.concurrent("characterState utilities", () => {
         });
 
         it("returns a new reference, not the original", () => {
-            const original = createMockCharacter();
+            const original = createTestCharacter();
             const updated = withCharacter(original, () => {});
 
             expect(updated).not.toBe(original);
         });
 
         it("deep clones nested properties", () => {
-            const original = createMockCharacter();
+            const original = createTestCharacter();
             const updated = withCharacter(original, (draft) => {
                 // Immer draft — assignment uses set trap (not intercepted), so strictObject works
                 strictObject<Record<string, unknown>>(draft).nested = { deep: { value: 42 } };
@@ -62,16 +55,15 @@ describe.concurrent("characterState utilities", () => {
             expect(strictObject<Record<string, unknown>>(updated).nested).toEqual({
                 deep: { value: 42 },
             });
-            // Original was never mutated — use as unknown as since we assert absence
-            // (strictObject fires soft failure on missing props, but we expect nested to be missing)
-            expect((original as unknown as Record<string, unknown>).nested).toBeUndefined();
+            // Original was never mutated
+            expect(original).not.toHaveProperty("nested");
         });
 
         it("works with extended character types", () => {
-            const extended = {
-                ...createMockCharacter(),
+            const extended: Character & { customField: string } = {
+                ...createTestCharacter(),
                 customField: "custom",
-            } as Character & { customField: string };
+            };
 
             const result = withCharacter(extended, (draft) => {
                 draft.customField = "updated";

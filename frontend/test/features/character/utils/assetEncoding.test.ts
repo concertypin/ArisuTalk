@@ -13,6 +13,7 @@ vi.mock("@common/logger/Logger", () => ({
     },
 }));
 import type { AssetEntity } from "@arisutalk/character-spec/v0/Character/Assets";
+import { createTestAsset } from "@test/utils/asset";
 import type { IAssetStorageAdapter } from "@/lib/interfaces";
 
 describe("blobToUint8Array", () => {
@@ -65,12 +66,10 @@ describe("remapAssetToUint8Array", () => {
 
     describe("Uint8Array handling", () => {
         it("should leave Uint8Array data unchanged", async () => {
-            const asset: AssetEntity = {
-                id: "test-id-1",
-                name: "test.bin",
+            const asset = createTestAsset({
                 mimeType: "application/octet-stream",
                 data: new Uint8Array([1, 2, 3]),
-            };
+            });
 
             const result = await remapAssetToUint8Array(asset, mockAssetStorage);
 
@@ -80,12 +79,10 @@ describe("remapAssetToUint8Array", () => {
         });
 
         it("should handle empty Uint8Array", async () => {
-            const asset: AssetEntity = {
-                id: "test-id-2",
-                name: "empty.bin",
+            const asset = createTestAsset({
                 mimeType: "application/octet-stream",
                 data: new Uint8Array([]),
-            };
+            });
 
             const result = await remapAssetToUint8Array(asset, mockAssetStorage);
 
@@ -95,12 +92,10 @@ describe("remapAssetToUint8Array", () => {
 
         it("should handle large Uint8Array (1MB)", async () => {
             const largeData = new Uint8Array(1024 * 1024);
-            const asset: AssetEntity = {
-                id: "test-id-3",
-                name: "large.bin",
+            const asset = createTestAsset({
                 mimeType: "application/octet-stream",
                 data: largeData,
-            };
+            });
 
             const result = await remapAssetToUint8Array(asset, mockAssetStorage);
 
@@ -110,12 +105,7 @@ describe("remapAssetToUint8Array", () => {
 
     describe("Remote URL handling", () => {
         it("should leave http:// URLs unchanged", async () => {
-            const asset: AssetEntity = {
-                id: "test-id-4",
-                name: "remote.png",
-                mimeType: "image/png",
-                data: "http://example.com/image.png",
-            };
+            const asset = createTestAsset({ data: "http://example.com/image.png" });
 
             const result = await remapAssetToUint8Array(asset, mockAssetStorage);
 
@@ -125,12 +115,7 @@ describe("remapAssetToUint8Array", () => {
         });
 
         it("should leave https:// URLs unchanged", async () => {
-            const asset: AssetEntity = {
-                id: "test-id-5",
-                name: "secure.png",
-                mimeType: "image/png",
-                data: "https://example.com/image.png",
-            };
+            const asset = createTestAsset({ data: "https://example.com/image.png" });
 
             const result = await remapAssetToUint8Array(asset, mockAssetStorage);
 
@@ -139,12 +124,9 @@ describe("remapAssetToUint8Array", () => {
         });
 
         it("should handle URLs with query parameters", async () => {
-            const asset: AssetEntity = {
-                id: "test-id-6",
-                name: "query.png",
-                mimeType: "image/png",
+            const asset = createTestAsset({
                 data: "https://example.com/image.png?size=large&format=webp",
-            };
+            });
 
             const result = await remapAssetToUint8Array(asset, mockAssetStorage);
 
@@ -158,12 +140,7 @@ describe("remapAssetToUint8Array", () => {
             const blob = new Blob([testData]);
             (mockAssetStorage.getAssetBlob as Mock).mockResolvedValue(blob);
 
-            const asset: AssetEntity = {
-                id: "test-id-7",
-                name: "local.png",
-                mimeType: "image/png",
-                data: "local://asset-id-123",
-            };
+            const asset = createTestAsset({ data: "local://asset-id-123" });
 
             const result = await remapAssetToUint8Array(asset, mockAssetStorage);
 
@@ -178,12 +155,7 @@ describe("remapAssetToUint8Array", () => {
         it("should throw error when local file fetch fails", async () => {
             (mockAssetStorage.getAssetBlob as Mock).mockRejectedValue(new Error("File not found"));
 
-            const asset: AssetEntity = {
-                id: "test-id-8",
-                name: "missing.png",
-                mimeType: "image/png",
-                data: "local://missing-id",
-            };
+            const asset = createTestAsset({ data: "local://missing-id" });
 
             await expect(remapAssetToUint8Array(asset, mockAssetStorage)).rejects.toThrow(
                 "File not found"
@@ -193,12 +165,7 @@ describe("remapAssetToUint8Array", () => {
         it("should handle non-Error rejection from storage", async () => {
             (mockAssetStorage.getAssetBlob as Mock).mockRejectedValue("String error");
 
-            const asset: AssetEntity = {
-                id: "test-id-9",
-                name: "error.png",
-                mimeType: "image/png",
-                data: "local://error-id",
-            };
+            const asset = createTestAsset({ data: "local://error-id" });
 
             await expect(remapAssetToUint8Array(asset, mockAssetStorage)).rejects.toThrow(
                 "String error"
@@ -209,12 +176,10 @@ describe("remapAssetToUint8Array", () => {
     describe("Data URL handling", () => {
         it("should convert valid base64 data URL to Uint8Array", async () => {
             // "Hello" in base64
-            const asset: AssetEntity = {
-                id: "test-id-10",
-                name: "text.txt",
+            const asset = createTestAsset({
                 mimeType: "text/plain",
                 data: "data:text/plain;base64,SGVsbG8=",
-            };
+            });
 
             const result = await remapAssetToUint8Array(asset, mockAssetStorage);
 
@@ -227,12 +192,7 @@ describe("remapAssetToUint8Array", () => {
             // 1x1 transparent PNG
             const pngBase64 =
                 "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
-            const asset: AssetEntity = {
-                id: "test-id-11",
-                name: "pixel.png",
-                mimeType: "image/png",
-                data: `data:image/png;base64,${pngBase64}`,
-            };
+            const asset = createTestAsset({ data: `data:image/png;base64,${pngBase64}` });
 
             const result = await remapAssetToUint8Array(asset, mockAssetStorage);
 
@@ -241,12 +201,10 @@ describe("remapAssetToUint8Array", () => {
         });
 
         it("should handle data URL with charset parameter", async () => {
-            const asset: AssetEntity = {
-                id: "test-id-12",
-                name: "utf8.txt",
+            const asset = createTestAsset({
                 mimeType: "text/plain",
                 data: "data:text/plain;charset=utf-8;base64,SGVsbG8gV29ybGQ=",
-            };
+            });
 
             const result = await remapAssetToUint8Array(asset, mockAssetStorage);
 
@@ -256,12 +214,10 @@ describe("remapAssetToUint8Array", () => {
         });
 
         it("should warn and leave malformed data URL (no comma) as is", async () => {
-            const asset: AssetEntity = {
-                id: "test-id-13",
-                name: "malformed.txt",
+            const asset = createTestAsset({
                 mimeType: "text/plain",
                 data: "data:text/plain;base64SGVsbG8=", // Missing comma
-            };
+            });
 
             const result = await remapAssetToUint8Array(asset, mockAssetStorage);
 
@@ -275,12 +231,10 @@ describe("remapAssetToUint8Array", () => {
         });
 
         it("should handle invalid base64 gracefully", async () => {
-            const asset: AssetEntity = {
-                id: "test-id-14",
-                name: "invalid.txt",
+            const asset = createTestAsset({
                 mimeType: "text/plain",
                 data: "data:text/plain;base64,!!!INVALID!!!",
-            };
+            });
 
             const result = await remapAssetToUint8Array(asset, mockAssetStorage);
 
@@ -294,12 +248,10 @@ describe("remapAssetToUint8Array", () => {
         });
 
         it("should handle empty base64 data", async () => {
-            const asset: AssetEntity = {
-                id: "test-id-15",
-                name: "empty.txt",
+            const asset = createTestAsset({
                 mimeType: "text/plain",
                 data: "data:text/plain;base64,",
-            };
+            });
 
             const result = await remapAssetToUint8Array(asset, mockAssetStorage);
 
@@ -315,15 +267,11 @@ describe("remapAssetToUint8Array", () => {
                 "application/pdf",
                 "audio/mpeg",
             ];
-
-            let counter = 16;
             for (const mimeType of mimeTypes) {
-                const asset: AssetEntity = {
-                    id: `test-id-${counter++}`,
-                    name: `file.${mimeType.split("/")[1]}`,
+                const asset = createTestAsset({
                     mimeType,
                     data: `data:${mimeType};base64,SGVsbG8=`,
-                };
+                });
 
                 const result = await remapAssetToUint8Array(asset, mockAssetStorage);
 
@@ -335,12 +283,7 @@ describe("remapAssetToUint8Array", () => {
 
     describe("Edge cases", () => {
         it("should leave unknown format as is", async () => {
-            const asset: AssetEntity = {
-                id: "test-id-edge-1",
-                name: "unknown.txt",
-                mimeType: "text/plain",
-                data: "file:///some/path",
-            };
+            const asset = createTestAsset({ mimeType: "text/plain", data: "file:///some/path" });
 
             const result = await remapAssetToUint8Array(asset, mockAssetStorage);
 
@@ -349,12 +292,7 @@ describe("remapAssetToUint8Array", () => {
         });
 
         it("should handle empty string data", async () => {
-            const asset: AssetEntity = {
-                id: "test-id-edge-2",
-                name: "empty.txt",
-                mimeType: "text/plain",
-                data: "",
-            };
+            const asset = createTestAsset({ mimeType: "text/plain", data: "" });
 
             const result = await remapAssetToUint8Array(asset, mockAssetStorage);
 
@@ -362,17 +300,12 @@ describe("remapAssetToUint8Array", () => {
         });
 
         it("should preserve asset metadata", async () => {
-            const asset: AssetEntity = {
-                id: "test-id-edge-3",
-                name: "test.png",
-                mimeType: "image/png",
-                data: "https://example.com/test.png",
-            };
+            const asset = createTestAsset({ data: "https://example.com/test.png" });
 
             const result = await remapAssetToUint8Array(asset, mockAssetStorage);
 
-            expect(result.name).toBe("test.png");
-            expect(result.mimeType).toBe("image/png");
+            expect(result.name).toBe(asset.name);
+            expect(result.mimeType).toBe(asset.mimeType);
         });
     });
 });
@@ -380,18 +313,14 @@ describe("remapAssetToUint8Array", () => {
 describe("collectTransferableBuffers", () => {
     it("should collect ArrayBuffers from Uint8Array assets", () => {
         const assets: AssetEntity[] = [
-            {
-                id: "test-id-buf-1",
-                name: "binary1.bin",
+            createTestAsset({
                 mimeType: "application/octet-stream",
                 data: new Uint8Array([1, 2, 3]),
-            },
-            {
-                id: "test-id-buf-2",
-                name: "binary2.bin",
+            }),
+            createTestAsset({
                 mimeType: "application/octet-stream",
                 data: new Uint8Array([4, 5, 6]),
-            },
+            }),
         ];
 
         const buffers = collectTransferableBuffers(assets);
@@ -403,24 +332,12 @@ describe("collectTransferableBuffers", () => {
 
     it("should filter out non-Uint8Array assets", () => {
         const assets: AssetEntity[] = [
-            {
-                id: "test-id-buf-3",
-                name: "binary.bin",
+            createTestAsset({
                 mimeType: "application/octet-stream",
                 data: new Uint8Array([1, 2, 3]),
-            },
-            {
-                id: "test-id-buf-4",
-                name: "url.png",
-                mimeType: "image/png",
-                data: "https://example.com/image.png",
-            },
-            {
-                id: "test-id-buf-5",
-                name: "data.txt",
-                mimeType: "text/plain",
-                data: "data:text/plain;base64,SGVsbG8=",
-            },
+            }),
+            createTestAsset({ data: "https://example.com/image.png" }),
+            createTestAsset({ mimeType: "text/plain", data: "data:text/plain;base64,SGVsbG8=" }),
         ];
 
         const buffers = collectTransferableBuffers(assets);
@@ -430,14 +347,7 @@ describe("collectTransferableBuffers", () => {
     });
 
     it("should return empty array when no Uint8Array assets", () => {
-        const assets: AssetEntity[] = [
-            {
-                id: "test-id-buf-6",
-                name: "url.png",
-                mimeType: "image/png",
-                data: "https://example.com/image.png",
-            },
-        ];
+        const assets: AssetEntity[] = [createTestAsset({ data: "https://example.com/image.png" })];
 
         const buffers = collectTransferableBuffers(assets);
 
@@ -452,36 +362,20 @@ describe("collectTransferableBuffers", () => {
 
     it("should handle mixed asset types", () => {
         const assets: AssetEntity[] = [
-            {
-                id: "test-id-mix-1",
-                name: "binary1.bin",
+            createTestAsset({
                 mimeType: "application/octet-stream",
                 data: new Uint8Array([1, 2, 3]),
-            },
-            {
-                id: "test-id-mix-2",
-                name: "http.png",
-                mimeType: "image/png",
-                data: "http://example.com/image.png",
-            },
-            {
-                id: "test-id-mix-3",
-                name: "binary2.bin",
+            }),
+            createTestAsset({ data: "http://example.com/image.png" }),
+            createTestAsset({
                 mimeType: "application/octet-stream",
                 data: new Uint8Array([4, 5, 6]),
-            },
-            {
-                id: "test-id-mix-4",
-                name: "https.jpg",
-                mimeType: "image/jpeg",
-                data: "https://example.com/photo.jpg",
-            },
-            {
-                id: "test-id-mix-5",
-                name: "binary3.bin",
+            }),
+            createTestAsset({ mimeType: "image/jpeg", data: "https://example.com/photo.jpg" }),
+            createTestAsset({
                 mimeType: "application/octet-stream",
                 data: new Uint8Array([7, 8, 9]),
-            },
+            }),
         ];
 
         const buffers = collectTransferableBuffers(assets);

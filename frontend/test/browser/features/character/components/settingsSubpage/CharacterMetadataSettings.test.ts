@@ -3,10 +3,11 @@ import { render, screen } from "@testing-library/svelte";
 import { userEvent } from "@testing-library/user-event";
 import CharacterMetadataSettings from "@/features/character/components/settingsSubpage/CharacterMetadataSettings.svelte";
 import type { Character } from "@arisutalk/character-spec/v0/Character";
-import { createCharacterEditor, createSettingsCharacter } from "@test/utils/characterEditor.svelte";
+import { createCharacterEditor } from "@test/utils/characterEditor.svelte";
+import { createTestCharacter } from "@test/utils/character";
 import { fillText } from "@test/utils/user";
 
-function renderMetadata(character: Character = createSettingsCharacter()) {
+function renderMetadata(character: Character = createTestCharacter()) {
     const user = userEvent.setup();
     const editor = createCharacterEditor(character);
     render(CharacterMetadataSettings, { props: { context: editor.context } });
@@ -15,7 +16,7 @@ function renderMetadata(character: Character = createSettingsCharacter()) {
 
 describe("CharacterMetadataSettings", () => {
     test("shows the stored metadata in its fields", () => {
-        const { metadata } = createSettingsCharacter();
+        const { metadata } = createTestCharacter();
         renderMetadata();
 
         expect(screen.getByRole("textbox", { name: "Author" })).toHaveValue(metadata.author);
@@ -31,7 +32,7 @@ describe("CharacterMetadataSettings", () => {
 
     test("shows empty fields for optional metadata that was never set", () => {
         renderMetadata(
-            createSettingsCharacter({
+            createTestCharacter({
                 metadata: { license: "ARR" },
             })
         );
@@ -56,7 +57,7 @@ describe("CharacterMetadataSettings", () => {
     });
 
     test("typing an author reports it and leaves the other metadata and fields untouched", async () => {
-        const original = createSettingsCharacter();
+        const original = createTestCharacter();
         const { editor, user } = renderMetadata(original);
 
         await fillText(user, screen.getByRole("textbox", { name: "Author" }), "새 작가");
@@ -84,7 +85,7 @@ describe("CharacterMetadataSettings", () => {
         );
 
         expect(editor.lastChange().metadata).toEqual({
-            author: createSettingsCharacter().metadata.author,
+            author: createTestCharacter().metadata.author,
             license: "CC-BY",
             version: "2.1.0",
             distributedOn: "https://example.org/x",

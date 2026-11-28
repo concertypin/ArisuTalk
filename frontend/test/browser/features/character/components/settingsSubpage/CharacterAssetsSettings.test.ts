@@ -3,6 +3,7 @@ import { render, screen, waitFor } from "@testing-library/svelte";
 import CharacterAssetsSettings from "@/features/character/components/settingsSubpage/CharacterAssetsSettings.svelte";
 import type { Character } from "@arisutalk/character-spec/v0/Character";
 import { createTestCharacter } from "@test/utils/character";
+import { createTestAsset } from "@test/utils/asset";
 import type { IAssetStorageAdapter } from "@/lib/interfaces";
 
 // Mock the asset storage resolver
@@ -58,14 +59,7 @@ describe("CharacterAssetsSettings Component", () => {
     });
 
     test("shows image assets section when image exists", () => {
-        mockCharacter.assets.assets = [
-            {
-                id: "asset-1",
-                name: "portrait.png",
-                mimeType: "image/png",
-                data: "local://opfs/portrait.png",
-            },
-        ];
+        mockCharacter.assets.assets = [createTestAsset()];
 
         render(CharacterAssetsSettings, {
             props: {
@@ -81,12 +75,11 @@ describe("CharacterAssetsSettings Component", () => {
 
     test("shows other assets section when non-image exists", () => {
         mockCharacter.assets.assets = [
-            {
-                id: "asset-2",
+            createTestAsset({
                 name: "script.js",
                 mimeType: "application/javascript",
                 data: "local://opfs/script.js",
-            },
+            }),
         ];
 
         render(CharacterAssetsSettings, {
@@ -103,12 +96,7 @@ describe("CharacterAssetsSettings Component", () => {
 
     test("calls onChange when deleting asset", async () => {
         mockCharacter.assets.assets = [
-            {
-                id: "asset-3",
-                name: "delete-me.png",
-                mimeType: "image/png",
-                data: "local://opfs/delete-me.png",
-            },
+            createTestAsset({ name: "delete-me.png", data: "local://opfs/delete-me.png" }),
         ];
 
         const { container } = render(CharacterAssetsSettings, {
@@ -138,18 +126,8 @@ describe("CharacterAssetsSettings Component", () => {
 
     test("has draggable elements for reordering", async () => {
         mockCharacter.assets.assets = [
-            {
-                id: "asset-4",
-                name: "first.png",
-                mimeType: "image/png",
-                data: "local://opfs/first.png",
-            },
-            {
-                id: "asset-5",
-                name: "second.png",
-                mimeType: "image/png",
-                data: "local://opfs/second.png",
-            },
+            createTestAsset({ id: "asset-4", name: "first.png", data: "local://opfs/first.png" }),
+            createTestAsset({ id: "asset-5", name: "second.png", data: "local://opfs/second.png" }),
         ];
 
         const { container } = render(CharacterAssetsSettings, {

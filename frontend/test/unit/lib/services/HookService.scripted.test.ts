@@ -15,7 +15,9 @@ import { api as scriptingApi } from "@worker/scripting/main";
 import type { Character } from "@arisutalk/character-spec/v0/Character";
 import { createTestPersona } from "@test/utils/persona";
 import { mockScriptingWorker, mockWorkerApi, runInVm } from "@test/utils/mockWorkerApi";
+import type { ReplaceHookEntity } from "@arisutalk/character-spec/v0/Executables";
 import { createTestCharacter } from "@test/utils/character";
+import { createTestHook } from "@test/utils/hook";
 
 vi.mock("comlink", () => ({ expose: vi.fn() }));
 vi.mock("@/lib/workers/workerClient", () => ({
@@ -24,8 +26,6 @@ vi.mock("@/lib/workers/workerClient", () => ({
 }));
 
 type ReplaceHooks = NonNullable<Character["executables"]>["replaceHooks"];
-type Hook = ReplaceHooks["input"][number];
-type HookMeta = Hook["meta"];
 type MetaOverrides = {
     type?: "regex" | "string";
     flag?: string;
@@ -35,24 +35,21 @@ type MetaOverrides = {
     priority?: number;
 };
 
-function hook(input: string, output: string, overrides: MetaOverrides = {}): Hook {
-    const meta: HookMeta =
-        (overrides.type ?? "regex") === "regex"
-            ? {
-                  type: "regex",
-                  flag: overrides.flag ?? "g",
-                  isInputPatternScripted: overrides.scriptedInput ?? false,
-                  isOutputScripted: overrides.scriptedOutput ?? false,
-                  priority: overrides.priority ?? 0,
-              }
-            : {
-                  type: "string",
-                  caseSensitive: overrides.caseSensitive ?? false,
-                  isInputPatternScripted: overrides.scriptedInput ?? false,
-                  isOutputScripted: overrides.scriptedOutput ?? false,
-                  priority: overrides.priority ?? 0,
-              };
-    return { input, output, meta };
+/** A hook with the shorthand options of this file: a global regex unless told otherwise. */
+function hook(input: string, output: string, overrides: MetaOverrides = {}): ReplaceHookEntity {
+    const scripting = {
+        isInputPatternScripted: overrides.scriptedInput ?? false,
+        isOutputScripted: overrides.scriptedOutput ?? false,
+        priority: overrides.priority ?? 0,
+    };
+    return createTestHook({
+        input,
+        output,
+        meta:
+            (overrides.type ?? "regex") === "regex"
+                ? { type: "regex", flag: overrides.flag ?? "g", ...scripting }
+                : { type: "string", caseSensitive: overrides.caseSensitive ?? false, ...scripting },
+    });
 }
 
 /** The fixture character with the given hooks. */

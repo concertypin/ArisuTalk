@@ -4,11 +4,12 @@ import { userEvent } from "@testing-library/user-event";
 import CharacterPromptSettings from "@/features/character/components/settingsSubpage/CharacterPromptSettings.svelte";
 import { promptTemplateStore } from "@/features/promptTemplate/stores/promptTemplateStore.svelte";
 import type { Character } from "@arisutalk/character-spec/v0/Character";
-import { createCharacterEditor, createSettingsCharacter } from "@test/utils/characterEditor.svelte";
+import { createCharacterEditor } from "@test/utils/characterEditor.svelte";
+import { createTestCharacter } from "@test/utils/character";
 import { createTestPromptTemplateDraft } from "@test/utils/promptTemplate";
 import { fillText } from "@test/utils/user";
 
-function renderPrompt(character: Character = createSettingsCharacter()) {
+function renderPrompt(character: Character = createTestCharacter()) {
     const user = userEvent.setup();
     const editor = createCharacterEditor(character);
     render(CharacterPromptSettings, { props: { context: editor.context } });
@@ -16,8 +17,8 @@ function renderPrompt(character: Character = createSettingsCharacter()) {
 }
 
 function makePromptCharacter(description: string, authorsNote: string | undefined): Character {
-    const base = createSettingsCharacter();
-    return createSettingsCharacter({
+    const base = createTestCharacter();
+    return createTestCharacter({
         prompt: { ...base.prompt, description, authorsNote },
     });
 }

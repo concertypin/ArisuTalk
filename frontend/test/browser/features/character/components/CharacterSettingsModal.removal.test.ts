@@ -8,6 +8,7 @@ import { characterStore } from "@/features/character/stores/characterStore.svelt
 import type { IAssetStorageAdapter } from "@/lib/interfaces";
 import type { Character } from "@arisutalk/character-spec/v0/Character";
 import { cloneDeep } from "lodash-es";
+import { createTestCharacter } from "@test/utils/character";
 
 // The real store, backed by an adapter the test controls.
 const adapter = vi.hoisted(() => ({
@@ -37,33 +38,6 @@ vi.mock("@/features/character/adapters/assetStorage/assetStorageResolver", () =>
     getAssetStorage: () => mockAssetStorage,
 }));
 
-function createCharacter(id: string, name: string): Character {
-    return {
-        id,
-        specVersion: 0,
-        name,
-        description: "",
-        avatarUrl: "",
-        assets: { assets: [] },
-        prompt: {
-            description: "",
-            authorsNote: "",
-            lorebook: { config: { tokenLimit: 0 }, data: [] },
-        },
-        executables: {
-            runtimeSetting: { mem: undefined, timeout: 30000 },
-            replaceHooks: { display: [], input: [], output: [], request: [] },
-        },
-        metadata: {
-            author: "",
-            license: "",
-            version: "1.0.0",
-            distributedOn: "",
-            additionalInfo: "",
-        },
-    };
-}
-
 describe("CharacterSettingsModal removal", () => {
     beforeEach(async () => {
         vi.clearAllMocks();
@@ -77,8 +51,8 @@ describe("CharacterSettingsModal removal", () => {
 
     test("an edit shortly before removal neither re-saves the deleted character nor overwrites its neighbour", async () => {
         const user = userEvent.setup();
-        const removed = createCharacter("char-1", "Removed");
-        const neighbour = createCharacter("char-2", "Neighbour");
+        const removed = createTestCharacter({ id: "char-1", name: "Removed" });
+        const neighbour = createTestCharacter({ id: "char-2", name: "Neighbour" });
         const neighbourBefore = cloneDeep(neighbour);
         characterStore.characters = [removed, neighbour];
 

@@ -5,6 +5,7 @@ import CharacterList from "@/features/character/components/CharacterList.svelte"
 import { characterStore } from "@/features/character/stores/characterStore.svelte";
 import type { AssetEntity, Character } from "@arisutalk/character-spec/v0/Character";
 import type * as comlink from "comlink";
+import { createTestCharacter } from "@test/utils/character";
 // Mock the worker and dependencies
 vi.mock("@/lib/workers/workerClient", () => ({
     getCardParseWorker: vi.fn(() => ({
@@ -50,54 +51,8 @@ describe("CharacterList Component", () => {
         mockOnEdit.mockClear();
 
         mockCharacters = [
-            {
-                id: "char-1",
-                specVersion: 0,
-                name: "Character 1",
-                description: "First character",
-                avatarUrl: "https://example.com/avatar1.png",
-                assets: { assets: [] },
-                prompt: {
-                    description: "",
-                    authorsNote: "",
-                    lorebook: { config: { tokenLimit: 0 }, data: [] },
-                },
-                executables: {
-                    runtimeSetting: { mem: undefined, timeout: 30000 },
-                    replaceHooks: { display: [], input: [], output: [], request: [] },
-                },
-                metadata: {
-                    author: undefined,
-                    license: "",
-                    version: undefined,
-                    distributedOn: undefined,
-                    additionalInfo: undefined,
-                },
-            },
-            {
-                id: "char-2",
-                specVersion: 0,
-                name: "Character 2",
-                description: "Second character",
-                avatarUrl: undefined,
-                assets: { assets: [] },
-                prompt: {
-                    description: "",
-                    authorsNote: "",
-                    lorebook: { config: { tokenLimit: 0 }, data: [] },
-                },
-                executables: {
-                    runtimeSetting: { mem: undefined, timeout: 30000 },
-                    replaceHooks: { display: [], input: [], output: [], request: [] },
-                },
-                metadata: {
-                    author: undefined,
-                    license: "",
-                    version: undefined,
-                    distributedOn: undefined,
-                    additionalInfo: undefined,
-                },
-            },
+            createTestCharacter({ id: "char-1", name: "아넬라" }),
+            createTestCharacter({ id: "char-2", name: "아리스", avatarUrl: undefined }),
         ];
 
         // Mock characterStore
@@ -112,10 +67,10 @@ describe("CharacterList Component", () => {
             },
         });
 
-        const character1 = screen.getByRole("heading", { name: "Character 1", level: 2 });
+        const character1 = screen.getByRole("heading", { name: mockCharacters[0].name, level: 2 });
         expect(character1).toBeInTheDocument();
 
-        const character2 = screen.getByRole("heading", { name: "Character 2", level: 2 });
+        const character2 = screen.getByRole("heading", { name: mockCharacters[1].name, level: 2 });
         expect(character2).toBeInTheDocument();
     });
 

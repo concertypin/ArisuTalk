@@ -4,6 +4,8 @@ import { userEvent } from "@testing-library/user-event";
 import { fillText } from "@test/utils/user";
 import CharacterBasicSettings from "@/features/character/components/settingsSubpage/CharacterBasicSettings.svelte";
 import type { Character } from "@arisutalk/character-spec/v0/Character";
+import { createTestCharacter } from "@test/utils/character";
+import { createTestAsset } from "@test/utils/asset";
 import type { IAssetStorageAdapter } from "@/lib/interfaces";
 import { cloneDeep } from "lodash-es";
 import { Logger } from "@common/logger/Logger";
@@ -28,35 +30,7 @@ describe("CharacterBasicSettings Component", () => {
 
     beforeEach(() => {
         onChangeSpy = vi.fn(() => {});
-        mockCharacter = {
-            id: "char-1",
-            specVersion: 0,
-            name: "Test Character",
-            description: "A test character",
-            avatarUrl: "",
-            assets: { assets: [] },
-            prompt: {
-                description: "",
-                authorsNote: "",
-                lorebook: { config: { tokenLimit: 0 }, data: [] },
-            },
-            executables: {
-                runtimeSetting: { mem: undefined, timeout: 30000 },
-                replaceHooks: {
-                    display: [],
-                    input: [],
-                    output: [],
-                    request: [],
-                },
-            },
-            metadata: {
-                author: "",
-                license: "",
-                version: "1.0.0",
-                distributedOn: "",
-                additionalInfo: "",
-            },
-        };
+        mockCharacter = createTestCharacter();
     });
 
     test("renders basic fields", () => {
@@ -75,12 +49,7 @@ describe("CharacterBasicSettings Component", () => {
 
     test("shows asset picker when image assets exist", () => {
         mockCharacter.assets.assets = [
-            {
-                id: "asset-1",
-                name: "avatar.png",
-                mimeType: "image/png",
-                data: "local://opfs/avatar.png",
-            },
+            createTestAsset({ name: "avatar.png", data: "local://opfs/avatar.png" }),
         ];
 
         render(CharacterBasicSettings, {
@@ -99,14 +68,7 @@ describe("CharacterBasicSettings Component", () => {
     test("calls onChange when an asset is clicked", async () => {
         const user = userEvent.setup();
         const assetData = "local://opfs/avatar.png";
-        mockCharacter.assets.assets = [
-            {
-                id: "asset-1",
-                name: "avatar.png",
-                mimeType: "image/png",
-                data: assetData,
-            },
-        ];
+        mockCharacter.assets.assets = [createTestAsset({ name: "avatar.png", data: assetData })];
 
         render(CharacterBasicSettings, {
             props: {
@@ -199,8 +161,8 @@ describe("CharacterBasicSettings Component", () => {
         test("revokes a blob URL that resolves after the component was unmounted", async () => {
             const revokeSpy = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
             mockCharacter.assets.assets = [
-                { id: "a-1", name: "one.png", mimeType: "image/png", data: "local://opfs/one.png" },
-                { id: "a-2", name: "two.png", mimeType: "image/png", data: "local://opfs/two.png" },
+                createTestAsset({ id: "a-1", name: "one.png", data: "local://opfs/one.png" }),
+                createTestAsset({ id: "a-2", name: "two.png", data: "local://opfs/two.png" }),
             ];
 
             let resolveFirst: (url: string) => void = () => {};
@@ -238,7 +200,7 @@ describe("CharacterBasicSettings Component", () => {
         test("revokes loaded preview URLs on unmount", async () => {
             const revokeSpy = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
             mockCharacter.assets.assets = [
-                { id: "a-1", name: "one.png", mimeType: "image/png", data: "local://opfs/one.png" },
+                createTestAsset({ id: "a-1", name: "one.png", data: "local://opfs/one.png" }),
             ];
 
             const { unmount } = render(CharacterBasicSettings, {

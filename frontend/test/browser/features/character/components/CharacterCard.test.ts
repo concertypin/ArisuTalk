@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/svelte";
 import { userEvent } from "@testing-library/user-event";
 import CharacterCard from "@/features/character/components/CharacterCard.svelte";
 import type { Character } from "@arisutalk/character-spec/v0/Character";
+import { createTestCharacter } from "@test/utils/character";
 
 // Mock the opfsAdapter
 vi.mock("@/features/character/adapters/assetStorage/OpFSAssetStorageAdapter", () => ({
@@ -20,30 +21,7 @@ describe("CharacterCard Component", () => {
     const mockOnMove = vi.fn() satisfies (direction: 1 | -1) => void;
 
     beforeEach(() => {
-        mockCharacter = {
-            id: "char-1",
-            specVersion: 0,
-            name: "Test Character",
-            description: "A test character description",
-            avatarUrl: "https://example.com/avatar.png",
-            assets: { assets: [] },
-            prompt: {
-                description: "",
-                authorsNote: "",
-                lorebook: { config: { tokenLimit: 0 }, data: [] },
-            },
-            executables: {
-                runtimeSetting: { mem: undefined, timeout: 30000 },
-                replaceHooks: { display: [], input: [], output: [], request: [] },
-            },
-            metadata: {
-                author: undefined,
-                license: "",
-                version: undefined,
-                distributedOn: undefined,
-                additionalInfo: undefined,
-            },
-        };
+        mockCharacter = createTestCharacter();
 
         mockOnEdit.mockClear();
         mockOnDelete.mockClear();
@@ -61,10 +39,10 @@ describe("CharacterCard Component", () => {
             },
         });
 
-        const heading = screen.getByRole("heading", { name: "Test Character", level: 2 });
+        const heading = screen.getByRole("heading", { name: mockCharacter.name, level: 2 });
         expect(heading).toBeInTheDocument();
 
-        const description = screen.getByText("A test character description");
+        const description = screen.getByText(mockCharacter.description);
         expect(description).toBeInTheDocument();
     });
 
@@ -78,9 +56,9 @@ describe("CharacterCard Component", () => {
             },
         });
 
-        const image = screen.getByRole("img", { name: "Test Character" });
+        const image = screen.getByRole("img", { name: mockCharacter.name });
         expect(image).toBeInTheDocument();
-        expect(image).toHaveAttribute("src", "https://example.com/avatar.png");
+        expect(image).toHaveAttribute("src", mockCharacter.avatarUrl);
     });
 
     test("renders initials as fallback when no avatar", () => {
@@ -101,7 +79,7 @@ describe("CharacterCard Component", () => {
         // Search specifically for the initials container
         const initials = container.querySelector(".text-4xl.font-bold");
         expect(initials).toBeTruthy();
-        expect(initials?.textContent?.trim()).toBe("TE");
+        expect(initials?.textContent?.trim()).toBe(mockCharacter.name.slice(0, 2));
     });
 
     test("shows action buttons on hover", () => {

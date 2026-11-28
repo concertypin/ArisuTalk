@@ -1,27 +1,11 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from "vitest";
 import { LocalStorageCharacterAdapter } from "@/lib/adapters/storage/character/LocalStorageCharacterAdapter";
-import { CharacterSchema, type Character } from "@arisutalk/character-spec/v0/Character";
-import { apply } from "@arisutalk/character-spec/utils";
+import { createTestCharacter } from "@test/utils/character";
 
 describe("LocalStorageCharacterAdapter", () => {
     let adapter: LocalStorageCharacterAdapter;
-    const testChar: Character = apply(CharacterSchema, {
-        id: "char-1",
-        name: "Test Character",
-        metadata: {
-            version: "0.0.1",
-            license: "UNLICENSED",
-        },
-        prompt: {
-            description: "Be helpful",
-        },
-        specVersion: 0,
-        description: "A test character",
-        assets: {
-            assets: [],
-        },
-    });
+    const testChar = createTestCharacter();
 
     beforeEach(() => {
         localStorage.clear();

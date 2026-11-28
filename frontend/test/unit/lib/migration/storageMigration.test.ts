@@ -17,6 +17,7 @@ import {
     parseBackupFile,
 } from "@/lib/migration/storageMigration";
 import { exampleCharacter, exampleChatData, exampleMessageData } from "@/const/example_data";
+import { createTestAsset } from "@test/utils/asset";
 import { createTestMemory } from "@test/utils/memory";
 import { createTestPersona } from "@test/utils/persona";
 import { createTestSettings } from "@test/utils/settings";
@@ -38,12 +39,14 @@ const db = getArisuDB();
 
 function makeCharacterWithBinaryAsset() {
     const character = cloneDeep(exampleCharacter);
-    character.assets.assets.push({
-        id: "asset-bin",
-        name: "blob.bin",
-        mimeType: "application/octet-stream",
-        data: new Uint8Array([0, 1, 2, 253, 254, 255]),
-    });
+    character.assets.assets.push(
+        createTestAsset({
+            id: "asset-bin",
+            name: "blob.bin",
+            mimeType: "application/octet-stream",
+            data: new Uint8Array([0, 1, 2, 253, 254, 255]),
+        })
+    );
     return character;
 }
 

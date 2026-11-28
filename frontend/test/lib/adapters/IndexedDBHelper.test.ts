@@ -1,9 +1,8 @@
 import "fake-indexeddb/auto";
 import { describe, it, expect, beforeEach } from "vitest";
 import { getArisuDB } from "@/lib/adapters/storage/IndexedDBHelper";
-import { CharacterSchema } from "@arisutalk/character-spec/v0/Character";
 import { createTestChat } from "@test/utils/chat";
-import { apply } from "@arisutalk/character-spec/utils";
+import { createTestCharacter } from "@test/utils/character";
 
 describe("IndexedDBHelper (ArisuDB)", () => {
     const db = getArisuDB();
@@ -32,21 +31,7 @@ describe("IndexedDBHelper (ArisuDB)", () => {
 
     describe("deleteAll", () => {
         it("clears all tables", async () => {
-            await db.characters.put(
-                apply(CharacterSchema, {
-                    id: "c1",
-                    name: "X",
-                    specVersion: 0,
-                    description: "Y",
-                    assets: {
-                        assets: [],
-                    },
-                    prompt: {
-                        description: "",
-                    },
-                    metadata: {},
-                })
-            );
+            await db.characters.put(createTestCharacter({ id: "c1" }));
             await db.chats.put(createTestChat({ id: "ch1", characterId: "c1" }));
             await db.deleteAll();
             expect((await db.characters.toArray()).length).toBe(0);

@@ -5,6 +5,7 @@ import { iterableToStream, readAll } from "@worker/cardparse/shared";
 import type { LogBridgeReceiver } from "@common/logger/LogBridge";
 import type { StandardLogEntry } from "@common/logger/Logger";
 import { exampleCharacter } from "@/const/example_data";
+import { createTestAsset } from "@test/utils/asset";
 import { cloneDeep } from "lodash-es";
 
 // Only `expose` is replaced: a Node test context has no worker endpoint to attach to.
@@ -42,12 +43,14 @@ describe("cardparse worker entry point", () => {
 
     it("exports and parses a character with binary assets through the exposed api", async () => {
         const character = cloneDeep(exampleCharacter);
-        character.assets.assets.push({
-            id: "asset-bytes",
-            name: "bytes.bin",
-            mimeType: "application/octet-stream",
-            data: new Uint8Array([9, 8, 7, 0, 255]),
-        });
+        character.assets.assets.push(
+            createTestAsset({
+                id: "asset-bytes",
+                name: "bytes.bin",
+                mimeType: "application/octet-stream",
+                data: new Uint8Array([9, 8, 7, 0, 255]),
+            })
+        );
 
         const packed = await api.exportCharacter(character);
         const parsed = await api.parseCharacter(packed);

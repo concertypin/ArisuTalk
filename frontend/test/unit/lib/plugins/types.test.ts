@@ -16,8 +16,8 @@ import {
     dispatchAIResponse,
 } from "@/lib/plugins/types";
 import type { CharacterPlugin, PluginMeta } from "@/lib/plugins/types";
-import type { Character } from "@arisutalk/character-spec/v0/Character";
 import { createTestMessage } from "@test/utils/message";
+import { createTestCharacter } from "@test/utils/character";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -43,22 +43,7 @@ function createMockPlugin(overrides: Partial<CharacterPlugin> = {}): CharacterPl
     };
 }
 
-const emptyCharacter: Character = {
-    id: "char-1",
-    name: "Test",
-    description: "",
-    specVersion: 0,
-    prompt: {
-        description: "",
-        lorebook: { config: {}, data: [] },
-    },
-    executables: {
-        runtimeSetting: { timeout: 30000 },
-        replaceHooks: { display: [], input: [], output: [], request: [] },
-    },
-    metadata: { license: "" },
-    assets: { assets: [] },
-};
+const testCharacter = createTestCharacter();
 const emptyMessage = createTestMessage({ text: "Hello" });
 
 // ---------------------------------------------------------------------------
@@ -183,16 +168,16 @@ describe("Plugin System", () => {
             const plugin = createMockPlugin();
             registerPlugin(plugin);
 
-            await dispatchCharacterActivate(emptyCharacter);
+            await dispatchCharacterActivate(testCharacter);
 
-            expect(plugin.onCharacterActivate).toHaveBeenCalledWith(emptyCharacter);
+            expect(plugin.onCharacterActivate).toHaveBeenCalledWith(testCharacter);
         });
 
         it("should skip disabled plugins", async () => {
             const plugin = createMockPlugin();
             registerPlugin(plugin, false);
 
-            await dispatchCharacterActivate(emptyCharacter);
+            await dispatchCharacterActivate(testCharacter);
 
             expect(plugin.onCharacterActivate).not.toHaveBeenCalled();
         });
@@ -203,9 +188,9 @@ describe("Plugin System", () => {
             const plugin = createMockPlugin();
             registerPlugin(plugin);
 
-            await dispatchCharacterChange(emptyCharacter);
+            await dispatchCharacterChange(testCharacter);
 
-            expect(plugin.onCharacterChange).toHaveBeenCalledWith(emptyCharacter);
+            expect(plugin.onCharacterChange).toHaveBeenCalledWith(testCharacter);
         });
     });
 
@@ -217,7 +202,7 @@ describe("Plugin System", () => {
             registerPlugin(plugin);
 
             const result = await dispatchBeforeMessageSend("hello", {
-                character: emptyCharacter,
+                character: testCharacter,
                 history: [emptyMessage],
             });
 
@@ -237,7 +222,7 @@ describe("Plugin System", () => {
             registerPlugin(p2);
 
             const result = await dispatchBeforeMessageSend("hello", {
-                character: emptyCharacter,
+                character: testCharacter,
                 history: [emptyMessage],
             });
 
@@ -261,7 +246,7 @@ describe("Plugin System", () => {
 
             await expect(
                 dispatchBeforeMessageSend("hello", {
-                    character: emptyCharacter,
+                    character: testCharacter,
                     history: [emptyMessage],
                 })
             ).rejects.toThrow("P1 crash");
@@ -275,10 +260,10 @@ describe("Plugin System", () => {
             const plugin = createMockPlugin();
             registerPlugin(plugin);
 
-            await dispatchAIResponse("response text", { character: emptyCharacter });
+            await dispatchAIResponse("response text", { character: testCharacter });
 
             expect(plugin.onAIResponse).toHaveBeenCalledWith("response text", {
-                character: emptyCharacter,
+                character: testCharacter,
             });
         });
     });
