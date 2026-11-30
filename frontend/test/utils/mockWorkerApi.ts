@@ -1,6 +1,7 @@
 import { runInNewContext } from "node:vm";
 import { vi } from "vitest";
 import type { WorkerApi } from "@/lib/workers/workerClient";
+import { toScriptFunctionBody } from "@worker/scripting/scriptBody";
 import type {
     ExecutionOptions,
     ExecutionResult,
@@ -46,16 +47,15 @@ export function mockScriptingWorker<const T extends ScriptingWorkerApi["execute"
  * It is not the sandbox: there is no isolation, no `storage`, `console` or `fetch`, and no timeout, so
  * use it to test the code that builds scripts and consumes their results. To test the real sandbox,
  * call `api.execute` from `@worker/scripting/main` (see `test/workers/scripting.test.ts`).
- * Follows the worker's rule: code with a statement or a leading `return` is a function body,
- * anything else is an expression whose value is returned. Failures come back as `error`, not a throw.
+ * Wraps the code with the worker's own `toScriptFunctionBody`, so both follow the same rule.
+ * Failures come back as `error`, not a throw.
  * @param code - The script source.
  * @param _options - Ignored; accepted so this fits `ScriptingWorkerApi["execute"]`.
  * @returns The result or the error message, with no logs.
  */
 export async function runInVm(code: string, _options?: ExecutionOptions): Promise<ExecutionResult> {
     try {
-        const hasStatements = /[;]|^\s*return\s+/.test(code);
-        const body = hasStatements ? code : `return (${code});`;
+        const body = toScriptFunctionBody(code);
         const result: unknown = runInNewContext(`(function () {\n${body}\n})()`);
         return { result, logs: [] };
     } catch (error) {
