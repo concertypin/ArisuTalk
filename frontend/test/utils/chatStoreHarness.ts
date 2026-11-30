@@ -28,12 +28,26 @@ export function transcript(messages: Message[]): [string, unknown][] {
     return messages.map((m) => [m.role, m.content.data]);
 }
 
+/** Stores created by the current test; the cleanup hook stops their settings watch. */
+const liveStores: ChatStore[] = [];
+
+/**
+ * Constructs a store that is destroyed after the test, so it stops reacting to settings changes
+ * of later tests.
+ * @param adapter - Adapter to back the store with.
+ */
+export function newChatStore(adapter = new InMemoryChatAdapter()): ChatStore {
+    const store = new ChatStore(adapter);
+    liveStores.push(store);
+    return store;
+}
+
 /**
  * Creates an initialized store on a fresh in-memory adapter, using a deterministic Mock provider.
  * @param adapter - Adapter to back the store with.
  */
 export async function createStore(adapter = new InMemoryChatAdapter()) {
-    const store = new ChatStore(adapter);
+    const store = newChatStore(adapter);
     await store.initPromise;
     await store.setProvider("MOCK", { mockDelay: 0, responses: ["Reply"] });
     return { store, adapter };
@@ -69,11 +83,10 @@ export function installChatStoreHooks(): void {
         personaStore.personas.length = 0;
         personaStore.activePersonaId = null;
         muteLogger("structured");
-        // Stores of earlier tests keep their settings effect alive and log on every settings reset.
-        muteLogger("info");
     });
 
     afterEach(() => {
+        for (const store of liveStores.splice(0)) store["destroy"]();
         vi.useRealTimers();
         vi.restoreAllMocks();
     });

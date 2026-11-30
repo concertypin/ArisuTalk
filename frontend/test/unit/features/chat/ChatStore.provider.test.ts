@@ -5,7 +5,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { tick } from "svelte";
 import { HumanMessage } from "@langchain/core/messages";
-import { ChatStore } from "@/features/chat/stores/chatStore.svelte";
 import { settings } from "@/lib/stores/settings.svelte";
 import { MockChatProvider } from "@/lib/providers/chat/MockChatProvider";
 import { GeminiChatProvider } from "@/lib/providers/chat/GeminiChatProvider";
@@ -14,7 +13,12 @@ import { AnthropicChatProvider } from "@/lib/providers/chat/AnthropicChatProvide
 import { OpenRouterChatProvider } from "@/lib/providers/chat/OpenRouterChatProvider";
 import { GrokChatProvider } from "@/lib/providers/chat/GrokChatProvider";
 import { InMemoryChatAdapter } from "@test/utils/mock/InMemoryChatAdapter";
-import { createStore, installChatStoreHooks, transcript } from "@test/utils/chatStoreHarness";
+import {
+    createStore,
+    installChatStoreHooks,
+    newChatStore,
+    transcript,
+} from "@test/utils/chatStoreHarness";
 import { createTestLLMConfig } from "@test/utils/settings";
 import { muteLogger } from "@test/utils/logger";
 
@@ -22,7 +26,7 @@ installChatStoreHooks();
 
 describe("provider selection", () => {
     it("falls back to the Mock provider with a configure hint when no LLM config exists", async () => {
-        const store = new ChatStore(new InMemoryChatAdapter());
+        const store = newChatStore();
         await store.initPromise;
 
         const provider = store["activeProvider"];
@@ -39,7 +43,7 @@ describe("provider selection", () => {
         vi.spyOn(MockChatProvider.factory, "connect").mockImplementation((providerSettings) =>
             connect({ ...providerSettings, mockDelay: 0 })
         );
-        const store = new ChatStore(new InMemoryChatAdapter());
+        const store = newChatStore();
         await store.initPromise;
         await store.setActiveChat(await store.createChat("char-1"));
 
@@ -59,7 +63,7 @@ describe("provider selection", () => {
         ];
         settings.value.activeLLMConfigId = "gemini-1";
 
-        const store = new ChatStore(new InMemoryChatAdapter());
+        const store = newChatStore();
         await store.initPromise;
 
         expect(store["activeProvider"]).toBeInstanceOf(GeminiChatProvider);
@@ -73,7 +77,7 @@ describe("provider selection", () => {
         ];
         settings.value.activeLLMConfigId = "off";
 
-        const store = new ChatStore(new InMemoryChatAdapter());
+        const store = newChatStore();
         await store.initPromise;
 
         expect(store["activeProvider"]).toBeInstanceOf(AnthropicChatProvider);
@@ -87,7 +91,7 @@ describe("provider selection", () => {
         ];
         settings.value.activeLLMConfigId = "deleted-config";
 
-        const store = new ChatStore(new InMemoryChatAdapter());
+        const store = newChatStore();
         await store.initPromise;
 
         expect(store["activeProvider"]).toBeInstanceOf(GrokChatProvider);
@@ -99,7 +103,7 @@ describe("provider selection", () => {
             createTestLLMConfig({ id: "off", provider: "Gemini", enabled: false }),
         ];
 
-        const store = new ChatStore(new InMemoryChatAdapter());
+        const store = newChatStore();
         await store.initPromise;
 
         expect(store["activeProvider"]).toBeInstanceOf(MockChatProvider);
@@ -108,7 +112,7 @@ describe("provider selection", () => {
     it("forgets the active config id when the active config is disabled later", async () => {
         settings.value.llmConfigs = [createTestLLMConfig({ id: "on", provider: "Anthropic" })];
         settings.value.activeLLMConfigId = "on";
-        const store = new ChatStore(new InMemoryChatAdapter());
+        const store = newChatStore();
         await store.initPromise;
         expect(store.activeConfigId).toBe("on");
 
@@ -179,7 +183,7 @@ describe("provider selection", () => {
             createTestLLMConfig({ id: "two", provider: "Grok" }),
         ];
         settings.value.activeLLMConfigId = "one";
-        const store = new ChatStore(new InMemoryChatAdapter());
+        const store = newChatStore();
         await store.initPromise;
         expect(store.activeConfigId).toBe("one");
 
@@ -187,6 +191,24 @@ describe("provider selection", () => {
 
         await vi.waitFor(() => expect(store.activeConfigId).toBe("two"));
         expect(store["activeProvider"]).toBeInstanceOf(GrokChatProvider);
+    });
+
+    it("stops following settings changes once destroyed", async () => {
+        settings.value.llmConfigs = [
+            createTestLLMConfig({ id: "one", provider: "Anthropic" }),
+            createTestLLMConfig({ id: "two", provider: "Grok" }),
+        ];
+        settings.value.activeLLMConfigId = "one";
+        const store = newChatStore();
+        await store.initPromise;
+        const reload = vi.spyOn(store, "loadProviderFromSettings");
+
+        store["destroy"]();
+        settings.value.activeLLMConfigId = "two";
+        await tick();
+
+        expect(reload).not.toHaveBeenCalled();
+        expect(store.activeConfigId).toBe("one");
     });
 });
 
