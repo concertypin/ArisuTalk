@@ -72,13 +72,17 @@ describe("AdvancedSettings", () => {
     describe("export", () => {
         // The anchors the component clicked, in order. A real click would start a download.
         const clickedAnchors: HTMLAnchorElement[] = [];
+        // Whether each clicked anchor was in the document at the time of its click.
+        const attachedOnClick: boolean[] = [];
 
         beforeEach(() => {
             clickedAnchors.length = 0;
+            attachedOnClick.length = 0;
             vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
                 this: HTMLAnchorElement
             ) {
                 clickedAnchors.push(this);
+                attachedOnClick.push(this.isConnected);
             });
             vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:backup-url");
             vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
@@ -103,18 +107,27 @@ describe("AdvancedSettings", () => {
             const [anchor] = clickedAnchors;
             expect(anchor.href).toBe("blob:backup-url");
             expect(anchor.download).toBe("arisutalk-backup-2026-03-15.aribackup");
+            // Some browsers only download from an anchor in the document; it is removed afterwards.
+            expect(attachedOnClick).toEqual([true]);
+            expect(anchor.isConnected).toBe(false);
         });
 
-        it("releases the temporary blob URL after starting the download", async () => {
-            const user = userEvent.setup();
+        it("releases the temporary blob URL a moment after starting the download", async () => {
+            // Only setTimeout is faked; vi.waitFor advances it by its 50 ms interval per check.
+            vi.useFakeTimers({ toFake: ["setTimeout"] });
+            onTestFinished(() => {
+                vi.useRealTimers();
+            });
             migration.exportDataAsBlob.mockResolvedValue(new Blob(["x"]));
             render(AdvancedSettings);
 
-            await user.click(screen.getByRole("button", { name: "Export All Data" }));
+            await fireEvent.click(screen.getByRole("button", { name: "Export All Data" }));
+            await vi.waitFor(() => expect(clickedAnchors).toHaveLength(1));
 
-            await waitFor(() =>
-                expect(URL.revokeObjectURL).toHaveBeenCalledExactlyOnceWith("blob:backup-url")
-            );
+            // Browsers that read the URL after the click returns still find it.
+            expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+            vi.advanceTimersByTime(1000);
+            expect(URL.revokeObjectURL).toHaveBeenCalledExactlyOnceWith("blob:backup-url");
         });
 
         it("shows a busy, disabled button while the export is being prepared", async () => {

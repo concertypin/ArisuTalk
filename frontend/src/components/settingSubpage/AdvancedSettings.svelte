@@ -26,8 +26,12 @@
             const a = document.createElement("a");
             a.href = url;
             a.download = `arisutalk-backup-${new Date().toISOString().slice(0, 10)}.aribackup`;
+            // Some browsers only download from an attached anchor and read the blob URL after the
+            // click returns, so the URL is released a moment later, as CharacterList does.
+            document.body.appendChild(a);
             a.click();
-            URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
         } catch (e) {
             toastStore.error("Failed to export data");
             Logger.error("Export failed", e);
