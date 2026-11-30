@@ -1,5 +1,5 @@
-import { test, expect, describe, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/svelte";
+import { assert, test, expect, describe, vi, beforeEach } from "vitest";
+import { render, screen, waitFor, within } from "@testing-library/svelte";
 import { userEvent } from "@testing-library/user-event";
 import { fillText } from "@test/utils/user";
 import CharacterForm from "@/features/character/components/CharacterForm.svelte";
@@ -194,7 +194,12 @@ describe("CharacterForm Component", () => {
             new File(['{"name":"Bad Char"}'], "bad.arisc", { type: "application/json" })
         );
 
-        await screen.findAllByText("Invalid file format");
+        // The error is also rendered in the Import Card panel, next to the file input.
+        const importPanel = screen
+            .getAllByRole("tabpanel")
+            .find((panel) => within(panel).queryByLabelText("Character file input"));
+        assert(importPanel, "import panel expected");
+        expect(await within(importPanel).findByText("Invalid file format")).toBeInTheDocument();
         expect(characterStore.importCharacter).toHaveBeenCalledOnce();
         expect(mockOnSave).not.toHaveBeenCalled();
     });

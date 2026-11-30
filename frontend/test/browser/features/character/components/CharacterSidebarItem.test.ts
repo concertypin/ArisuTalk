@@ -20,6 +20,16 @@ describe("CharacterSidebarItem Component", () => {
         expect(screen.getByText(mockCharacter.name.slice(0, 2))).toBeInTheDocument();
     });
 
+    test("upper-cases the initials of a Latin name", () => {
+        renderWithAppContext(CharacterSidebarItem, {
+            character: createTestCharacter({ name: "anella", avatarUrl: undefined }),
+            active: false,
+            onClick: mockOnClick,
+        });
+
+        expect(screen.getByText("AN", { exact: true })).toBeInTheDocument();
+    });
+
     test("renders avatar image when avatarUrl is provided", () => {
         const characterWithAvatar = createTestCharacter();
 

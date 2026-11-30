@@ -75,6 +75,19 @@ describe("CharacterCard Component", () => {
         screen.getByText(mockCharacter.name.slice(0, 2));
     });
 
+    test("upper-cases the initials of a Latin name", () => {
+        render(CharacterCard, {
+            props: {
+                character: createTestCharacter({ name: "anella", avatarUrl: undefined }),
+                onEdit: mockOnEdit,
+                onDelete: mockOnDelete,
+                onExport: mockOnExport,
+            },
+        });
+
+        expect(screen.getByText("AN", { exact: true })).toBeInTheDocument();
+    });
+
     test("shows action buttons on hover", () => {
         render(CharacterCard, {
             props: {

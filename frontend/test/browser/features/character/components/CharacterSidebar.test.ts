@@ -208,4 +208,19 @@ describe("CharacterSidebar Component", () => {
             within(char2).getByText(mockCharacters[1].name.slice(0, 2), { exact: true })
         ).toBeInTheDocument();
     });
+
+    test("upper-cases the initials of a Latin name", () => {
+        characterStore.characters = [
+            createTestCharacter({ id: "char-latin", name: "anella", avatarUrl: undefined }),
+        ];
+        renderWithAppContext(CharacterSidebar, {
+            selectedCharacterId: null,
+            onSelect: mockOnSelect,
+            onAdd: mockOnAdd,
+            onPersona: mockOnPersona,
+        });
+
+        const item = screen.getByRole("button", { name: "anella" });
+        expect(within(item).getByText("AN", { exact: true })).toBeInTheDocument();
+    });
 });
