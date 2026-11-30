@@ -87,7 +87,7 @@ function buildSandboxCode(
             `  const pos = (i) => Math.min(len - 1, Math.max(0, i < 0 ? -i - 1 : len - 1 - i));`,
             `  const from = pos(a);`,
             `  const to = pos(b);`,
-            `  return from >= to ? _messages.slice(to, from + 1).reverse() : _messages.slice(from, to + 1);`,
+            `  return from > to ?_messages.slice(to, from + 1).reverse() : _messages.slice(from, to + 1);`,
             `};`,
         ].join("\n"),
         code,
@@ -120,7 +120,8 @@ export async function parseMagicPatterns(
 
     // Pre-fetch all available messages so the sandbox chat() function can
     // operate on a frozen snapshot without needing cross-realm callbacks.
-    const allMessages = chat(-10000, 10000);
+    // chat(-1, 0) is the whole history oldest first, the order _messages expects.
+    const allMessages = chat(-1, 0);
 
     const serializedMessages: SerializedMessage[] = allMessages.map((msg) => ({
         id: msg.id,

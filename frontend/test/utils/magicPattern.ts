@@ -34,9 +34,9 @@ export function createTestMagicPatternContext(
     return {
         character: createTestCharacter({ id: "char-ctx" }),
         persona: { name, description },
-        // Only a request for the whole history (oldest to newest) gets it, so a parser that asks for
-        // another range gets none.
-        chat: (a, b) => (a < 0 && b >= 0 ? history : []),
+        // Only chat(-1, 0), the whole history oldest first by the documented indexing, gets it, so a
+        // parser that asks for another range gets none.
+        chat: (a, b) => (a === -1 && b === 0 ? history : []),
         ...rest,
     };
 }
