@@ -17,10 +17,10 @@ const CBOR_MAP_START_MAX = 0xbf;
 const SCHEMA_VERSION_KEY = "arisutalk_schema_version";
 
 /**
- * Current expected schema version.
+ * Current expected schema version, written by `markSchemaMigrated` and `exportAllData`.
  * Increment when making breaking data format changes.
  */
-const CURRENT_SCHEMA_VERSION = 3;
+export const CURRENT_SCHEMA_VERSION = 3;
 
 /**
  * Check if stored data needs migration.
@@ -109,45 +109,35 @@ export async function parseBackupFile(file: File): Promise<{ data: Record<string
     const buffer = await file.arrayBuffer();
     const firstByte = new Uint8Array(buffer.slice(0, 1))[0];
 
+    let decoded: unknown;
+    let format: "json" | "cbor";
     // JSON starts with `{` (0x7B) or `[` (0x5B); CBOR maps start at 0xA0+
     if (firstByte === 0x7b || firstByte === 0x5b) {
         // Legacy JSON format
-        const text = new TextDecoder().decode(buffer);
-        const result: unknown = JSON.parse(text);
-        if (
-            !result ||
-            typeof result !== "object" ||
-            !("data" in result) ||
-            !result.data ||
-            typeof result.data !== "object"
-        ) {
-            throw new Error("Invalid backup file: missing 'data' property");
-        }
-        Logger.structured("migration.importFormat", { format: "json" });
-        return { data: result.data as Record<string, unknown[]> };
+        decoded = JSON.parse(new TextDecoder().decode(buffer));
+        format = "json";
+    } else if (firstByte >= CBOR_MAP_START_MIN && firstByte <= CBOR_MAP_START_MAX) {
+        decoded = decode(new Uint8Array(buffer));
+        format = "cbor";
+    } else {
+        // Unknown format (an empty file has no first byte)
+        const found =
+            firstByte === undefined ? "empty file" : `first byte: 0x${firstByte.toString(16)}`;
+        throw new Error(`Unknown backup format (${found}). Expected CBOR or JSON.`);
     }
 
-    // CBOR format
-    if (firstByte >= CBOR_MAP_START_MIN && firstByte <= CBOR_MAP_START_MAX) {
-        const bytes = new Uint8Array(buffer);
-        const decoded: unknown = decode(bytes);
-        const result = decoded as { data?: unknown };
-        if (
-            !result ||
-            typeof result !== "object" ||
-            !result.data ||
-            typeof result.data !== "object"
-        ) {
-            throw new Error("Invalid backup file: missing 'data' property");
-        }
-        Logger.structured("migration.importFormat", { format: "cbor" });
-        return { data: result.data as Record<string, unknown[]> };
+    if (
+        !decoded ||
+        typeof decoded !== "object" ||
+        !("data" in decoded) ||
+        !decoded.data ||
+        typeof decoded.data !== "object" ||
+        Array.isArray(decoded.data)
+    ) {
+        throw new Error("Invalid backup file: missing 'data' property");
     }
-
-    // Unknown format (an empty file has no first byte)
-    const found =
-        firstByte === undefined ? "empty file" : `first byte: 0x${firstByte.toString(16)}`;
-    throw new Error(`Unknown backup format (${found}). Expected CBOR or JSON.`);
+    Logger.structured("migration.importFormat", { format });
+    return { data: decoded.data as Record<string, unknown[]> };
 }
 
 /**

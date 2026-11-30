@@ -8,6 +8,7 @@ import { encode } from "cbor-x";
 import { getArisuDB } from "@/lib/adapters/storage/IndexedDBHelper";
 import {
     BACKUP_EXT,
+    CURRENT_SCHEMA_VERSION,
     checkStoredSchemaVersion,
     exportAllData,
     exportDataAsBlob,
@@ -85,14 +86,6 @@ function backupFile(content: string | Blob | Uint8Array, name = "test.aribackup"
     return new File([content instanceof Uint8Array ? new Uint8Array(content) : content], name);
 }
 
-/** The schema version the module writes, discovered through its public API. */
-function currentSchemaVersion(): number {
-    markSchemaMigrated();
-    const version = checkStoredSchemaVersion();
-    localStorage.removeItem(SCHEMA_VERSION_KEY);
-    return version;
-}
-
 describe("storageMigration", () => {
     let logs: CapturedLogs;
 
@@ -115,24 +108,21 @@ describe("storageMigration", () => {
         it("markSchemaMigrated stores a version that checkStoredSchemaVersion reads back", () => {
             markSchemaMigrated();
 
-            const stored = Number(localStorage.getItem(SCHEMA_VERSION_KEY));
-            expect(stored).toBeGreaterThan(0);
-            expect(checkStoredSchemaVersion()).toBe(stored);
+            expect(localStorage.getItem(SCHEMA_VERSION_KEY)).toBe(String(CURRENT_SCHEMA_VERSION));
+            expect(checkStoredSchemaVersion()).toBe(CURRENT_SCHEMA_VERSION);
             expect(logs.entries).toContainEqual(
                 expect.objectContaining({
                     level: "migration.schemaVersion",
-                    data: { version: stored },
+                    data: { version: CURRENT_SCHEMA_VERSION },
                 })
             );
         });
 
         it("reads an older stored version as is, so callers can detect that a migration is due", () => {
-            // currentSchemaVersion() clears the marker, so it has to run before the older one is stored.
-            const current = currentSchemaVersion();
             localStorage.setItem(SCHEMA_VERSION_KEY, "1");
 
             expect(checkStoredSchemaVersion()).toBe(1);
-            expect(checkStoredSchemaVersion()).toBeLessThan(current);
+            expect(checkStoredSchemaVersion()).toBeLessThan(CURRENT_SCHEMA_VERSION);
         });
 
         it("falls back to 0 when localStorage throws", () => {
@@ -142,10 +132,9 @@ describe("storageMigration", () => {
         });
 
         it("assumes the current version and does not throw when there is no localStorage", () => {
-            const current = currentSchemaVersion();
             stubGlobalForTest("localStorage", undefined);
 
-            expect(checkStoredSchemaVersion()).toBe(current);
+            expect(checkStoredSchemaVersion()).toBe(CURRENT_SCHEMA_VERSION);
             expect(() => markSchemaMigrated()).not.toThrow();
         });
     });
@@ -153,7 +142,6 @@ describe("storageMigration", () => {
     describe("exportAllData", () => {
         it("exports every table with its rows and backup metadata", async () => {
             await seedDatabase();
-            const current = currentSchemaVersion();
 
             const exported = await exportAllData();
 
@@ -163,7 +151,7 @@ describe("storageMigration", () => {
             expect(exported.data.memories).toEqual([memory]);
             expect(exported.data.messages).toHaveLength(exampleMessageData.length);
             expect(exported.data.stickers).toEqual([]);
-            expect(exported._schemaVersion).toBe(current);
+            expect(exported._schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
             expect(exported._appVersion).toBe("ArisuTalk Kei");
             expect(new Date(exported._exportedAt).toISOString()).toBe(exported._exportedAt);
         });
@@ -269,6 +257,12 @@ describe("storageMigration", () => {
             ).rejects.toThrow("missing 'data' property");
         });
 
+        it("rejects JSON whose data is an array", async () => {
+            await expect(
+                parseBackupFile(backupFile(JSON.stringify({ data: [{ id: "c1" }] })))
+            ).rejects.toThrow("missing 'data' property");
+        });
+
         it("rejects JSON whose data is not an object", async () => {
             await expect(
                 parseBackupFile(backupFile(JSON.stringify({ data: "text" })))
@@ -279,6 +273,12 @@ describe("storageMigration", () => {
             await expect(parseBackupFile(backupFile(encode({ other: 1 })))).rejects.toThrow(
                 "missing 'data' property"
             );
+        });
+
+        it("rejects CBOR whose data is an array", async () => {
+            await expect(
+                parseBackupFile(backupFile(encode({ data: [{ id: "c1" }] })))
+            ).rejects.toThrow("missing 'data' property");
         });
 
         it("rejects CBOR whose data is a primitive", async () => {
@@ -329,11 +329,9 @@ describe("storageMigration", () => {
         });
 
         it("records the schema version after importing", async () => {
-            const current = currentSchemaVersion();
-
             await importBackup({ data: { personas: [persona] } });
 
-            expect(checkStoredSchemaVersion()).toBe(current);
+            expect(checkStoredSchemaVersion()).toBe(CURRENT_SCHEMA_VERSION);
             expect(logs.entries).toContainEqual(
                 expect.objectContaining({
                     level: "migration.import",
