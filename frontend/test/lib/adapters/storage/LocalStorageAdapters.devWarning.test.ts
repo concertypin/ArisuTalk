@@ -4,6 +4,7 @@ import { LocalStorageChatAdapter } from "@/lib/adapters/storage/chat/LocalStorag
 import { LocalStorageCharacterAdapter } from "@/lib/adapters/storage/character/LocalStorageCharacterAdapter";
 import { LocalStoragePersonaAdapter } from "@/lib/adapters/storage/persona/LocalStoragePersonaAdapter";
 import { LocalStorageSettingsAdapter } from "@/lib/adapters/storage/settings/LocalStorageSettingsAdapter";
+import { LocalStoragePromptTemplateAdapter } from "@/lib/adapters/storage/promptTemplate/LocalStoragePromptTemplateAdapter";
 import { captureLogs, type CapturedLogs } from "@test/utils/logger";
 
 type InitAdapter = { init(): Promise<void> };
@@ -14,6 +15,10 @@ const cases: Case[] = [
     { name: "LocalStorageCharacterAdapter", create: () => new LocalStorageCharacterAdapter() },
     { name: "LocalStoragePersonaAdapter", create: () => new LocalStoragePersonaAdapter() },
     { name: "LocalStorageSettingsAdapter", create: () => new LocalStorageSettingsAdapter() },
+    {
+        name: "LocalStoragePromptTemplateAdapter",
+        create: () => new LocalStoragePromptTemplateAdapter(),
+    },
 ];
 
 describe("LocalStorage adapters: development-only warning on init", () => {

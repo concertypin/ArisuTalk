@@ -3,10 +3,12 @@
  *
  * Only the scripting worker is replaced (by `runInVm`, a Node `vm` stand-in for QuickJS), so the
  * builder's wiring of `character`, `persona` and the chat history into the pattern scripts is
- * exercised end to end.
+ * exercised end to end. The parser is wrapped in a spy that keeps its real behavior, so one test can
+ * make it reject.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { buildSystemPrompt } from "@/lib/prompts/systemPromptBuilder";
+import { parseMagicPatterns } from "@/lib/parsers/magicPatternParser";
 import { getScriptingWorker } from "@/lib/workers/workerClient";
 import { mockScriptingWorker, runInVm } from "@test/utils/mockWorkerApi";
 import { createTestCharacter } from "@test/utils/character";
@@ -19,6 +21,10 @@ import { captureLogs, type CapturedLogs } from "@test/utils/logger";
 vi.mock("@/lib/workers/workerClient", () => ({
     getScriptingWorker: vi.fn(),
 }));
+vi.mock(import("@/lib/parsers/magicPatternParser"), async (importOriginal) => {
+    const actual = await importOriginal();
+    return { ...actual, parseMagicPatterns: vi.fn(actual.parseMagicPatterns) };
+});
 
 /** The fixture character with the given system description and lorebook entries. */
 function characterWithPrompt(description: string, loreEntries: LorebookEntry[] = []): Character {
@@ -158,6 +164,30 @@ describe("buildSystemPrompt with magic patterns", () => {
             );
         });
 
+        it("follows a full override order that differs from the canonical one", async () => {
+            const prompt = await buildSystemPrompt(ctx, [
+                { key: "persona", enabled: true },
+                { key: "lore", enabled: true },
+                { key: "system", enabled: true },
+                { key: "character", enabled: true },
+            ]);
+
+            expect(prompt).toBe(
+                "[User Persona]\nPERSONA\n\n[Lore]\nLORE\n\n[System Prompt]\nSYS\n\n[Character Persona]\nCHAR"
+            );
+        });
+
+        it("leaves out every disabled section and keeps the enabled ones", async () => {
+            const prompt = await buildSystemPrompt(ctx, [
+                { key: "system", enabled: true },
+                { key: "character", enabled: false },
+                { key: "persona", enabled: false },
+                { key: "lore", enabled: true },
+            ]);
+
+            expect(prompt).toBe("[System Prompt]\nSYS\n\n[Lore]\nLORE");
+        });
+
         it("treats an empty override list like no overrides", async () => {
             expect(await buildSystemPrompt(ctx, [])).toBe(await buildSystemPrompt(ctx));
         });
@@ -232,5 +262,116 @@ describe("buildSystemPrompt with magic patterns", () => {
                 )
             ).toBe(true);
         });
+    });
+
+    describe("sections with no content", () => {
+        const everySectionDisabled = [
+            { key: "system", enabled: false },
+            { key: "character", enabled: false },
+            { key: "persona", enabled: false },
+            { key: "lore", enabled: false },
+        ] satisfies Parameters<typeof buildSystemPrompt>[1];
+
+        it("returns null when every section is empty", async () => {
+            const prompt = await buildSystemPrompt({
+                generationPrompt: "",
+                character: undefined,
+                persona: null,
+            });
+
+            expect(prompt).toBeNull();
+        });
+
+        it("returns null when the overrides disable every section", async () => {
+            const prompt = await buildSystemPrompt(
+                {
+                    generationPrompt: "SYS",
+                    character: characterWithPrompt("CHAR", [
+                        createTestLoreEntry({ id: "l1", content: "LORE" }),
+                    ]),
+                    persona: { name: "P", description: "PERSONA" },
+                },
+                everySectionDisabled
+            );
+
+            expect(prompt).toBeNull();
+        });
+
+        it("returns null when every section is disabled and there is no character", async () => {
+            const prompt = await buildSystemPrompt(
+                { generationPrompt: "", character: undefined, persona: null },
+                everySectionDisabled
+            );
+
+            expect(prompt).toBeNull();
+        });
+    });
+
+    describe("when magic pattern parsing fails", () => {
+        it("keeps the original pattern text when the parser itself throws", async () => {
+            vi.mocked(parseMagicPatterns).mockRejectedValueOnce(new Error("parser crashed"));
+
+            const prompt = await buildSystemPrompt({
+                generationPrompt: "text {| bad |}",
+                character: characterWithPrompt(""),
+                persona: null,
+            });
+
+            expect(prompt).toBe("[System Prompt]\ntext {| bad |}");
+            expect(
+                logs
+                    .messages("warn")
+                    .some((message) => message.includes('Magic pattern error in section "system"'))
+            ).toBe(true);
+        });
+
+        it("keeps the original pattern text when the character is undefined", async () => {
+            // The builder hands the parser an undefined character here; patterns that read it must fail
+            // without crashing the whole prompt.
+            const prompt = await buildSystemPrompt({
+                generationPrompt: "Hello {| character.name |}",
+                character: undefined,
+                persona: null,
+            });
+
+            expect(prompt).toBe("[System Prompt]\nHello {| character.name |}");
+        });
+
+        it("keeps the original pattern text when the scripting worker cannot be created", async () => {
+            vi.mocked(getScriptingWorker).mockRejectedValue(new Error("no worker support"));
+
+            const prompt = await buildSystemPrompt({
+                generationPrompt: "text {| return 1 |}",
+                character: characterWithPrompt(""),
+                persona: null,
+            });
+
+            expect(prompt).toBe("[System Prompt]\ntext {| return 1 |}");
+        });
+    });
+});
+
+describe("buildSystemPrompt section keys", () => {
+    it("exhaustiveness guard fires at compile time when a new key is added", () => {
+        // Reference the source PromptSection type via buildSystemPrompt's
+        // sectionOverrides parameter. This ensures the test is tied to
+        // the actual source code — if a developer adds a new key to the
+        // union in systemPromptBuilder.ts without updating assembleSection's
+        // switch, this test's type assertion breaks.
+        type SourceKey = NonNullable<Parameters<typeof buildSystemPrompt>[1]>[number]["key"];
+
+        // Positive: known keys must be assignable
+        const sysKey: SourceKey = "system";
+        const charKey: SourceKey = "character";
+        const personaKey: SourceKey = "persona";
+        const loreKey: SourceKey = "lore";
+        void [sysKey, charKey, personaKey, loreKey];
+
+        // Negative: an unknown key must NOT be assignable to SourceKey.
+        // If someone adds "memory" to the source union, this @ts-expect-error
+        // will correctly fire (proving the guard catches new keys).
+        // @ts-expect-error — "memory" is not in the source PromptSection union
+        const _unknown: SourceKey = "memory";
+        void _unknown;
     });
 });

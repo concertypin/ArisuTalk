@@ -2,13 +2,15 @@
  * Magic pattern tests that evaluate the source string the parser generates.
  *
  * The scripting worker (QuickJS in a Web Worker) is replaced with `runInVm`, a Node `vm` stand-in.
- * It is not the sandbox: isolation and QuickJS behavior are covered by the tests that call the real
- * worker API (`magicPatternParser.worker.test.ts`). What is under test here is the parser's own code:
- * the `character`, `persona` and `chat()` it injects into the script, and how it renders results.
+ * It is not the sandbox: isolation and QuickJS behavior are covered by the "with the real scripting
+ * worker" block at the end, which calls the real worker API. What is under test in the rest is the
+ * parser's own code: the `character`, `persona` and `chat()` it injects into the script, and how it
+ * renders results.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { parseMagicPatterns } from "@/lib/parsers/magicPatternParser";
 import { getScriptingWorker } from "@/lib/workers/workerClient";
+import { api as scriptingApi } from "@worker/scripting/main";
 import { mockScriptingWorker, runInVm } from "@test/utils/mockWorkerApi";
 import { createTestMessage } from "@test/utils/message";
 import { createTestCharacter } from "@test/utils/character";
@@ -16,6 +18,7 @@ import { createTestMagicPatternContext } from "@test/utils/magicPattern";
 import { captureLogs, type CapturedLogs } from "@test/utils/logger";
 import type { Message } from "@arisutalk/character-spec/v0/Character/Message";
 
+vi.mock("comlink", () => import("@test/utils/mock/comlink"));
 vi.mock("@/lib/workers/workerClient", () => ({
     getScriptingWorker: vi.fn(),
 }));
@@ -272,6 +275,72 @@ describe("parseMagicPatterns with the generated source (Node vm stand-in)", () =
 
             expect(out).toBe("a{|   |}b2");
             expect(execute).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    describe("with the real scripting worker", () => {
+        // Not concurrent: overlapping `execute` calls of the real worker leak results into each other (a thrown
+        // error showed up in the output of another test), so these tests must run one after another.
+        beforeEach(() => {
+            vi.mocked(getScriptingWorker).mockResolvedValue(
+                mockScriptingWorker(scriptingApi.execute)
+            );
+        });
+
+        it("exposes character, persona and the newest message to the pattern", async () => {
+            const context = createTestMagicPatternContext();
+
+            const out = await parseMagicPatterns(
+                "{| return character.name + '/' + persona.name + '/' + chat(0, 0)[0].content |}",
+                context
+            );
+
+            expect(out).toBe(`${context.character.name}/${context.persona.name}/넷`);
+        });
+
+        it("offers char and user as shorthands for the character and persona names", async () => {
+            const context = createTestMagicPatternContext();
+
+            const out = await parseMagicPatterns("{| return char + '/' + user |}", context);
+
+            expect(out).toBe(`${context.character.name}/${context.persona.name}`);
+        });
+
+        it("inserts nothing for a pattern without a return", async () => {
+            const out = await parseMagicPatterns(
+                "[{| 21 + 21 |}]",
+                createTestMagicPatternContext()
+            );
+
+            expect(out).toBe("[]");
+        });
+
+        it("keeps a pattern that redeclares a provided name", async () => {
+            const pattern = "{| const user = '다른 이름'; return user |}";
+
+            const out = await parseMagicPatterns(pattern, createTestMagicPatternContext());
+
+            expect(out).toBe(pattern);
+        });
+
+        it("keeps a pattern whose script throws and still evaluates the others", async () => {
+            const out = await parseMagicPatterns(
+                "{| throw new Error('boom') |} {| return 'after' |}",
+                createTestMagicPatternContext()
+            );
+
+            expect(out).toBe("{| throw new Error('boom') |} after");
+        });
+
+        it("keeps hostile character data as data inside the sandbox", async () => {
+            const name = "따옴표\" 작은'따옴표 `백틱` 줄\n바꿈\u2028\u2029\\ </script>";
+
+            const out = await parseMagicPatterns(
+                "{| return character.name |}",
+                createTestMagicPatternContext({ character: createTestCharacter({ name }) })
+            );
+
+            expect(out).toBe(name);
         });
     });
 });
