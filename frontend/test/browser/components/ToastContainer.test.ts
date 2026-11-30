@@ -3,11 +3,7 @@ import { render, screen, waitFor } from "@testing-library/svelte";
 import { userEvent } from "@testing-library/user-event";
 import { toastStore, type ToastMessage } from "@/lib/stores/toast.svelte";
 import ToastContainer from "@/components/ToastContainer.svelte";
-
-/** Removes every toast and its pending timer, so tests do not leak into each other. */
-function clearToasts() {
-    for (const id of toastStore.toasts.map((toast) => toast.id)) toastStore.dismiss(id);
-}
+import { clearToasts } from "@test/utils/toast";
 
 describe("ToastContainer", () => {
     afterEach(clearToasts);

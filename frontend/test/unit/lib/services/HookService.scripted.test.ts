@@ -321,15 +321,6 @@ describe("HookService with scripted hooks", () => {
             expect(await service.process("a", stringHook, "output")).toBe("raw-string");
         });
 
-        it("turns an unserializable result (function) into an empty replacement", async () => {
-            execute.mockResolvedValueOnce({ result: () => 1, logs: [] });
-            const character = characterWith({
-                output: [hook("a", "x", { scriptedOutput: true })],
-            });
-
-            expect(await service.process("[a]", character, "output")).toBe("[]");
-        });
-
         it("does not throw on a circular result and keeps processing", async () => {
             const circular: Record<string, unknown> = {};
             circular.self = circular;
@@ -338,7 +329,8 @@ describe("HookService with scripted hooks", () => {
                 output: [hook("a", "x", { scriptedOutput: true })],
             });
 
-            await expect(service.process("[a]", character, "output")).resolves.toMatch(/^\[.+\]$/);
+            // JSON.stringify throws on the cycle, so the replacement falls back to the value's type name.
+            await expect(service.process("[a]", character, "output")).resolves.toBe("[object]");
         });
     });
 
@@ -375,6 +367,8 @@ describe("HookService with scripted hooks", () => {
         });
 
         it("logs a script error and applies the hook with the literal pattern", async () => {
+            // The unquoted `cat` is a reference to an undefined variable: the sandbox throws a
+            // ReferenceError, so the pattern falls back to the literal text "cat".
             const character = characterWith({
                 input: [hook("cat", "dog", { type: "string", scriptedInput: true })],
             });

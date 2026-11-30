@@ -8,6 +8,7 @@ import { versionInfo, type VersionInfo } from "@/lib/stores/versionInfo.svelte";
 import { Logger } from "@common/logger/Logger";
 import { createTestSettings } from "@test/utils/settings";
 import { muteLogger } from "@test/utils/logger";
+import { clearToasts } from "@test/utils/toast";
 
 const migration = vi.hoisted(() => ({
     exportDataAsBlob: vi.fn<() => Promise<Blob>>(),
@@ -19,11 +20,6 @@ const migration = vi.hoisted(() => ({
 // The database layer behind the backup is not under test here; the component's own behavior is:
 // what it does with a blob or a chosen file, and what the user is told.
 vi.mock("@/lib/migration/storageMigration", () => migration);
-
-/** Removes every toast so assertions only see what the current test caused. */
-function clearToasts() {
-    for (const id of toastStore.toasts.map((toast) => toast.id)) toastStore.dismiss(id);
-}
 
 describe("AdvancedSettings", () => {
     beforeEach(() => {

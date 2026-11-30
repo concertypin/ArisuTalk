@@ -29,6 +29,7 @@ describe("i18n without a browser environment", () => {
 
         expect(localeStore.current).toBe("ko");
         expect(t("settings.title")).toBe(translations.ko["settings.title"]);
+        // `localStorage` here is the global stub installed by test/setup.ts, not a browser API.
         expect(localStorage.getItem("arisutalk:locale")).toBeNull();
     });
 

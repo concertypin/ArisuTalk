@@ -260,7 +260,7 @@ describe.skip("PhonebookStore", () => {
             expect(phonebookStore.error).toBe("Failed to connect");
         });
 
-        it("does not send another request while connecting or already connected", async () => {
+        it("does not send another request when it is already connected", async () => {
             await connectStore();
             await phonebookStore.connect();
             expect(fetchMock).not.toHaveBeenCalled();

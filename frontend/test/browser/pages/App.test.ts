@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/svelte";
+import { render, screen } from "@testing-library/svelte";
 import { userEvent } from "@testing-library/user-event";
 import App from "@/App.svelte";
 import { settings } from "@/lib/stores/settings.svelte";
@@ -12,9 +12,13 @@ import { getCurrentPath } from "@/lib/router.svelte";
 import { getPlugin } from "@/lib/plugins/types";
 import { Logger } from "@common/logger/Logger";
 import { muteLogger } from "@test/utils/logger";
+import { clearToasts } from "@test/utils/toast";
 
-/** Held shut until a test opens it, so a route can stay in its loading state on demand. */
-const slowRoute = vi.hoisted(() => Promise.withResolvers<void>());
+/**
+ * Holds the gate of the `/slow` route shut until a test opens it, so the route can stay in its
+ * loading state on demand. `beforeEach` replaces the gate so every test starts with a pending one.
+ */
+const slowRoute = vi.hoisted(() => ({ gate: Promise.withResolvers<void>() }));
 
 // The real route table would pull in the whole chat UI. A small table exercises App's own logic:
 // picking the component for the current path, falling back, loading and failing.
@@ -23,7 +27,9 @@ vi.mock("@/lib/routeConfig", () => ({
         "/": () => import("@test/browser/wrappers/AppRouteHomeStub.svelte"),
         "/other": () => import("@test/browser/wrappers/AppRouteOtherStub.svelte"),
         "/slow": () =>
-            slowRoute.promise.then(() => import("@test/browser/wrappers/AppRouteOtherStub.svelte")),
+            slowRoute.gate.promise.then(
+                () => import("@test/browser/wrappers/AppRouteOtherStub.svelte")
+            ),
         "/broken": () => Promise.reject(new Error("chunk download failed")),
     },
 }));
@@ -47,6 +53,7 @@ function installSettings(overrides: Parameters<typeof createTestSettings>[0], lo
 
 describe("App", () => {
     beforeEach(() => {
+        slowRoute.gate = Promise.withResolvers<void>();
         vi.mocked(registerServiceWorker).mockClear();
         settings.isLoaded = false;
         installSettings({ theme: "light", fontFamily: "system-ui", fontSize: 20 });
@@ -63,7 +70,7 @@ describe("App", () => {
         root.style.colorScheme = "";
         root.style.removeProperty("--app-font-family");
         root.style.removeProperty("--app-font-size");
-        for (const id of toastStore.toasts.map((toast) => toast.id)) toastStore.dismiss(id);
+        clearToasts();
     });
 
     describe("routing", () => {
@@ -80,7 +87,9 @@ describe("App", () => {
             goTo("/other");
 
             await screen.findByText("Other route");
-            await waitFor(() => expect(screen.queryByText("Home route")).not.toBeInTheDocument());
+            await vi.waitFor(() =>
+                expect(screen.queryByText("Home route")).not.toBeInTheDocument()
+            );
         });
 
         it("falls back to the home route for a path that has no route", async () => {
@@ -92,7 +101,9 @@ describe("App", () => {
             goTo("/no-such-page");
 
             await screen.findByText("Home route");
-            await waitFor(() => expect(screen.queryByText("Other route")).not.toBeInTheDocument());
+            await vi.waitFor(() =>
+                expect(screen.queryByText("Other route")).not.toBeInTheDocument()
+            );
         });
 
         it("shows a loading message instead of the old page while the next route is loading", async () => {
@@ -102,11 +113,15 @@ describe("App", () => {
             goTo("/slow");
 
             await screen.findByText("Loading...");
-            await waitFor(() => expect(screen.queryByText("Home route")).not.toBeInTheDocument());
+            await vi.waitFor(() =>
+                expect(screen.queryByText("Home route")).not.toBeInTheDocument()
+            );
 
-            slowRoute.resolve();
+            slowRoute.gate.resolve();
             await screen.findByText("Other route");
-            await waitFor(() => expect(screen.queryByText("Loading...")).not.toBeInTheDocument());
+            await vi.waitFor(() =>
+                expect(screen.queryByText("Loading...")).not.toBeInTheDocument()
+            );
         });
 
         it("logs and keeps the current page when a route fails to load", async () => {
@@ -118,7 +133,9 @@ describe("App", () => {
             await vi.waitFor(() =>
                 expect(Logger.error).toHaveBeenCalledWith("Failed to load route", expect.any(Error))
             );
-            await waitFor(() => expect(screen.queryByText("Loading...")).not.toBeInTheDocument());
+            await vi.waitFor(() =>
+                expect(screen.queryByText("Loading...")).not.toBeInTheDocument()
+            );
             await screen.findByText("Home route");
         });
     });
@@ -225,7 +242,7 @@ describe("App", () => {
 
             await user.click(screen.getByText("Close", { exact: true }));
 
-            await waitFor(() => expect(modalTitle()).not.toBeInTheDocument());
+            await vi.waitFor(() => expect(modalTitle()).not.toBeInTheDocument());
             expect(settings.save).toHaveBeenCalled();
         });
     });
