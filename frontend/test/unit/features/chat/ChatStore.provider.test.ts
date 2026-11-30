@@ -18,8 +18,6 @@ import { createStore, installChatStoreHooks, transcript } from "@test/utils/chat
 import { createTestLLMConfig } from "@test/utils/settings";
 import { muteLogger } from "@test/utils/logger";
 
-vi.mock("@/lib/parsers/magicPatternParser", () => import("@test/utils/mock/magicPatternParser"));
-
 installChatStoreHooks();
 
 describe("provider selection", () => {

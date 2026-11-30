@@ -12,8 +12,6 @@ import {
     transcript,
 } from "@test/utils/chatStoreHarness";
 
-vi.mock("@/lib/parsers/magicPatternParser", () => import("@test/utils/mock/magicPatternParser"));
-
 installChatStoreHooks();
 
 describe("chat management", () => {

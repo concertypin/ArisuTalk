@@ -3,29 +3,83 @@
  * @fileoverview Message generation of `ChatStore`: sending, aborting and regenerating, including system prompt, group context and hooks.
  */
 import { describe, it, expect, vi } from "vitest";
-import { SystemMessage } from "@langchain/core/messages";
+import { SystemMessage, type BaseMessage } from "@langchain/core/messages";
 import { characterStore } from "@/features/character/stores/characterStore.svelte";
 import { personaStore } from "@/features/persona/stores/personaStore.svelte";
+import type { ChatStore } from "@/features/chat/stores/chatStore.svelte";
+import { ChatProvider } from "@/lib/interfaces";
+import { MockChatProvider } from "@/lib/providers/chat/MockChatProvider";
 import { hookService } from "@/lib/services/HookService";
 import { Logger } from "@common/logger/Logger";
 import { createTestCharacter } from "@test/utils/character";
 import { createTestMessage } from "@test/utils/message";
 import { createTestPersona } from "@test/utils/persona";
 import {
-    ScriptedProvider,
     createStore,
     installChatStoreHooks,
     openChat,
-    replying,
-    textOf,
     transcript,
-    useProvider,
 } from "@test/utils/chatStoreHarness";
 import { muteLogger } from "@test/utils/logger";
 
-vi.mock("@/lib/parsers/magicPatternParser", () => import("@test/utils/mock/magicPatternParser"));
-
 installChatStoreHooks();
+
+/** Provider test double standing in for the network: records what it received and runs a script. */
+class ScriptedProvider extends ChatProvider<"MOCK"> {
+    id = "scripted";
+    name = "Scripted";
+    description = "Scripted test provider";
+    /** Message lists passed to `stream`, one entry per call. */
+    readonly received: BaseMessage[][] = [];
+    /** How many times `abort` was called. */
+    abortCalls = 0;
+
+    constructor(private readonly script: () => AsyncGenerator<string, void, unknown>) {
+        super();
+    }
+    async disconnect(): Promise<void> {}
+    async generate(): Promise<string> {
+        return "";
+    }
+    async *stream(messages: BaseMessage[]): AsyncGenerator<string, void, unknown> {
+        this.received.push(messages);
+        yield* this.script();
+    }
+    abort(): void {
+        this.abortCalls++;
+    }
+    isReady(): boolean {
+        return true;
+    }
+}
+
+/**
+ * Provider that streams the given chunks.
+ * @param chunks - Chunks to yield, in order.
+ */
+function replying(...chunks: string[]): ScriptedProvider {
+    return new ScriptedProvider(async function* () {
+        yield* chunks;
+    });
+}
+
+/**
+ * Text content of a LangChain message.
+ * @param message - The message to read.
+ */
+function textOf(message: BaseMessage): string {
+    return typeof message.content === "string" ? message.content : JSON.stringify(message.content);
+}
+
+/**
+ * Installs a scripted provider into the store through the public `setProvider` API.
+ * @param store - Store to configure.
+ * @param provider - Provider the store connects to next.
+ */
+async function useProvider(store: ChatStore, provider: ScriptedProvider): Promise<void> {
+    vi.spyOn(MockChatProvider.factory, "connect").mockResolvedValueOnce(provider);
+    await store.setProvider("MOCK", {});
+}
 
 describe("sending messages", () => {
     it("sendMessage shows partial text while the reply is still streaming", async () => {

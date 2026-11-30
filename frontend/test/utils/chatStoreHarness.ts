@@ -4,64 +4,21 @@
  * Real stores (settings, characters, personas), the real `MockChatProvider` and the real provider
  * classes are used. Only the true boundaries are replaced: storage by an in-memory adapter that
  * honors the adapter contract, the hook worker by a spy on `hookService.process` (in the tests that
- * need it), and the LLM network by a scripted `ChatProvider`.
+ * need it), and the LLM network by the Mock provider or a scripted `ChatProvider`.
  *
- * A test file using this harness must:
- * - start with `// @vitest-environment jsdom`,
- * - mock `@/lib/parsers/magicPatternParser` (the real one spins up a QuickJS web worker), and
- * - call `installChatStoreHooks()` once at the top level.
+ * A test file using this harness must start with `// @vitest-environment jsdom` and call
+ * `installChatStoreHooks()` once at the top level. The magic pattern parser is not mocked: it returns
+ * early for text without `{|`, so fixtures must not contain patterns or the tests would need a worker.
  */
 import { vi, beforeAll, beforeEach, afterEach } from "vitest";
-import type { BaseMessage } from "@langchain/core/messages";
 import type { Message } from "@arisutalk/character-spec/v0/Character/Message";
 import { ChatStore } from "@/features/chat/stores/chatStore.svelte";
 import { characterStore } from "@/features/character/stores/characterStore.svelte";
 import { personaStore } from "@/features/persona/stores/personaStore.svelte";
 import { settings } from "@/lib/stores/settings.svelte";
-import { ChatProvider } from "@/lib/interfaces";
-import { MockChatProvider } from "@/lib/providers/chat/MockChatProvider";
 import { InMemoryChatAdapter } from "@test/utils/mock/InMemoryChatAdapter";
 import { resetSettingsState } from "@test/utils/settings";
 import { muteLogger } from "@test/utils/logger";
-
-/** Provider test double standing in for the network: records what it received and runs a script. */
-export class ScriptedProvider extends ChatProvider<"MOCK"> {
-    id = "scripted";
-    name = "Scripted";
-    description = "Scripted test provider";
-    /** Message lists passed to `stream`, one entry per call. */
-    readonly received: BaseMessage[][] = [];
-    /** How many times `abort` was called. */
-    abortCalls = 0;
-
-    constructor(private readonly script: () => AsyncGenerator<string, void, unknown>) {
-        super();
-    }
-    async disconnect(): Promise<void> {}
-    async generate(): Promise<string> {
-        return "";
-    }
-    async *stream(messages: BaseMessage[]): AsyncGenerator<string, void, unknown> {
-        this.received.push(messages);
-        yield* this.script();
-    }
-    abort(): void {
-        this.abortCalls++;
-    }
-    isReady(): boolean {
-        return true;
-    }
-}
-
-/**
- * Provider that streams the given chunks.
- * @param chunks - Chunks to yield, in order.
- */
-export function replying(...chunks: string[]): ScriptedProvider {
-    return new ScriptedProvider(async function* () {
-        yield* chunks;
-    });
-}
 
 /**
  * `[role, text]` pairs of messages, for compact assertions.
@@ -69,14 +26,6 @@ export function replying(...chunks: string[]): ScriptedProvider {
  */
 export function transcript(messages: Message[]): [string, unknown][] {
     return messages.map((m) => [m.role, m.content.data]);
-}
-
-/**
- * Text content of a LangChain message.
- * @param message - The message to read.
- */
-export function textOf(message: BaseMessage): string {
-    return typeof message.content === "string" ? message.content : JSON.stringify(message.content);
 }
 
 /**
@@ -88,16 +37,6 @@ export async function createStore(adapter = new InMemoryChatAdapter()) {
     await store.initPromise;
     await store.setProvider("MOCK", { mockDelay: 0, responses: ["Reply"] });
     return { store, adapter };
-}
-
-/**
- * Installs a scripted provider into the store through the public `setProvider` API.
- * @param store - Store to configure.
- * @param provider - Provider the store connects to next.
- */
-export async function useProvider(store: ChatStore, provider: ScriptedProvider): Promise<void> {
-    vi.spyOn(MockChatProvider.factory, "connect").mockResolvedValueOnce(provider);
-    await store.setProvider("MOCK", {});
 }
 
 /**
