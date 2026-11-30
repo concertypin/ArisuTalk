@@ -132,6 +132,41 @@ describe("BranchViewer branched messages", () => {
         expect(stored?.branchFromId).toBe(`${chatId}-m1`);
         expect(stored?.branchRootId).toBe(`${chatId}-m1`);
     });
+
+    test("shows the copied history of a chat made by branching, without Branch badges", async () => {
+        const sourceId = await seedChat();
+        await seedMessages(sourceId, [
+            { role: "user", text: "첫 질문" },
+            { role: "assistant", text: "첫 답변" },
+            { role: "user", text: "분기 뒤 질문" },
+        ]);
+        // Every copied message, the branch point included, gets the branch point as branchFromId.
+        const branchId = await chatStore.branchChat(`${sourceId}-m2`);
+        await chatStore.setActiveChat(branchId);
+
+        render(BranchViewer, { props: { chatId: branchId, onClose: vi.fn() } });
+
+        screen.getByText("첫 질문");
+        screen.getByText("첫 답변");
+        expect(screen.queryByText("분기 뒤 질문")).not.toBeInTheDocument();
+        expect(screen.queryByText("No messages yet.")).not.toBeInTheDocument();
+        expect(screen.queryByText("Branch", { exact: true })).not.toBeInTheDocument();
+    });
+
+    test("keeps a message that names itself as its branch point as a root", async () => {
+        const chatId = await seedChat();
+        await chatStore.setActiveChat(chatId);
+        const selfReferencing: ChatMessage = {
+            ...createTestMessage({ id: "self", chatId, text: "자기 자신에서 분기" }),
+            branchFromId: "self",
+        };
+        chatStore.activeMessages.push(selfReferencing);
+
+        render(BranchViewer, { props: { chatId, onClose: vi.fn() } });
+
+        screen.getByText("자기 자신에서 분기");
+        expect(screen.queryByText("Branch", { exact: true })).not.toBeInTheDocument();
+    });
 });
 
 describe("BranchViewer branch navigation", () => {
