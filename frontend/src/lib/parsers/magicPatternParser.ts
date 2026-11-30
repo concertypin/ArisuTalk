@@ -87,7 +87,7 @@ function buildSandboxCode(
             `  const pos = (i) => Math.min(len - 1, Math.max(0, i < 0 ? -i - 1 : len - 1 - i));`,
             `  const from = pos(a);`,
             `  const to = pos(b);`,
-            `  return from > to ?_messages.slice(to, from + 1).reverse() : _messages.slice(from, to + 1);`,
+            `  return from > to ? _messages.slice(to, from + 1).reverse() : _messages.slice(from, to + 1);`,
             `};`,
         ].join("\n"),
         code,
