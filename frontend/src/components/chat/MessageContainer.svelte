@@ -15,12 +15,15 @@
         activeChat?: LocalChat;
     } = $props();
 
+    /** A string, so reloading the chat list (new objects with the same ids) is not a chat switch. */
+    let activeChatId = $derived(activeChat?.id);
+
     /**
-     * The message being edited. An edit belongs to one chat: switching chats recomputes this
-     * writable derived to `null`, so coming back never reopens an editor with an empty draft.
+     * The message being edited. Writable: set while editing, and reset to `null` when
+     * `activeChatId` changes, because an edit belongs to one chat.
      */
     let editingMessageId = $derived.by((): string | null => {
-        void activeChat?.id;
+        void activeChatId;
         return null;
     });
 
