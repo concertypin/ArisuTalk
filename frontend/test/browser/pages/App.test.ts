@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen } from "@testing-library/svelte";
+import { render, screen, waitFor } from "@testing-library/svelte";
 import { userEvent } from "@testing-library/user-event";
 import App from "@/App.svelte";
 import { settings } from "@/lib/stores/settings.svelte";
@@ -87,9 +87,7 @@ describe("App", () => {
             goTo("/other");
 
             await screen.findByText("Other route");
-            await vi.waitFor(() =>
-                expect(screen.queryByText("Home route")).not.toBeInTheDocument()
-            );
+            await waitFor(() => expect(screen.queryByText("Home route")).not.toBeInTheDocument());
         });
 
         it("falls back to the home route for a path that has no route", async () => {
@@ -101,9 +99,7 @@ describe("App", () => {
             goTo("/no-such-page");
 
             await screen.findByText("Home route");
-            await vi.waitFor(() =>
-                expect(screen.queryByText("Other route")).not.toBeInTheDocument()
-            );
+            await waitFor(() => expect(screen.queryByText("Other route")).not.toBeInTheDocument());
         });
 
         it("shows a loading message instead of the old page while the next route is loading", async () => {
@@ -113,15 +109,11 @@ describe("App", () => {
             goTo("/slow");
 
             await screen.findByText("Loading...");
-            await vi.waitFor(() =>
-                expect(screen.queryByText("Home route")).not.toBeInTheDocument()
-            );
+            await waitFor(() => expect(screen.queryByText("Home route")).not.toBeInTheDocument());
 
             slowRoute.gate.resolve();
             await screen.findByText("Other route");
-            await vi.waitFor(() =>
-                expect(screen.queryByText("Loading...")).not.toBeInTheDocument()
-            );
+            await waitFor(() => expect(screen.queryByText("Loading...")).not.toBeInTheDocument());
         });
 
         it("logs and keeps the current page when a route fails to load", async () => {
@@ -133,9 +125,7 @@ describe("App", () => {
             await vi.waitFor(() =>
                 expect(Logger.error).toHaveBeenCalledWith("Failed to load route", expect.any(Error))
             );
-            await vi.waitFor(() =>
-                expect(screen.queryByText("Loading...")).not.toBeInTheDocument()
-            );
+            await waitFor(() => expect(screen.queryByText("Loading...")).not.toBeInTheDocument());
             await screen.findByText("Home route");
         });
     });
@@ -242,7 +232,7 @@ describe("App", () => {
 
             await user.click(screen.getByText("Close", { exact: true }));
 
-            await vi.waitFor(() => expect(modalTitle()).not.toBeInTheDocument());
+            await waitFor(() => expect(modalTitle()).not.toBeInTheDocument());
             expect(settings.save).toHaveBeenCalled();
         });
     });
