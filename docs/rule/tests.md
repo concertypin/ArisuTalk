@@ -305,7 +305,7 @@ Helpers in `test/utils/` do the change and register the cleanup for you, so the 
 - `logger.ts`: `muteLogger('error', 'warn')` silences expected logs and returns the spies; `captureLogs()` collects what the `Logger` emitted (a muted level is not collected).
 - `dialog.ts`: `stubConfirm(true)` answers `window.confirm`, which `test/setup.ts` bans.
 - `chatEnvironment.ts`: `resetChatProvider()` drops the provider the `chatStore` picked.
-- `mock/`: `vi.mock('comlink', () => import('@test/utils/mock/comlink'))` (or `importComlinkWithoutExpose()` from the same file to keep the rest of comlink real), the same for `magicPatternParser`, `createMockChatModel()` with `lastChatModelOptions()` / `resetChatModelOptions()` for the LangChain providers, and `createMockAssetStorage()` / `createMockCharacterAdapter()`.
+- `mock/`: `vi.mock('comlink', () => import('@test/utils/mock/comlink'))` (or `importComlinkWithoutExpose()` from the same file to keep the rest of comlink real), `createMockChatModel()` with `lastChatModelOptions()` / `resetChatModelOptions()` for the LangChain providers, and `createMockAssetStorage()` / `createMockCharacterAdapter()`.
 
 ## Documentation
 
