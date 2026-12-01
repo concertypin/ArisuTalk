@@ -268,7 +268,7 @@ Do not write tests that only exercise a library: a zod enum accepts one of its v
 
 Use `.concurrent` only for tests that share no state: no global spies or stubs (`vi.spyOn(globalThis, "fetch")`, `vi.stubGlobal`, `localStorage`), no shared stores or singletons, no `let` variable assigned in a `beforeEach`, no module-level mock objects whose calls are asserted. Concurrent tests interleave at every `await`, so any shared state is a race. Put `.concurrent` in one place only: on the `describe`, or on each `test`, not both.
 
-Exception: tests whose bodies are fully synchronous (no `await`) cannot interleave, so they may share state if each test sets up the state it reads at its start (for example `test/unit/lib/theme.test.ts`, which stubs its own `matchMedia`). Drop `.concurrent` as soon as such a test gains an `await`.
+Exception: tests whose bodies are fully synchronous (no `await`) cannot interleave, so they may share state if each test sets up the state it reads at its start. Drop `.concurrent` as soon as such a test gains an `await`.
 
 `beforeEach` and `afterEach` hooks are not part of the synchronous body, so the exception does not cover state set there: all hooks finish first and every body then sees the last one's result, so build such state inside the test (see `test/unit/workers/scripting/IsolatedStorage.test.ts`). In a `.concurrent` test, use the `onTestFinished` from the test context (`it('...', ({ onTestFinished }) => {})`), because the global one cannot tell concurrent tests apart. A test that triggers a dynamic `import()` of a `vi.mock`ed package stays sequential (the LangChain provider tests): concurrent ones loaded the real package and sent real requests.
 
@@ -297,9 +297,9 @@ it('does not write the pin list', () => {
 });
 ```
 
-Helpers in `test/utils/` do the change and register the cleanup for you, so the test needs no `afterEach`. They are for tests that run one at a time; a `.concurrent` test uses the `onTestFinished` of its own test context.
+Helpers in `test/utils/` do the change and register the cleanup for you, so the test needs no `afterEach`. A global is shared by every test in the file, so these helpers are for tests that run one at a time, not for `.concurrent` tests.
 
-- `globals.ts`: `stubGlobalForTest(name, value)`, `stubLocalStorage()`, `createFailingStorage('setItem')` (a storage method throws, as with blocked site data or a full quota), `stubGlobalGetter('localStorage', () => { throw ... })`, `withoutGlobal('matchMedia')`. Use these, not `Object.defineProperty(window, ...)` or `Reflect.deleteProperty(window, ...)`, which leave the change behind. `stubGlobalForTest` and `withoutGlobal` take the `onTestFinished` of a `.concurrent` test's context as a last argument.
+- `globals.ts`: `stubGlobalForTest(name, value)`, `stubLocalStorage()`, `createFailingStorage('setItem')` (a storage method throws, as with blocked site data or a full quota), `stubGlobalGetter('localStorage', () => { throw ... })`, `withoutGlobal('matchMedia')`. Use these, not `Object.defineProperty(window, ...)` or `Reflect.deleteProperty(window, ...)`, which leave the change behind.
 - `localStorageMock.ts`: `createLocalStorageMock()`, the in-memory storage behind `stubLocalStorage()`.
 - `fetch.ts`: `stubFetch()`, `stubPhonebookEnv()`, `requestAt(fetchMock, index)`, `jsonResponse(body, status)`.
 - `logger.ts`: `muteLogger('error', 'warn')` silences expected logs and returns the spies; `captureLogs()` collects what the `Logger` emitted (a muted level is not collected).

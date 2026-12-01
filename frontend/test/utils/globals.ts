@@ -1,25 +1,19 @@
 /**
  * @fileoverview Helpers that change a global for one test and put it back when the test finishes.
- * They register the cleanup themselves, so the test needs no `afterEach`. Use them in tests that run
- * one at a time: in a `.concurrent` test, use the `onTestFinished` of the test context instead.
+ * They register the cleanup themselves, so the test needs no `afterEach`. A global is shared by every
+ * test in the file, so use them only in tests that run one at a time, not in `.concurrent` ones.
  */
-import { onTestFinished, vi, type MockInstance, type TestContext } from "vitest";
+import { onTestFinished, vi, type MockInstance } from "vitest";
 import { createLocalStorageMock } from "@test/utils/localStorageMock";
 
 /**
  * Replaces a global for the current test.
  * @param name - The global's name, such as `"fetch"`.
  * @param value - What to put there.
- * @param onFinished - Registers the cleanup. A `.concurrent` test passes the `onTestFinished` of its own
- * context, because the global one cannot tell concurrent tests apart.
  */
-export function stubGlobalForTest(
-    name: string | symbol | number,
-    value: unknown,
-    onFinished: TestContext["onTestFinished"] = onTestFinished
-): void {
+export function stubGlobalForTest(name: string | symbol | number, value: unknown): void {
     vi.stubGlobal(name, value);
-    onFinished(() => {
+    onTestFinished(() => {
         vi.unstubAllGlobals();
     });
 }
@@ -28,15 +22,11 @@ export function stubGlobalForTest(
  * Removes a global, so `name in globalThis` is false, and puts it back when the test finishes.
  * `vi.stubGlobal(name, undefined)` is not enough for code that checks with `in`.
  * @param name - The global's name, such as `"matchMedia"`.
- * @param onFinished - Registers the cleanup. A `.concurrent` test passes the `onTestFinished` of its own context.
  */
-export function withoutGlobal(
-    name: string,
-    onFinished: TestContext["onTestFinished"] = onTestFinished
-): void {
+export function withoutGlobal(name: string): void {
     const original = Object.getOwnPropertyDescriptor(globalThis, name);
     Reflect.deleteProperty(globalThis, name);
-    onFinished(() => {
+    onTestFinished(() => {
         if (original) Object.defineProperty(globalThis, name, original);
     });
 }
