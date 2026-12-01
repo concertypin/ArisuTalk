@@ -120,8 +120,29 @@
         }
     }
 
-    function onClose() {
+    /** Saves the edited character now. */
+    async function saveCharacter() {
+        if (!editingCharacter) return;
+
+        const index = characterStore.characters.findIndex((c) => c.id === editingCharacter.id);
+        if (index === -1) return;
+
+        // Extract ID before logging to avoid DataCloneError with Svelte proxies
+        const characterId = editingCharacter.id;
+        await characterStore.update(index, editingCharacter);
+        Logger.structured("character.autosave", { characterId });
+    }
+
+    /** Runs a pending autosave right away, so an edit made just before closing is not lost. */
+    function flushAutosave() {
+        if (!saveTimeout) return;
+
         cancelAutosave();
+        saveCharacter().catch((err) => Logger.error("Character autosave failed", err));
+    }
+
+    function onClose() {
+        flushAutosave();
 
         appContext.characterSettingsOpen = false;
         appContext.editingCharacter = null;
@@ -139,27 +160,10 @@
     function triggerAutosave() {
         if (!editingCharacter) return;
 
-        if (saveTimeout) {
-            clearTimeout(saveTimeout);
-        }
-
+        cancelAutosave();
         saveTimeout = setTimeout(() => {
-            // IIFE to suppress eslint complaint about ()=>Promise in setTimeout
-            void (async () => {
-                if (!editingCharacter) return;
-
-                const index = characterStore.characters.findIndex(
-                    (c) => c.id === editingCharacter.id
-                );
-                if (index !== -1) {
-                    // Extract ID before logging to avoid DataCloneError with Svelte proxies
-                    const characterId = editingCharacter.id;
-                    await characterStore.update(index, editingCharacter);
-                    Logger.structured("character.autosave", {
-                        characterId,
-                    });
-                }
-            })().catch((err) => Logger.error("Character autosave failed", err));
+            saveTimeout = null;
+            saveCharacter().catch((err) => Logger.error("Character autosave failed", err));
         }, 300);
     }
 

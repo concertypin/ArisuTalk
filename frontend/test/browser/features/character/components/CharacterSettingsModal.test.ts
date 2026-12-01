@@ -134,6 +134,33 @@ describe("CharacterSettingsModal Component", () => {
         expect(Logger.structured).toHaveBeenCalledWith("character.autosave", expect.anything());
     });
 
+    test("closing right after an edit saves it instead of dropping the pending autosave", async () => {
+        const user = userEvent.setup();
+        renderModal();
+
+        await fillText(user, screen.getByLabelText("Name", { exact: true }), "닫기 직전 이름");
+        // Close within the 300ms debounce, while the autosave is still pending.
+        await user.click(screen.getByText("Close", { exact: true }));
+
+        expect(characterStore.update).toHaveBeenCalledOnce();
+        expect(characterStore.update).toHaveBeenCalledWith(
+            0,
+            expect.objectContaining({ name: "닫기 직전 이름" })
+        );
+        // Negative check: the cancelled timer must not save a second time after the debounce.
+        await new Promise((r) => setTimeout(r, 500));
+        expect(characterStore.update).toHaveBeenCalledOnce();
+    });
+
+    test("closing without an edit does not save", async () => {
+        const user = userEvent.setup();
+        renderModal();
+
+        await user.click(screen.getByText("Close", { exact: true }));
+
+        expect(characterStore.update).not.toHaveBeenCalled();
+    });
+
     test("handles lorebook entry addition", async () => {
         const user = userEvent.setup();
         renderModal();
