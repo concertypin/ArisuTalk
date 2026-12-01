@@ -10,7 +10,7 @@
  * `installChatStoreHooks()` once at the top level. The magic pattern parser is not mocked: it returns
  * early for text without `{|`, so fixtures must not contain patterns or the tests would need a worker.
  */
-import { vi, beforeAll, beforeEach, afterEach } from "vitest";
+import { vi, beforeAll, beforeEach, afterEach, onTestFinished } from "vitest";
 import type { Message } from "@arisutalk/character-spec/v0/Character/Message";
 import { ChatStore } from "@/features/chat/stores/chatStore.svelte";
 import { characterStore } from "@/features/character/stores/characterStore.svelte";
@@ -28,17 +28,14 @@ export function transcript(messages: Message[]): [string, unknown][] {
     return messages.map((m) => [m.role, m.content.data]);
 }
 
-/** Stores created by the current test; the cleanup hook stops their settings watch. */
-const liveStores: ChatStore[] = [];
-
 /**
- * Constructs a store that is destroyed after the test, so it stops reacting to settings changes
- * of later tests.
+ * Constructs a store that is destroyed when the test finishes, so it stops reacting to settings
+ * changes of later tests. Call it inside a test.
  * @param adapter - Adapter to back the store with.
  */
 export function newChatStore(adapter = new InMemoryChatAdapter()): ChatStore {
     const store = new ChatStore(adapter);
-    liveStores.push(store);
+    onTestFinished(() => store["destroy"]());
     return store;
 }
 
@@ -86,7 +83,6 @@ export function installChatStoreHooks(): void {
     });
 
     afterEach(() => {
-        for (const store of liveStores.splice(0)) store["destroy"]();
         vi.useRealTimers();
         vi.restoreAllMocks();
     });

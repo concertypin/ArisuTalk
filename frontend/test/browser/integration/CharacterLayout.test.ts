@@ -2,7 +2,7 @@
  * @fileoverview Styling guarantees of the character layout: the welcome screen buttons, the chat header
  * and the hover actions of a chat row. jsdom applies no CSS, so the classes that produce them are pinned.
  */
-import { test, expect, vi } from "vitest";
+import { test, expect } from "vitest";
 import { screen, within } from "@testing-library/svelte";
 import { userEvent } from "@testing-library/user-event";
 import { renderWithAppContext } from "@test/utils/appContext.svelte";
@@ -10,9 +10,6 @@ import CharacterLayoutTestWrapper from "@test/browser/wrappers/CharacterLayoutTe
 import { characterStore } from "@/features/character/stores/characterStore.svelte";
 import { createTestCharacter } from "@test/utils/character";
 import { installChatEnvironmentHooks, seedChat } from "@test/utils/chatEnvironment";
-
-// Keep the QuickJS scripting worker out of jsdom; the real parser is covered in test/unit.
-vi.mock("@/lib/parsers/magicPatternParser", () => import("@test/utils/mock/magicPatternParser"));
 
 installChatEnvironmentHooks();
 

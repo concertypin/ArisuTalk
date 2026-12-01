@@ -23,12 +23,16 @@ export type LoggerSpies<L extends MutableLogLevel> = {
     [K in L]: MockInstance<(typeof Logger)[K]>;
 };
 
-/** Narrows a spy map built from a list of levels to the record of exactly those levels. */
+/**
+ * Narrows a spy map to the record of the requested levels. An empty list stands for every level, as
+ * in {@link muteLogger}, so the check then covers all of them instead of none.
+ */
 function hasEveryLevel<L extends MutableLogLevel>(
     spies: Partial<LoggerSpies<MutableLogLevel>>,
     levels: readonly L[]
 ): spies is LoggerSpies<L> {
-    return levels.every((level) => level in spies);
+    const expected: readonly MutableLogLevel[] = levels.length > 0 ? levels : ALL_LEVELS;
+    return expected.every((level) => level in spies);
 }
 
 /**
