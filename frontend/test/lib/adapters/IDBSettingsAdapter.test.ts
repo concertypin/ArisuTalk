@@ -1,44 +1,31 @@
 import "fake-indexeddb/auto";
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { IDBSettingsAdapter } from "@/lib/adapters/storage/settings/IDBSettingsAdapter";
-import { getArisuDB } from "@/lib/adapters/storage/IndexedDBHelper";
-import { SettingsSchema } from "@/lib/types/IDataModel";
+import { createTestSettings } from "@test/utils/settings";
+import { useFreshArisuDb } from "@test/utils/idb";
 
-describe("DexieSettingsAdapter", () => {
-    let adapter: IDBSettingsAdapter;
-    const db = getArisuDB();
+describe("IDBSettingsAdapter", () => {
+    const adapter = new IDBSettingsAdapter();
+    useFreshArisuDb();
 
-    beforeEach(async () => {
-        await db.delete();
-        adapter = new IDBSettingsAdapter();
-        await adapter.init();
-    });
-    it("initializes adapter without throwing", () => {
-        // adapter.init() is completed in beforeEach; ensure adapter instance exists
-        expect(adapter).toBeDefined();
-    });
-    it("should save and retrieve settings", async () => {
-        const settings = SettingsSchema.parse({});
-        settings.theme = "dark";
-        settings.activePersonaId = "test-persona-id";
-        settings.advanced = { debug: false, experimental: false };
-        settings.llmConfigs = [];
-        settings.prompt = { generationPrompt: "You are a helpful assistant." };
-        await adapter.saveSettings(settings);
+    const defaults = {
+        advanced: { debug: false, experimental: false },
+        llmConfigs: [],
+        prompt: { generationPrompt: "You are a helpful assistant." },
+    };
+
+    it("returns the defaults when nothing is stored", async () => {
         const got = await adapter.getSettings();
-        expect(got.theme).toBe("dark");
-        expect(got.activePersonaId).toBe("test-persona-id");
-        expect(got.advanced).toEqual({ debug: false, experimental: false });
-        expect(got.llmConfigs).toEqual([]);
-        expect(got.prompt).toEqual({ generationPrompt: "You are a helpful assistant." });
+
+        expect(got).toMatchObject({ theme: "system", activePersonaId: null, ...defaults });
     });
 
-    it("should return default settings if none", async () => {
+    it("saves and retrieves settings, leaving the other fields at their defaults", async () => {
+        const longId = "persona-123".repeat(50);
+        await adapter.saveSettings(createTestSettings({ theme: "dark", activePersonaId: longId }));
+
         const got = await adapter.getSettings();
-        expect(got.theme).toBe("system");
-        expect(got.activePersonaId).toBeNull();
-        expect(got.advanced).toEqual({ debug: false, experimental: false });
-        expect(got.llmConfigs).toEqual([]);
-        expect(got.prompt).toEqual({ generationPrompt: "You are a helpful assistant." });
+
+        expect(got).toMatchObject({ theme: "dark", activePersonaId: longId, ...defaults });
     });
 });

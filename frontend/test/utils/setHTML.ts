@@ -14,7 +14,10 @@ const nativeSetHTML =
 /** Whether the browser has the HTML Sanitizer API. */
 export const hasNativeSetHTML = nativeSetHTML !== undefined;
 
-/** Puts `Element.prototype.setHTML` back the way it is now, after the current test. */
+/**
+ * Puts `Element.prototype.setHTML` back the way it is now, after the current test.
+ * Property descriptors here, not `vi.spyOn`: jsdom has no `setHTML`, and a spy needs a method to wrap.
+ */
 function restoreSetHTMLAfterTest() {
     const before = Object.getOwnPropertyDescriptor(Element.prototype, "setHTML");
     onTestFinished(() => {

@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach, type Mocked } from "vitest";
+import { describe, it, expect, vi, beforeEach, onTestFinished, type Mocked } from "vitest";
 import { OpFSAssetStorageAdapter } from "@/features/character/adapters/assetStorage/OpFSAssetStorageAdapter";
 import { IfNotExistBehavior } from "@/lib/interfaces";
 import { strictMock } from "@test/utils/strictObject";
+import { stubGlobalForTest } from "@test/utils/globals";
 
 describe("OpFSAssetStorageAdapter", () => {
     let adapter: OpFSAssetStorageAdapter;
@@ -19,9 +20,7 @@ describe("OpFSAssetStorageAdapter", () => {
             getDirectory: vi.fn().mockResolvedValue(mockRoot),
         };
         // Stub navigator.storage.getDirectory
-        vi.stubGlobal("navigator", {
-            storage,
-        });
+        stubGlobalForTest("navigator", { storage });
 
         adapter = new OpFSAssetStorageAdapter();
     });
@@ -87,12 +86,12 @@ describe("OpFSAssetStorageAdapter", () => {
         const createObjectURLSpy = vi
             .spyOn(URL, "createObjectURL")
             .mockReturnValue("blob:http://localhost/123");
+        onTestFinished(() => createObjectURLSpy.mockRestore());
 
         const testUrl = new URL("local://opfs/test.png");
         const result = await adapter.getAssetUrl(testUrl);
 
         expect(result).toBe("blob:http://localhost/123");
-        createObjectURLSpy.mockRestore();
     });
 
     it("should handle missing asset in getAssetBlob", async () => {

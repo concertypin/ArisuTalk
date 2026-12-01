@@ -1,60 +1,11 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, onTestFinished, vi } from "vitest";
 import { parseCharacter } from "@worker/cardparse/parse";
 import { exportCharacter } from "@worker/cardparse/encode";
-import { iterableToStream, readAll, setLogger } from "@worker/cardparse/shared";
-import type { createLogBridgeSender } from "@common/logger/LogBridge";
-import { CharacterSchema } from "@arisutalk/character-spec/v0/Character";
-
-// Helper to cast ReadableStream (from iterableToStream) to the typed version
-function asTypedStream(s: ReadableStream): ReadableStream<Uint8Array<ArrayBuffer>> {
-    return s as ReadableStream<Uint8Array<ArrayBuffer>>;
-}
-
-// Mock Comlink's transfer to return the value directly (no actual transfer in tests)
-vi.mock("comlink", async (importOriginal) => {
-    const actual = await importOriginal<typeof import("comlink")>();
-    return {
-        ...actual,
-        transfer: (value: unknown) => value,
-    };
-});
-
-// Minimal valid character matching CharacterSchema
-// Note: tokenLimit must be >= 1 (positiveInteger in schema), timeout must be >= 1
-function createTestCharacter(
-    overrides: Record<string, unknown> = {}
-): import("@arisutalk/character-spec/v0/Character").Character {
-    return CharacterSchema.parse({
-        specVersion: 0 as const,
-        id: crypto.randomUUID(),
-        name: "Test Character",
-        description: "A test character for cardparse tests",
-        avatarUrl: "",
-        assets: { assets: [] as never[] },
-        prompt: {
-            description: "",
-            authorsNote: "",
-            lorebook: { config: { tokenLimit: 1 }, data: [] as never[] },
-        },
-        executables: {
-            runtimeSetting: { mem: undefined, timeout: 3 },
-            replaceHooks: {
-                display: [] as never[],
-                input: [] as never[],
-                output: [] as never[],
-                request: [] as never[],
-            },
-        },
-        metadata: {
-            author: undefined,
-            license: "ARR",
-            version: undefined,
-            distributedOn: undefined,
-            additionalInfo: undefined,
-        },
-        ...overrides,
-    }) as import("@arisutalk/character-spec/v0/Character").Character;
-}
+import { iterableToStream, readAll } from "@worker/cardparse/shared";
+import { createLogBridgeSender, type LogBridgeReceiver } from "@common/logger/LogBridge";
+import { createTestCharacter } from "@test/utils/character";
+import { createTestAsset } from "@test/utils/asset";
+import { collectBytes } from "@test/utils/stream";
 
 describe.concurrent("CardParse Worker — parseCharacter", () => {
     it("should parse a valid exported character", async () => {
@@ -84,12 +35,11 @@ describe.concurrent("CardParse Worker — parseCharacter", () => {
             name: "Asset Test",
             assets: {
                 assets: [
-                    {
-                        id: "asset-1",
+                    createTestAsset({
                         name: "test.bin",
                         mimeType: "application/octet-stream",
                         data: assetData,
-                    },
+                    }),
                 ],
             },
         });
@@ -209,7 +159,7 @@ describe.concurrent("CardParse Worker — parseCharacter", () => {
 });
 
 describe.concurrent("CardParse Worker — shared utilities", () => {
-    describe.concurrent("iterableToStream", () => {
+    describe("iterableToStream", () => {
         it("should convert Uint8Array iterable to ReadableStream", async () => {
             const chunks = [
                 new Uint8Array([1, 2, 3]),
@@ -217,31 +167,67 @@ describe.concurrent("CardParse Worker — shared utilities", () => {
                 new Uint8Array([7, 8, 9]),
             ];
             const stream = iterableToStream(chunks);
-            const result = await readAll(asTypedStream(stream));
+            const result = await collectBytes(stream);
             expect(result).toEqual(new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9]));
         });
 
         it("should convert Blob iterable to ReadableStream", async () => {
             const blob = new Blob([new Uint8Array([10, 20, 30])]);
             const stream = iterableToStream([blob]);
-            const result = await readAll(asTypedStream(stream));
+            const result = await collectBytes(stream);
             expect(result).toEqual(new Uint8Array([10, 20, 30]));
         });
 
         it("should handle empty iterable", async () => {
             const stream = iterableToStream([]);
-            const result = await readAll(asTypedStream(stream));
+            const result = await collectBytes(stream);
             expect(result).toEqual(new Uint8Array([]));
         });
 
         it("should handle single empty Uint8Array", async () => {
             const stream = iterableToStream([new Uint8Array([])]);
-            const result = await readAll(asTypedStream(stream));
+            const result = await collectBytes(stream);
             expect(result).toEqual(new Uint8Array([]));
+        });
+
+        async function* chunksOf(...parts: Uint8Array[]) {
+            for (const part of parts) yield part;
+        }
+
+        it("streams every chunk of an async iterable in order", async () => {
+            const stream = iterableToStream([
+                chunksOf(new Uint8Array([1, 2]), new Uint8Array([3])),
+            ]);
+
+            expect(await collectBytes(stream)).toEqual(new Uint8Array([1, 2, 3]));
+        });
+
+        it("only exposes the viewed window of a chunk that is a subarray of a larger buffer", async () => {
+            const backing = new Uint8Array([0, 1, 2, 3, 4, 5]);
+            const view = new Uint8Array(backing.buffer, 2, 3);
+
+            const bytes = await collectBytes(iterableToStream([chunksOf(view)]));
+
+            expect(bytes).toEqual(new Uint8Array([2, 3, 4]));
+        });
+
+        it("keeps the order across mixed chunk kinds", async () => {
+            const stream = iterableToStream([
+                new Uint8Array([1]),
+                new Blob([new Uint8Array([2])]),
+                chunksOf(new Uint8Array([3]), new Uint8Array([4])),
+                new Uint8Array([5]),
+            ]);
+
+            expect(await collectBytes(stream)).toEqual(new Uint8Array([1, 2, 3, 4, 5]));
+        });
+
+        it("produces an empty stream for an async iterable without chunks", async () => {
+            expect(await collectBytes(iterableToStream([chunksOf()]))).toEqual(new Uint8Array([]));
         });
     });
 
-    describe.concurrent("readAll", () => {
+    describe("readAll", () => {
         it("should read entire stream into single Uint8Array", async () => {
             const stream = new ReadableStream<Uint8Array<ArrayBuffer>>({
                 start(controller) {
@@ -265,17 +251,28 @@ describe.concurrent("CardParse Worker — shared utilities", () => {
             expect(result).toEqual(new Uint8Array([]));
         });
     });
+});
 
-    describe.concurrent("setLogger", () => {
-        it("should set and return the logger", () => {
-            const mockLogger = {
-                debug: vi.fn(),
-                info: vi.fn(),
-                warn: vi.fn(),
-                error: vi.fn(),
-            } as unknown as ReturnType<typeof createLogBridgeSender>;
-            const result = setLogger(mockLogger);
-            expect(result).toBe(mockLogger);
+// `setLogger` replaces module state that `parseCharacter` reads, so it runs apart from the concurrent
+// suites and on its own copy of the modules, which leaves nothing behind.
+describe("CardParse Worker — setLogger", () => {
+    it("should send parse logs to the logger that was set", async () => {
+        vi.resetModules();
+        onTestFinished(() => {
+            vi.resetModules();
         });
+        const shared = await import("@worker/cardparse/shared");
+        const parse = await import("@worker/cardparse/parse");
+        const receiver = {
+            receiveLog: vi.fn<LogBridgeReceiver["receiveLog"]>(),
+            receiveStructuredLog: vi.fn<LogBridgeReceiver["receiveStructuredLog"]>(),
+        };
+        shared.setLogger(createLogBridgeSender(receiver));
+
+        await parse.parseCharacter(await exportCharacter(createTestCharacter()));
+
+        expect(receiver.receiveLog).toHaveBeenCalledWith(
+            expect.objectContaining({ level: "info", message: "Character parsed successfully" })
+        );
     });
 });

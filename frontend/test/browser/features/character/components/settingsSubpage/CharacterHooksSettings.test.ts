@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/svelte";
 import { userEvent } from "@testing-library/user-event";
 import { fillText } from "@test/utils/user";
 import { createTestCharacter } from "@test/utils/character";
+import { createTestHook } from "@test/utils/hook";
 import CharacterHooksSettings from "@/features/character/components/settingsSubpage/CharacterHooksSettings.svelte";
 import type { Character } from "@arisutalk/character-spec/v0/Character";
 
@@ -36,7 +37,6 @@ describe("CharacterHooksSettings Component", () => {
         const memInput = screen.getByLabelText(/Memory \(MB\)/i);
         const timeoutInput = screen.getByLabelText(/Timeout \(ms\)/i);
 
-        expect(memInput).toBeInTheDocument();
         expect(memInput).toHaveValue(null);
         expect(timeoutInput).toHaveValue(30000);
     });
@@ -56,7 +56,6 @@ describe("CharacterHooksSettings Component", () => {
         await user.click(screen.getByRole("checkbox"));
 
         const memInput = screen.getByLabelText(/Memory \(MB\)/i);
-        expect(memInput).toBeInTheDocument();
 
         await fillText(user, memInput, "1024");
         /* eslint-disable @typescript-eslint/no-unsafe-assignment */
@@ -75,17 +74,7 @@ describe("CharacterHooksSettings Component", () => {
     test("switches between hook tabs", async () => {
         const user = userEvent.setup();
         mockCharacter.executables.replaceHooks.input = [
-            {
-                input: "hi",
-                output: "hello",
-                meta: {
-                    type: "string",
-                    caseSensitive: false,
-                    priority: 0,
-                    isInputPatternScripted: false,
-                    isOutputScripted: false,
-                },
-            },
+            createTestHook({ input: "hi", output: "hello" }),
         ];
 
         render(CharacterHooksSettings, {
@@ -97,12 +86,12 @@ describe("CharacterHooksSettings Component", () => {
             },
         });
 
-        expect(screen.getByText("No display hooks.")).toBeInTheDocument();
+        screen.getByText("No display hooks.");
 
         const tab = screen.getByRole("tab", { name: /Input/i });
         await user.click(tab);
 
-        expect(screen.getByText("hi → hello")).toBeInTheDocument();
+        screen.getByText("hi → hello");
     });
 
     test("adds a new hook", async () => {
@@ -126,17 +115,7 @@ describe("CharacterHooksSettings Component", () => {
     test("edits a hook", async () => {
         const user = userEvent.setup();
         mockCharacter.executables.replaceHooks.display = [
-            {
-                input: "foo",
-                output: "bar",
-                meta: {
-                    type: "string",
-                    caseSensitive: false,
-                    priority: 0,
-                    isInputPatternScripted: false,
-                    isOutputScripted: false,
-                },
-            },
+            createTestHook({ input: "foo", output: "bar" }),
         ];
 
         render(CharacterHooksSettings, {
@@ -151,7 +130,6 @@ describe("CharacterHooksSettings Component", () => {
         await user.click(screen.getByText("foo → bar"));
 
         const inputField = screen.getByLabelText("Input Pattern");
-        expect(inputField).toBeInTheDocument();
         await fillText(user, inputField, "baz");
         /* eslint-disable @typescript-eslint/no-unsafe-assignment */
         expect(onChangeSpy).toHaveBeenCalledWith(
@@ -171,17 +149,7 @@ describe("CharacterHooksSettings Component", () => {
     test("deletes a hook", async () => {
         const user = userEvent.setup();
         mockCharacter.executables.replaceHooks.display = [
-            {
-                input: "hookToRemove",
-                output: "",
-                meta: {
-                    type: "string",
-                    caseSensitive: false,
-                    priority: 0,
-                    isInputPatternScripted: false,
-                    isOutputScripted: false,
-                },
-            },
+            createTestHook({ input: "hookToRemove", output: "" }),
         ];
 
         render(CharacterHooksSettings, {
@@ -195,9 +163,7 @@ describe("CharacterHooksSettings Component", () => {
 
         await user.click(screen.getByText("hookToRemove → (empty)"));
 
-        const delBtn = screen.getByRole("button", { name: /Delete/i });
-        expect(delBtn).toBeInTheDocument();
-        await user.click(delBtn);
+        await user.click(screen.getByRole("button", { name: /Delete/i }));
 
         expect(onChangeSpy).toHaveBeenCalledWith(
             expect.objectContaining({
@@ -215,17 +181,7 @@ describe("CharacterHooksSettings Component", () => {
     test("handles regex type and case sensitive toggle", async () => {
         const user = userEvent.setup();
         mockCharacter.executables.replaceHooks.display = [
-            {
-                input: "test",
-                output: "",
-                meta: {
-                    type: "string",
-                    caseSensitive: false,
-                    priority: 0,
-                    isInputPatternScripted: false,
-                    isOutputScripted: false,
-                },
-            },
+            createTestHook({ input: "test", output: "" }),
         ];
 
         render(CharacterHooksSettings, {

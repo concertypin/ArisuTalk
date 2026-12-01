@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/svelte";
 import { userEvent } from "@testing-library/user-event";
 import CharacterCard from "@/features/character/components/CharacterCard.svelte";
 import type { Character } from "@arisutalk/character-spec/v0/Character";
+import { createTestCharacter } from "@test/utils/character";
 
 // Mock the opfsAdapter
 vi.mock("@/features/character/adapters/assetStorage/OpFSAssetStorageAdapter", () => ({
@@ -20,30 +21,7 @@ describe("CharacterCard Component", () => {
     const mockOnMove = vi.fn() satisfies (direction: 1 | -1) => void;
 
     beforeEach(() => {
-        mockCharacter = {
-            id: "char-1",
-            specVersion: 0,
-            name: "Test Character",
-            description: "A test character description",
-            avatarUrl: "https://example.com/avatar.png",
-            assets: { assets: [] },
-            prompt: {
-                description: "",
-                authorsNote: "",
-                lorebook: { config: { tokenLimit: 0 }, data: [] },
-            },
-            executables: {
-                runtimeSetting: { mem: undefined, timeout: 30000 },
-                replaceHooks: { display: [], input: [], output: [], request: [] },
-            },
-            metadata: {
-                author: undefined,
-                license: "",
-                version: undefined,
-                distributedOn: undefined,
-                additionalInfo: undefined,
-            },
-        };
+        mockCharacter = createTestCharacter();
 
         mockOnEdit.mockClear();
         mockOnDelete.mockClear();
@@ -61,11 +39,8 @@ describe("CharacterCard Component", () => {
             },
         });
 
-        const heading = screen.getByRole("heading", { name: "Test Character", level: 2 });
-        expect(heading).toBeInTheDocument();
-
-        const description = screen.getByText("A test character description");
-        expect(description).toBeInTheDocument();
+        screen.getByRole("heading", { name: mockCharacter.name, level: 2 });
+        screen.getByText(mockCharacter.description);
     });
 
     test("renders avatar image when avatarUrl is provided", () => {
@@ -78,9 +53,8 @@ describe("CharacterCard Component", () => {
             },
         });
 
-        const image = screen.getByRole("img", { name: "Test Character" });
-        expect(image).toBeInTheDocument();
-        expect(image).toHaveAttribute("src", "https://example.com/avatar.png");
+        const image = screen.getByRole("img", { name: mockCharacter.name });
+        expect(image).toHaveAttribute("src", mockCharacter.avatarUrl);
     });
 
     test("renders initials as fallback when no avatar", () => {
@@ -89,7 +63,7 @@ describe("CharacterCard Component", () => {
             avatarUrl: undefined,
         };
 
-        const { container } = render(CharacterCard, {
+        render(CharacterCard, {
             props: {
                 character: characterWithoutAvatar,
                 onEdit: mockOnEdit,
@@ -98,10 +72,20 @@ describe("CharacterCard Component", () => {
             },
         });
 
-        // Search specifically for the initials container
-        const initials = container.querySelector(".text-4xl.font-bold");
-        expect(initials).toBeTruthy();
-        expect(initials?.textContent?.trim()).toBe("TE");
+        screen.getByText(mockCharacter.name.slice(0, 2));
+    });
+
+    test("upper-cases the initials of a Latin name", () => {
+        render(CharacterCard, {
+            props: {
+                character: createTestCharacter({ name: "anella", avatarUrl: undefined }),
+                onEdit: mockOnEdit,
+                onDelete: mockOnDelete,
+                onExport: mockOnExport,
+            },
+        });
+
+        expect(screen.getByText("AN", { exact: true })).toBeInTheDocument();
     });
 
     test("shows action buttons on hover", () => {
@@ -115,14 +99,9 @@ describe("CharacterCard Component", () => {
             },
         });
 
-        const editButton = screen.getByLabelText("Edit");
-        expect(editButton).toBeInTheDocument();
-
-        const deleteButton = screen.getByLabelText("Delete");
-        expect(deleteButton).toBeInTheDocument();
-
-        const exportButton = screen.getByLabelText("Export");
-        expect(exportButton).toBeInTheDocument();
+        screen.getByRole("button", { name: "Edit" });
+        screen.getByRole("button", { name: "Delete" });
+        screen.getByRole("button", { name: "Export" });
     });
 
     test("calls onEdit when edit button is clicked", async () => {

@@ -1,6 +1,6 @@
 import { test, expect, vi } from "vitest";
-import { Logger } from "@common/logger/Logger";
 import { withoutSetHTML } from "@test/utils/setHTML";
+import { muteLogger } from "@test/utils/logger";
 
 const mocks = vi.hoisted(() => ({
     mount: vi.fn<() => void>(),
@@ -18,7 +18,7 @@ vi.mock("dompurify", () => ({
 
 test("logs and still mounts the app when the setHTML polyfill cannot be installed", async () => {
     withoutSetHTML();
-    const logError = vi.spyOn(Logger, "error").mockImplementation(() => undefined);
+    const logError = muteLogger("error").error;
 
     await import("@/main");
 

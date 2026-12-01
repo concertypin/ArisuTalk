@@ -3,10 +3,9 @@ import "fake-indexeddb/auto";
 // Now, do the rest
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { PersonaStore } from "@/features/persona/stores/personaStore.svelte";
-import { PersonaSchema, type Persona } from "@/features/persona/schema";
 import type { IPersonaStorageAdapter } from "@/lib/interfaces";
-import { createLocalStorageMock } from "@test/utils/localStorageMock";
-import { apply } from "@arisutalk/character-spec/utils";
+import { stubLocalStorage } from "@test/utils/globals";
+import { createTestPersona } from "@test/utils/persona";
 
 describe("PersonaStore", () => {
     let store: PersonaStore;
@@ -14,8 +13,7 @@ describe("PersonaStore", () => {
     let localStorageMock: Storage;
 
     beforeEach(() => {
-        localStorageMock = createLocalStorageMock(vi);
-        vi.stubGlobal("localStorage", localStorageMock);
+        localStorageMock = stubLocalStorage();
 
         // Create mock adapter
         mockAdapter = {
@@ -31,11 +29,7 @@ describe("PersonaStore", () => {
         store = new PersonaStore(mockAdapter);
     });
 
-    const validPersona: Persona = apply(PersonaSchema, {
-        id: "123e4567-e89b-12d3-a456-426614174000",
-        name: "Test Persona",
-        description: "A test description",
-    });
+    const validPersona = createTestPersona();
 
     it("should initialize with empty state", () => {
         expect(store.personas).toEqual([]);
@@ -137,9 +131,9 @@ describe("PersonaStore", () => {
     });
 
     it("should reorder personas by moving from one index to another", () => {
-        const personaA = apply(PersonaSchema, { ...validPersona, id: "id-a", name: "A" });
-        const personaB = apply(PersonaSchema, { ...validPersona, id: "id-b", name: "B" });
-        const personaC = apply(PersonaSchema, { ...validPersona, id: "id-c", name: "C" });
+        const personaA = createTestPersona({ id: "id-a", name: "A" });
+        const personaB = createTestPersona({ id: "id-b", name: "B" });
+        const personaC = createTestPersona({ id: "id-c", name: "C" });
 
         store.add(personaA);
         store.add(personaB);
@@ -156,8 +150,8 @@ describe("PersonaStore", () => {
     });
 
     it("should not reorder with invalid indices", () => {
-        const personaA = apply(PersonaSchema, { ...validPersona, id: "id-a", name: "A" });
-        const personaB = apply(PersonaSchema, { ...validPersona, id: "id-b", name: "B" });
+        const personaA = createTestPersona({ id: "id-a", name: "A" });
+        const personaB = createTestPersona({ id: "id-b", name: "B" });
 
         store.add(personaA);
         store.add(personaB);
@@ -174,8 +168,8 @@ describe("PersonaStore", () => {
     });
 
     it("should save persona order to localStorage on reorder", () => {
-        const personaA = apply(PersonaSchema, { ...validPersona, id: "id-a", name: "A" });
-        const personaB = apply(PersonaSchema, { ...validPersona, id: "id-b", name: "B" });
+        const personaA = createTestPersona({ id: "id-a", name: "A" });
+        const personaB = createTestPersona({ id: "id-b", name: "B" });
 
         store.add(personaA);
         store.add(personaB);
@@ -186,8 +180,8 @@ describe("PersonaStore", () => {
     });
 
     it("should restore order from localStorage on load", async () => {
-        const personaA = apply(PersonaSchema, { ...validPersona, id: "id-a", name: "A" });
-        const personaB = apply(PersonaSchema, { ...validPersona, id: "id-b", name: "B" });
+        const personaA = createTestPersona({ id: "id-a", name: "A" });
+        const personaB = createTestPersona({ id: "id-b", name: "B" });
 
         // Mock adapter to return the personas (load() uses adapter.getAllPersonas)
         vi.mocked(mockAdapter.getAllPersonas).mockResolvedValue([personaA, personaB]);

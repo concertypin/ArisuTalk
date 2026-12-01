@@ -1,8 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { LangChainBaseProvider } from "@/lib/providers/chat/LangChainBaseProvider";
-import { HumanMessage } from "@langchain/core/messages";
+import { AIMessageChunk, HumanMessage } from "@langchain/core/messages";
 import type { BaseChatModel } from "@langchain/core/language_models/chat_models";
+import { IterableReadableStream } from "@langchain/core/utils/stream";
+import { FakeChatModel } from "@langchain/core/utils/testing";
 import { Logger } from "@common/logger/Logger";
+import { muteLogger } from "@test/utils/logger";
 
 // Concrete implementation for testing
 class TestProvider extends LangChainBaseProvider<"MOCK"> {
@@ -11,9 +14,9 @@ class TestProvider extends LangChainBaseProvider<"MOCK"> {
     description = "Test Provider";
     client: BaseChatModel;
 
-    constructor(client: unknown) {
+    constructor(client: BaseChatModel) {
         super();
-        this.client = client as BaseChatModel;
+        this.client = client;
     }
 
     isReady() {
@@ -21,16 +24,135 @@ class TestProvider extends LangChainBaseProvider<"MOCK"> {
     }
 }
 
+/** A model whose `invoke` answers with the given message. */
+function modelReplying(message: AIMessageChunk): FakeChatModel {
+    const model = new FakeChatModel({});
+    vi.spyOn(model, "invoke").mockResolvedValue(message);
+    return model;
+}
+
+/** A model whose `stream` yields what `chunks` produces, given the abort signal of the request. */
+function modelStreaming(
+    chunks: (signal: AbortSignal | undefined) => AsyncGenerator<AIMessageChunk>
+): FakeChatModel {
+    const model = new FakeChatModel({});
+    vi.spyOn(model, "stream").mockImplementation(async (_input, options) =>
+        IterableReadableStream.fromAsyncGenerator(chunks(options?.signal))
+    );
+    return model;
+}
+
+/** Joins everything the provider streams. */
+async function streamText(provider: TestProvider): Promise<string> {
+    let text = "";
+    for await (const chunk of provider.stream([new HumanMessage("hi")])) text += chunk;
+    return text;
+}
+
 describe.concurrent("LangChainBaseProvider", () => {
-    beforeEach(() => {
-        vi.spyOn(Logger, "structured").mockImplementation(() => {});
+    it("disconnect does nothing (default implementation)", async () => {
+        const provider = new TestProvider(new FakeChatModel({}));
+        await expect(provider.disconnect()).resolves.toBeUndefined();
     });
 
+    it("generate returns string content", async () => {
+        const provider = new TestProvider(modelReplying(new AIMessageChunk("test response")));
+        const result = await provider.generate([new HumanMessage("hi")]);
+        expect(result).toBe("test response");
+    });
+
+    it("generate serializes non-string content as JSON", async () => {
+        const blocks = [{ type: "text", text: "data" }];
+        const provider = new TestProvider(modelReplying(new AIMessageChunk({ content: blocks })));
+        const result = await provider.generate([new HumanMessage("hi")]);
+        expect(result).toBe(JSON.stringify(blocks));
+    });
+
+    it("generate handles null/undefined content", async () => {
+        const provider = new TestProvider(
+            modelReplying(Object.assign(new AIMessageChunk(""), { content: null }))
+        );
+        const result = await provider.generate([new HumanMessage("hi")]);
+        expect(result).toBe("");
+    });
+
+    it("generate returns empty string on JSON error", async () => {
+        const circular: Record<string, unknown> = {};
+        circular.self = circular;
+        const provider = new TestProvider(
+            modelReplying(Object.assign(new AIMessageChunk(""), { content: circular }))
+        );
+        const result = await provider.generate([new HumanMessage("hi")]);
+        expect(result).toBe("");
+    });
+
+    it("stream yields chunks", async () => {
+        const provider = new TestProvider(
+            modelStreaming(async function* () {
+                yield new AIMessageChunk("chunk1");
+                yield new AIMessageChunk("chunk2");
+            })
+        );
+        expect(await streamText(provider)).toBe("chunk1chunk2");
+    });
+
+    it("stream serializes non-string chunk content as JSON", async () => {
+        const blocks = [{ type: "text", text: "part" }];
+        const provider = new TestProvider(
+            modelStreaming(async function* () {
+                yield new AIMessageChunk({ content: blocks });
+            })
+        );
+        expect(await streamText(provider)).toBe(JSON.stringify(blocks));
+    });
+
+    it("abort ends the stream without error and drops the chunks after it", async () => {
+        const provider = new TestProvider(
+            modelStreaming(async function* (signal) {
+                yield new AIMessageChunk("chunk1");
+                // The stream reads ahead, so wait until the consumer had the chance to abort. The timer only
+                // bounds the wait when nothing aborts.
+                await new Promise((resolve) => {
+                    signal?.addEventListener("abort", resolve, { once: true });
+                    setTimeout(resolve, 50);
+                });
+                // A real client throws this when the signal of its request is aborted.
+                if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+                yield new AIMessageChunk("chunk2");
+            })
+        );
+
+        const received: string[] = [];
+        for await (const chunk of provider.stream([new HumanMessage("hi")])) {
+            received.push(chunk);
+            provider.abort();
+        }
+
+        expect(received).toEqual(["chunk1"]);
+    });
+
+    it("stream rethrows non-abort errors", async () => {
+        const model = new FakeChatModel({});
+        vi.spyOn(model, "stream").mockRejectedValue(new Error("Network error"));
+        const provider = new TestProvider(model);
+
+        await expect(streamText(provider)).rejects.toThrow("Network error");
+    });
+
+    it("stream rethrows other DOMExceptions", async () => {
+        const model = new FakeChatModel({});
+        vi.spyOn(model, "stream").mockRejectedValue(new DOMException("Other error", "OtherError"));
+        const provider = new TestProvider(model);
+
+        await expect(streamText(provider)).rejects.toThrow("Other error");
+    });
+});
+
+// The Logger spy is global, so these tests run one at a time, each in its own group.
+describe("LangChainBaseProvider logging", () => {
     it("logs start and complete on generate", async () => {
-        const mockClient = {
-            invoke: vi.fn().mockResolvedValue({ content: "test response" }),
-        };
-        const provider = new TestProvider(mockClient);
+        muteLogger("structured");
+        const provider = new TestProvider(modelReplying(new AIMessageChunk("test response")));
         await provider.generate([new HumanMessage("hi")]);
 
         expect(Logger.structured).toHaveBeenCalledWith(
@@ -48,10 +170,10 @@ describe.concurrent("LangChainBaseProvider", () => {
     });
 
     it("logs error on generate failure", async () => {
-        const mockClient = {
-            invoke: vi.fn().mockRejectedValue(new Error("Fail")),
-        };
-        const provider = new TestProvider(mockClient);
+        muteLogger("structured");
+        const model = new FakeChatModel({});
+        vi.spyOn(model, "invoke").mockRejectedValue(new Error("Fail"));
+        const provider = new TestProvider(model);
         await expect(provider.generate([new HumanMessage("hi")])).rejects.toThrow("Fail");
 
         expect(Logger.structured).toHaveBeenCalledWith(
@@ -64,17 +186,14 @@ describe.concurrent("LangChainBaseProvider", () => {
     });
 
     it("logs start and complete on stream", async () => {
-        const mockClient = {
-            stream: vi.fn().mockImplementation(async function* () {
-                yield { content: "chunk" };
-            }),
-        };
-        const provider = new TestProvider(mockClient);
-        const generator = provider.stream([new HumanMessage("hi")]);
+        muteLogger("structured");
+        const provider = new TestProvider(
+            modelStreaming(async function* () {
+                yield new AIMessageChunk("chunk");
+            })
+        );
 
-        for await (const _ of generator) {
-            /* consume */
-        }
+        await streamText(provider);
 
         expect(Logger.structured).toHaveBeenCalledWith(
             "llm.request.start",
@@ -88,148 +207,5 @@ describe.concurrent("LangChainBaseProvider", () => {
                 provider: "MOCK",
             })
         );
-    });
-
-    it("disconnect does nothing (default implementation)", async () => {
-        const provider = new TestProvider({});
-        await expect(provider.disconnect()).resolves.toBeUndefined();
-    });
-
-    it("generate returns string content", async () => {
-        const mockClient = {
-            invoke: vi.fn().mockResolvedValue({ content: "test response" }),
-        };
-        const provider = new TestProvider(mockClient);
-        const result = await provider.generate([new HumanMessage("hi")]);
-        expect(result).toBe("test response");
-    });
-
-    it("generate handles non-string content (e.g. JSON/objects)", async () => {
-        const mockClient = {
-            invoke: vi.fn().mockResolvedValue({ content: { some: "data" } }),
-        };
-        const provider = new TestProvider(mockClient);
-        const result = await provider.generate([new HumanMessage("hi")]);
-        expect(result).toBe('{"some":"data"}');
-    });
-
-    it("generate handles null/undefined content", async () => {
-        const mockClient = {
-            invoke: vi.fn().mockResolvedValue({ content: null }),
-        };
-        const provider = new TestProvider(mockClient);
-        const result = await provider.generate([new HumanMessage("hi")]);
-        expect(result).toBe("");
-    });
-
-    it("generate returns empty string on JSON error", async () => {
-        // oxlint-disable-next-line typescript/no-explicit-any
-        const circular: any = {};
-
-        // oxlint-disable-next-line typescript/no-unsafe-assignment typescript/no-unsafe-member-access
-        circular.self = circular;
-        const mockClient = {
-            // oxlint-disable-next-line typescript/no-unsafe-assignment
-            invoke: vi.fn().mockResolvedValue({ content: circular }),
-        };
-        const provider = new TestProvider(mockClient);
-        const result = await provider.generate([new HumanMessage("hi")]);
-        expect(result).toBe("");
-    });
-
-    it("stream yields chunks", async () => {
-        const mockClient = {
-            stream: vi.fn().mockImplementation(async function* () {
-                yield { content: "chunk1" };
-                yield { content: "chunk2" };
-            }),
-        };
-        const provider = new TestProvider(mockClient);
-        const generator = provider.stream([new HumanMessage("hi")]);
-
-        let result = "";
-        for await (const chunk of generator) {
-            result += chunk;
-        }
-        expect(result).toBe("chunk1chunk2");
-    });
-
-    it("stream handles JSON chunks", async () => {
-        const mockClient = {
-            stream: vi.fn().mockImplementation(async function* () {
-                yield { content: { part: 1 } };
-            }),
-        };
-        const provider = new TestProvider(mockClient);
-        const generator = provider.stream([new HumanMessage("hi")]);
-
-        let result = "";
-        for await (const chunk of generator) {
-            result += chunk;
-        }
-        expect(result).toBe('{"part":1}');
-    });
-
-    it("abort cancels the stream", async () => {
-        const mockClient = {
-            stream: vi.fn().mockImplementation(async function* (
-                _msgs: unknown,
-                options: AbortController
-            ) {
-                if (options?.signal?.aborted) throw new DOMException("Aborted", "AbortError");
-                yield { content: "chunk1" };
-                // Simulate delay to allow abort to happen
-                await new Promise((r) => setTimeout(r, 10));
-
-                if (options?.signal?.aborted) throw new DOMException("Aborted", "AbortError");
-                yield { content: "chunk2" };
-            } satisfies Partial<BaseChatModel["stream"]>),
-        };
-        const provider = new TestProvider(mockClient);
-        const generator = provider.stream([new HumanMessage("hi")]);
-
-        const next = generator.next();
-        provider.abort();
-
-        // The first chunk might or might not come through depending on timing, but it should handle the abort error gracefully
-        try {
-            await next;
-            // consume rest
-            for await (const _ of generator) {
-                // do nothing
-            }
-        } catch {
-            // It might throw if we don't catch it inside, but the implementation catches AbortError
-        }
-        // If implementation is correct, it catches AbortError and returns, so the loop finishes cleanly or throws nothing.
-        expect(provider).toBeInstanceOf(TestProvider);
-    });
-
-    it("stream rethrows non-abort errors", async () => {
-        const mockClient = {
-            stream: vi.fn().mockRejectedValue(new Error("Network error")),
-        };
-        const provider = new TestProvider(mockClient);
-        const generator = provider.stream([new HumanMessage("hi")]);
-
-        await expect(async () => {
-            for await (const _ of generator) {
-                // do nothing
-            }
-        }).rejects.toThrow("Network error");
-    });
-
-    it("stream rethrows other DOMExceptions", async () => {
-        const mockClient = {
-            stream: vi.fn().mockRejectedValue(new DOMException("Other error", "OtherError")),
-        };
-        const provider = new TestProvider(mockClient);
-        const generator = provider.stream([new HumanMessage("hi")]);
-
-        await expect(async () => {
-            for await (const _ of generator) {
-                // do nothing
-            }
-        }).rejects.toThrow("Other error");
     });
 });

@@ -2,10 +2,7 @@
 
 import { describe, it, expect, onTestFinished, vi } from "vitest";
 
-// Mock Comlink before importing main.ts
-vi.mock("comlink", () => ({
-    expose: vi.fn(),
-}));
+vi.mock("comlink", () => import("@test/utils/mock/comlink"));
 
 import { api } from "@worker/scripting/main";
 

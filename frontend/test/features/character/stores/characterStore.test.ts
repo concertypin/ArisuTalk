@@ -1,15 +1,14 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
-import { describe, it, expect, beforeEach, onTestFinished, vi, type Mocked } from "vitest";
+import { describe, it, expect, beforeEach, onTestFinished, vi } from "vitest";
 import { CharacterStore } from "@/features/character/stores/characterStore.svelte";
-import type { ICharacterStorageAdapter } from "@/lib/interfaces";
 import type { Character } from "@arisutalk/character-spec/v0/Character";
-import { exampleCharacter } from "@/const/example_data";
 import { mockFile } from "@test/utils/mock/file";
+import { createMockCharacterAdapter } from "@test/utils/mock/characterAdapter";
 import { createTestCharacter } from "@test/utils/character";
 
 import { Logger } from "@common/logger/Logger";
-import { cloneDeep } from "lodash-es";
+import { muteLogger } from "@test/utils/logger";
 
 // Mock worker client
 // Use vi.hoisted() to ensure the mock function is available when vi.mock() is hoisted
@@ -28,18 +27,10 @@ vi.mock("@/lib/workers/workerClient", () => ({
     }),
 }));
 
-const mockAdapter: Mocked<ICharacterStorageAdapter> = {
-    init: vi.fn().mockResolvedValue(undefined),
-    getCharactersMetadata: vi.fn().mockResolvedValue([]),
-    getAllCharacters: vi.fn().mockResolvedValue([]),
-    saveCharacter: vi.fn().mockResolvedValue(undefined),
-    deleteCharacter: vi.fn().mockResolvedValue(undefined),
-    getCharacter: vi.fn().mockResolvedValue(undefined),
-};
-
-const defaultChar: Character = cloneDeep(exampleCharacter);
+const mockAdapter = createMockCharacterAdapter();
 
 // Shared fixtures. Tests only read them, so sharing them cannot leak state between tests.
+const defaultChar = createTestCharacter();
 const char1 = createTestCharacter({ id: "1", name: "One" });
 const char2 = createTestCharacter({ id: "2", name: "Two" });
 const char3 = createTestCharacter({ id: "3", name: "Three" });
@@ -50,8 +41,9 @@ describe("CharacterStore", () => {
     beforeEach(async () => {
         vi.clearAllMocks();
         localStorage.clear();
-        vi.spyOn(console, "error").mockImplementation(() => {});
-        vi.spyOn(Logger, "structured").mockImplementation(() => {});
+        const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+        onTestFinished(() => consoleError.mockRestore());
+        muteLogger("structured");
 
         // Reset default adapter behavior
         mockAdapter.init.mockResolvedValue(undefined);

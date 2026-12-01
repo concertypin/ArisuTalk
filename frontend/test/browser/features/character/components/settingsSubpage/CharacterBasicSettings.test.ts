@@ -4,19 +4,15 @@ import { userEvent } from "@testing-library/user-event";
 import { fillText } from "@test/utils/user";
 import CharacterBasicSettings from "@/features/character/components/settingsSubpage/CharacterBasicSettings.svelte";
 import type { Character } from "@arisutalk/character-spec/v0/Character";
-import type { IAssetStorageAdapter } from "@/lib/interfaces";
+import { createTestCharacter } from "@test/utils/character";
+import { createTestAsset } from "@test/utils/asset";
+import { createMockAssetStorage } from "@test/utils/mock/assetStorage";
 import { cloneDeep } from "lodash-es";
-import { Logger } from "@common/logger/Logger";
 import { characterStore } from "@/features/character/stores/characterStore.svelte";
+import { muteLogger } from "@test/utils/logger";
 
 // Mock the asset storage resolver
-const mockAssetStorage: IAssetStorageAdapter = {
-    init: vi.fn(async () => {}),
-    saveAsset: vi.fn(async (name: string) => new URL(`local://opfs/${name}`)),
-    getAssetUrl: vi.fn(async (url: URL) => `blob:mock-url-${url.pathname.split("/").pop()}`),
-    getAssetBlob: vi.fn(async () => new Blob()),
-    deleteAsset: vi.fn(async () => {}),
-};
+const mockAssetStorage = createMockAssetStorage();
 
 vi.mock("@/features/character/adapters/assetStorage/assetStorageResolver", () => ({
     getAssetStorage: () => mockAssetStorage,
@@ -28,35 +24,7 @@ describe("CharacterBasicSettings Component", () => {
 
     beforeEach(() => {
         onChangeSpy = vi.fn(() => {});
-        mockCharacter = {
-            id: "char-1",
-            specVersion: 0,
-            name: "Test Character",
-            description: "A test character",
-            avatarUrl: "",
-            assets: { assets: [] },
-            prompt: {
-                description: "",
-                authorsNote: "",
-                lorebook: { config: { tokenLimit: 0 }, data: [] },
-            },
-            executables: {
-                runtimeSetting: { mem: undefined, timeout: 30000 },
-                replaceHooks: {
-                    display: [],
-                    input: [],
-                    output: [],
-                    request: [],
-                },
-            },
-            metadata: {
-                author: "",
-                license: "",
-                version: "1.0.0",
-                distributedOn: "",
-                additionalInfo: "",
-            },
-        };
+        mockCharacter = createTestCharacter();
     });
 
     test("renders basic fields", () => {
@@ -69,18 +37,13 @@ describe("CharacterBasicSettings Component", () => {
             },
         });
 
-        expect(screen.getByLabelText("Name", { exact: true })).toBeInTheDocument();
-        expect(screen.getByLabelText("Description")).toBeInTheDocument();
+        screen.getByLabelText("Name", { exact: true });
+        screen.getByLabelText("Description");
     });
 
     test("shows asset picker when image assets exist", () => {
         mockCharacter.assets.assets = [
-            {
-                id: "asset-1",
-                name: "avatar.png",
-                mimeType: "image/png",
-                data: "local://opfs/avatar.png",
-            },
+            createTestAsset({ name: "avatar.png", data: "local://opfs/avatar.png" }),
         ];
 
         render(CharacterBasicSettings, {
@@ -92,21 +55,14 @@ describe("CharacterBasicSettings Component", () => {
             },
         });
 
-        expect(screen.getByText("Select from assets:")).toBeInTheDocument();
-        expect(screen.getByLabelText("Select avatar.png as avatar")).toBeInTheDocument();
+        screen.getByText("Select from assets:");
+        screen.getByLabelText("Select avatar.png as avatar");
     });
 
     test("calls onChange when an asset is clicked", async () => {
         const user = userEvent.setup();
         const assetData = "local://opfs/avatar.png";
-        mockCharacter.assets.assets = [
-            {
-                id: "asset-1",
-                name: "avatar.png",
-                mimeType: "image/png",
-                data: assetData,
-            },
-        ];
+        mockCharacter.assets.assets = [createTestAsset({ name: "avatar.png", data: assetData })];
 
         render(CharacterBasicSettings, {
             props: {
@@ -165,7 +121,6 @@ describe("CharacterBasicSettings Component", () => {
         });
 
         const preview = screen.getByAltText("Avatar preview");
-        expect(preview).toBeInTheDocument();
         expect(preview).toHaveAttribute("src", character.avatarUrl);
     });
 
@@ -199,8 +154,8 @@ describe("CharacterBasicSettings Component", () => {
         test("revokes a blob URL that resolves after the component was unmounted", async () => {
             const revokeSpy = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
             mockCharacter.assets.assets = [
-                { id: "a-1", name: "one.png", mimeType: "image/png", data: "local://opfs/one.png" },
-                { id: "a-2", name: "two.png", mimeType: "image/png", data: "local://opfs/two.png" },
+                createTestAsset({ id: "a-1", name: "one.png", data: "local://opfs/one.png" }),
+                createTestAsset({ id: "a-2", name: "two.png", data: "local://opfs/two.png" }),
             ];
 
             let resolveFirst: (url: string) => void = () => {};
@@ -238,7 +193,7 @@ describe("CharacterBasicSettings Component", () => {
         test("revokes loaded preview URLs on unmount", async () => {
             const revokeSpy = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
             mockCharacter.assets.assets = [
-                { id: "a-1", name: "one.png", mimeType: "image/png", data: "local://opfs/one.png" },
+                createTestAsset({ id: "a-1", name: "one.png", data: "local://opfs/one.png" }),
             ];
 
             const { unmount } = render(CharacterBasicSettings, {
@@ -250,9 +205,10 @@ describe("CharacterBasicSettings Component", () => {
                 },
             });
 
-            expect(screen.getByLabelText("Select one.png as avatar")).toBeInTheDocument();
-            await waitFor(() =>
-                expect(document.querySelector("img[src='blob:mock-url-one.png']")).not.toBeNull()
+            screen.getByLabelText("Select one.png as avatar");
+            expect(await screen.findByRole("img", { name: "one.png" })).toHaveAttribute(
+                "src",
+                "blob:mock-url-one.png"
             );
             expect(revokeSpy).not.toHaveBeenCalled();
 
@@ -312,7 +268,7 @@ describe("CharacterBasicSettings Component", () => {
 
         test("re-enables the input and reports the error when deletion fails", async () => {
             const user = userEvent.setup();
-            vi.spyOn(Logger, "error").mockImplementation(() => {});
+            muteLogger("error");
             characterStore.characters = [mockCharacter];
             const removeSpy = vi
                 .spyOn(characterStore, "remove")
@@ -459,7 +415,7 @@ describe("CharacterBasicSettings Component", () => {
 
         test("re-arms the autosave when the deletion fails after it was cancelled", async () => {
             const user = userEvent.setup();
-            vi.spyOn(Logger, "error").mockImplementation(() => {});
+            muteLogger("error");
             characterStore.characters = [mockCharacter];
             const cancelAutosave = vi.fn();
             vi.spyOn(characterStore, "remove").mockRejectedValue(new Error("boom"));
@@ -488,7 +444,7 @@ describe("CharacterBasicSettings Component", () => {
         test("the label says that Enter or the Remove button removes", () => {
             renderBasic();
 
-            expect(screen.getByLabelText(/press Enter or click Remove/)).toBeInTheDocument();
+            screen.getByLabelText(/press Enter or click Remove/);
         });
 
         test("cancels the pending autosave before the deletion starts", async () => {

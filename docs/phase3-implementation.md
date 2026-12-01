@@ -82,8 +82,7 @@ export type LocalChat = Chat & {
 - 메시지 트리 시각화
 - 브랜치 탐색 및 이동
 - 선택 메시지에서 브랜치 생성
-- 깊이(depth) 기반 들여쓰기
-- `countDepth()` 함수로 브랜치 깊이 계산
+- 루트 메시지 아래에 그 메시지에서 갈라진 메시지를 한 단계 들여 표시 (분기로 복사된 기록은 루트로 표시)
 
 ### 2.4 Affection/Hypnosis System
 

@@ -1,27 +1,11 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from "vitest";
 import { LocalStorageCharacterAdapter } from "@/lib/adapters/storage/character/LocalStorageCharacterAdapter";
-import { CharacterSchema, type Character } from "@arisutalk/character-spec/v0/Character";
-import { apply } from "@arisutalk/character-spec/utils";
+import { createTestCharacter } from "@test/utils/character";
 
 describe("LocalStorageCharacterAdapter", () => {
     let adapter: LocalStorageCharacterAdapter;
-    const testChar: Character = apply(CharacterSchema, {
-        id: "char-1",
-        name: "Test Character",
-        metadata: {
-            version: "0.0.1",
-            license: "UNLICENSED",
-        },
-        prompt: {
-            description: "Be helpful",
-        },
-        specVersion: 0,
-        description: "A test character",
-        assets: {
-            assets: [],
-        },
-    });
+    const testChar = createTestCharacter();
 
     beforeEach(() => {
         localStorage.clear();
@@ -72,5 +56,62 @@ describe("LocalStorageCharacterAdapter", () => {
         expect(meta).toHaveLength(1);
         expect(meta[0].id).toBe(testChar.id);
         expect(meta[0].name).toBe(testChar.name);
+    });
+});
+
+const CHARACTERS_KEY = "arisutalk_characters";
+
+describe("LocalStorageCharacterAdapter with damaged storage", () => {
+    let adapter: LocalStorageCharacterAdapter;
+
+    beforeEach(() => {
+        localStorage.clear();
+        adapter = new LocalStorageCharacterAdapter();
+    });
+
+    it("treats unparseable JSON as no characters and recovers on the next save", async () => {
+        localStorage.setItem(CHARACTERS_KEY, "{ definitely not json");
+
+        expect(await adapter.getAllCharacters()).toEqual([]);
+
+        const saved = createTestCharacter({ id: "c1", name: "Recovered" });
+        await adapter.saveCharacter(saved);
+        expect(await adapter.getAllCharacters()).toEqual([saved]);
+    });
+
+    it("treats a non-array payload as no characters", async () => {
+        localStorage.setItem(CHARACTERS_KEY, JSON.stringify({ id: "c1", name: "Not a list" }));
+
+        expect(await adapter.getAllCharacters()).toEqual([]);
+        expect(await adapter.getCharactersMetadata()).toEqual([]);
+    });
+
+    it("skips entries without a string id or name and keeps the valid ones", async () => {
+        const valid = createTestCharacter({ id: "ok", name: "Valid" });
+        localStorage.setItem(
+            CHARACTERS_KEY,
+            JSON.stringify([null, "text", { id: "no-name" }, { name: "no-id" }, valid])
+        );
+
+        expect(await adapter.getAllCharacters()).toEqual([valid]);
+        expect(await adapter.getCharacter("no-name")).toBeUndefined();
+    });
+
+    it("returns metadata containing only the public summary fields", async () => {
+        const character = createTestCharacter({
+            id: "c1",
+            name: "Summary",
+            description: "Summary description",
+        });
+        await adapter.saveCharacter(character);
+
+        expect(await adapter.getCharactersMetadata()).toEqual([
+            {
+                id: "c1",
+                name: "Summary",
+                description: "Summary description",
+                avatarUrl: character.avatarUrl,
+            },
+        ]);
     });
 });

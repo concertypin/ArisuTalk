@@ -7,6 +7,8 @@ import CharacterSettingsModal from "@/features/character/components/CharacterSet
 import { characterStore } from "@/features/character/stores/characterStore.svelte";
 import type { Character } from "@arisutalk/character-spec/v0/Character";
 import { Logger } from "@common/logger/Logger";
+import { createTestCharacter } from "@test/utils/character";
+import { createTestLoreEntry } from "@test/utils/lorebook";
 
 // Mock dependencies
 vi.mock("@/features/character/stores/characterStore.svelte", () => {
@@ -44,43 +46,12 @@ describe("CharacterSettingsModal Component", () => {
     beforeEach(() => {
         vi.clearAllMocks();
 
-        mockCharacter = {
-            id: "char-1",
-            specVersion: 0,
-            name: "Test Character",
-            description: "A test character",
-            avatarUrl: "https://example.com/avatar.png",
-            assets: { assets: [] },
+        mockCharacter = createTestCharacter({
             prompt: {
-                description: "Character Description",
-                authorsNote: "Author's Note",
-                lorebook: {
-                    config: { tokenLimit: 1000 },
-                    data: [
-                        {
-                            id: "entry-1",
-                            name: "Lore Entry",
-                            content: "Lore Content",
-                            condition: [{ type: "always" }],
-                            multipleConditionResolveStrategy: "any",
-                            enabled: true,
-                            priority: 0,
-                        },
-                    ],
-                },
+                description: "캐릭터 설명",
+                lorebook: { config: { tokenLimit: 1000 }, data: [createTestLoreEntry()] },
             },
-            executables: {
-                runtimeSetting: { mem: undefined, timeout: 30000 },
-                replaceHooks: { display: [], input: [], output: [], request: [] },
-            },
-            metadata: {
-                author: "Test Author",
-                license: "MIT",
-                version: "1.0.0",
-                distributedOn: "https://example.com",
-                additionalInfo: "Notes",
-            },
-        };
+        });
 
         selectCharacter = vi.fn<(charId: string | null) => void>();
 
@@ -95,7 +66,7 @@ describe("CharacterSettingsModal Component", () => {
         expect(screen.getByRole("dialog")).toBeVisible();
         // Check header
         expect(
-            screen.getByRole("heading", { level: 2, name: "Test Character Settings" })
+            screen.getByRole("heading", { level: 2, name: `${mockCharacter.name} Settings` })
         ).toBeInTheDocument();
 
         const tabs = within(screen.getByRole("list")).getAllByRole("button");

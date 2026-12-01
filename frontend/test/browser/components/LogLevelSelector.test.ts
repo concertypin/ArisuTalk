@@ -1,4 +1,4 @@
-import { test, expect, describe, vi, beforeEach } from "vitest";
+import { test, expect, describe, vi, beforeEach, onTestFinished } from "vitest";
 import { render, screen } from "@testing-library/svelte";
 import { userEvent } from "@testing-library/user-event";
 import LogLevelSelector from "@/components/ui/LogLevelSelector.svelte";
@@ -6,8 +6,12 @@ import { Logger } from "@common/logger/Logger";
 
 describe("LogLevelSelector Component", () => {
     beforeEach(() => {
-        vi.spyOn(Logger, "setLevel").mockImplementation(() => {});
-        vi.spyOn(Logger, "getLevel").mockReturnValue("info");
+        const setLevel = vi.spyOn(Logger, "setLevel").mockImplementation(() => {});
+        const getLevel = vi.spyOn(Logger, "getLevel").mockReturnValue("info");
+        onTestFinished(() => {
+            setLevel.mockRestore();
+            getLevel.mockRestore();
+        });
     });
 
     test("renders correctly with current level", () => {

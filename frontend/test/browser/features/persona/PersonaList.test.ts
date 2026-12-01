@@ -1,9 +1,11 @@
-import { test, expect, describe, vi, beforeEach } from "vitest";
+import { test, expect, describe, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/svelte";
 import { userEvent } from "@testing-library/user-event";
 import PersonaList from "@/features/persona/components/PersonaList.svelte";
 import { personaStore } from "@/features/persona/stores/personaStore.svelte";
 import type { Persona } from "@/features/persona/schema";
+import { createTestPersona } from "@test/utils/persona";
+import { stubConfirm } from "@test/utils/dialog";
 
 // Mock the OpFSAssetStorageAdapter
 vi.mock("@/features/character/adapters/assetStorage/OpFSAssetStorageAdapter", () => {
@@ -27,27 +29,31 @@ describe("PersonaList Component", () => {
         mockOnEdit.mockClear();
 
         mockPersonas = [
-            {
+            createTestPersona({
                 id: "persona-1",
                 name: "User-kun",
                 description: "A friendly user",
                 note: "Custom note",
-                assets: { assets: [] },
-            },
-            {
+            }),
+            createTestPersona({
                 id: "persona-2",
                 name: "Admin-san",
                 description: "An admin persona",
-                assets: { assets: [] },
-            },
+                note: undefined,
+            }),
         ];
 
         // Mock personaStore
         personaStore.personas = mockPersonas;
         personaStore.activePersonaId = null;
-        personaStore.select = vi.fn();
-        personaStore.remove = vi.fn();
-        personaStore.reorder = vi.fn();
+        vi.spyOn(personaStore, "select").mockImplementation(() => {});
+        vi.spyOn(personaStore, "remove").mockImplementation(() => {});
+        vi.spyOn(personaStore, "reorder").mockImplementation(() => {});
+    });
+
+    // Puts the real store methods back; the module-level mocks above are not spies and stay as they are.
+    afterEach(() => {
+        vi.restoreAllMocks();
     });
 
     test("renders all personas", () => {
@@ -117,8 +123,7 @@ describe("PersonaList Component", () => {
 
     test("deletes persona when delete button is clicked", async () => {
         const user = userEvent.setup();
-        const originalConfirm = window.confirm;
-        window.confirm = vi.fn(() => true);
+        const confirm = stubConfirm(true);
 
         render(PersonaList, {
             props: {
@@ -130,10 +135,8 @@ describe("PersonaList Component", () => {
         const deleteButton = within(firstPersona).getByLabelText("Delete");
 
         await user.click(deleteButton);
-        expect(window.confirm).toHaveBeenCalledWith("Delete this persona?");
+        expect(confirm).toHaveBeenCalledWith("Delete this persona?");
         expect(personaStore.remove).toHaveBeenCalledWith("persona-1");
-
-        window.confirm = originalConfirm;
     });
 
     test("disables move up button for first persona", () => {
@@ -192,7 +195,6 @@ describe("PersonaList Component", () => {
     test("auto-selects first persona when none selected", async () => {
         personaStore.personas = mockPersonas;
         personaStore.activePersonaId = null;
-        personaStore.select = vi.fn();
 
         render(PersonaList, {
             props: {

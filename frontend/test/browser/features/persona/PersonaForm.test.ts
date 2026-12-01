@@ -5,6 +5,7 @@ import { fillText } from "@test/utils/user";
 import PersonaForm from "@/features/persona/components/PersonaForm.svelte";
 import { personaStore } from "@/features/persona/stores/personaStore.svelte";
 import type { Persona } from "@/features/persona/schema";
+import { createTestPersona } from "@test/utils/persona";
 
 // Mock the personaStore
 vi.mock("@/features/persona/stores/personaStore.svelte", () => {
@@ -26,17 +27,9 @@ describe("PersonaForm Component", () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
-        mockPersona = {
-            id: "persona-1",
-            name: "Test Persona",
-            description: "A test persona",
-            note: "Test note",
-            assets: { assets: [] },
-        };
+        mockPersona = createTestPersona();
 
         personaStore.personas = [];
-        personaStore.add = vi.fn() satisfies () => void;
-        personaStore.update = vi.fn() satisfies () => void;
         mockOnSave.mockClear();
         mockOnCancel.mockClear();
     });
@@ -66,7 +59,7 @@ describe("PersonaForm Component", () => {
 
         expect(screen.getByRole("heading", { name: "Edit Persona" })).toBeInTheDocument();
         const nameInput = screen.getByLabelText(/Name/i);
-        expect(nameInput).toHaveValue("Test Persona");
+        expect(nameInput).toHaveValue(mockPersona.name);
     });
 
     test("populates form with persona data", () => {
@@ -78,9 +71,9 @@ describe("PersonaForm Component", () => {
             },
         });
 
-        expect(screen.getByLabelText(/Name/i)).toHaveValue("Test Persona");
-        expect(screen.getByLabelText(/Description/i)).toHaveValue("A test persona");
-        expect(screen.getByLabelText(/Note/i)).toHaveValue("Test note");
+        expect(screen.getByLabelText(/Name/i)).toHaveValue(mockPersona.name);
+        expect(screen.getByLabelText(/Description/i)).toHaveValue(mockPersona.description);
+        expect(screen.getByLabelText(/Note/i)).toHaveValue(mockPersona.note);
     });
 
     test("calls personaStore.add when creating new persona", async () => {

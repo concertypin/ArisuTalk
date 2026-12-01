@@ -9,19 +9,6 @@
         branchRootId?: string;
         children: BranchNode[];
     };
-
-    /** Count the depth of a node in the tree by tracing parent references. */
-    function countDepth(node: BranchNode, allNodes: BranchNode[]): number {
-        let depth = 0;
-        let current = node;
-        while (current.branchFromId) {
-            const parent = allNodes.find((n) => n.id === current.branchFromId);
-            if (!parent) break;
-            depth++;
-            current = parent;
-        }
-        return depth;
-    }
 </script>
 
 <script lang="ts">
@@ -45,12 +32,16 @@
     let allChats = $derived(chatStore.chats);
 
     /** Messages with branching info, structured as a tree */
-    let branchTree = $derived(buildBranchTree(activeMessages));
+    let branchTree = $derived(buildBranchTree(activeMessages, activeChat?.branchRootId));
 
     /** Find chats that branched from this chat's root */
     let branchChats = $derived(
         allChats.filter(
-            (c) => c.branchRootId === chatId || c.branchRootId === activeChat?.branchRootId
+            (c) =>
+                c.branchRootId === chatId ||
+                // Chats without a root must not match each other (`undefined === undefined`).
+                (activeChat?.branchRootId !== undefined &&
+                    c.branchRootId === activeChat.branchRootId)
         )
     );
 
@@ -76,16 +67,28 @@
         onClose();
     }
 
-    /** Build a tree structure from flat messages with branching info */
-    function buildBranchTree(messages: typeof activeMessages): BranchNode[] {
+    /**
+     * Builds the message tree: a message nests under the message it branched from, everything else
+     * is a root.
+     *
+     * A chat made by branching carries its copied history with the branch point in `branchFromId`
+     * and the chat's own `branchRootId`, the branch point included. Those copies are the chat's
+     * history, not branches inside it, so they stay roots; nesting them would make the branch point
+     * its own parent and leave no root at all.
+     * @param messages - Messages of the chat, oldest first.
+     * @param chatBranchRootId - The `branchRootId` of the chat, if it is a branch.
+     */
+    function buildBranchTree(
+        messages: ChatMessage[],
+        chatBranchRootId: string | undefined
+    ): BranchNode[] {
+        const ids = new Set(messages.map((m) => m.id));
         const nodes: BranchNode[] = [];
         const childrenMap = new SvelteMap<string | null, BranchNode[]>();
 
         for (const msg of messages) {
-            const branchMsg: ChatMessage = Object.assign(msg, {
-                branchFromId: undefined,
-                branchRootId: undefined,
-            });
+            // Read the branching fields only. Writing to `msg` here would mutate the store's reactive
+            // messages inside a `$derived`, which Svelte rejects with `state_unsafe_mutation`.
             const node: BranchNode = {
                 id: msg.id,
                 content:
@@ -94,12 +97,20 @@
                         : JSON.stringify(msg.content.data),
                 role: msg.role,
                 timestamp: msg.timestamp,
-                branchFromId: branchMsg.branchFromId,
-                branchRootId: branchMsg.branchRootId,
+                branchFromId: msg.branchFromId,
+                branchRootId: msg.branchRootId,
                 children: [],
             };
 
-            const parentId = branchMsg.branchFromId || null;
+            const isCopiedHistory =
+                chatBranchRootId !== undefined && msg.branchRootId === chatBranchRootId;
+            const parentId =
+                msg.branchFromId &&
+                msg.branchFromId !== msg.id &&
+                ids.has(msg.branchFromId) &&
+                !isCopiedHistory
+                    ? msg.branchFromId
+                    : null;
             if (!childrenMap.has(parentId)) {
                 childrenMap.set(parentId, []);
             }
@@ -112,7 +123,7 @@
             node.children = childrenMap.get(node.id) || [];
         }
 
-        return childrenMap.get(null) || nodes.filter((n) => !n.branchFromId);
+        return childrenMap.get(null) ?? [];
     }
 
     /** Truncate message content for display */
@@ -143,14 +154,9 @@
                 <GitBranchIcon size={14} />
                 Message Tree
             </h4>
+            <!-- Roots sit at the left edge and their branches one step in. -->
             {#each branchTree as node (node.id)}
-                {@const depth = countDepth(node, branchTree)}
-                <div
-                    class="flex items-start gap-2 pl-{Math.min(
-                        depth * 4,
-                        12
-                    )} border-l-2 border-base-300 py-1"
-                >
+                <div class="flex items-start gap-2 border-l-2 border-base-300 py-1">
                     <div
                         class="flex items-center gap-2 min-w-0 flex-1"
                         class:opacity-60={node.role === "assistant"}
@@ -179,12 +185,7 @@
 
                 {#if node.children.length > 0}
                     {#each node.children as child (child.id)}
-                        <div
-                            class="flex items-start gap-2 ml-{Math.min(
-                                (depth + 1) * 4,
-                                16
-                            )} border-l-2 border-info/30 py-1"
-                        >
+                        <div class="flex items-start gap-2 ml-4 border-l-2 border-info/30 py-1">
                             <div class="flex items-center gap-2 min-w-0 flex-1">
                                 <span
                                     class="badge badge-xs {child.role === 'user'

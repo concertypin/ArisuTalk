@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { settings } from "@/lib/stores/settings.svelte";
 import { StorageResolver } from "@/lib/adapters/storage/storageResolver";
-import { SettingsSchema, type Settings } from "@/lib/types/IDataModel";
+import { createTestSettings } from "@test/utils/settings";
 import type { ISettingsStorageAdapter } from "@/lib/interfaces";
 
 vi.mock("@/lib/adapters/storage/storageResolver");
@@ -12,13 +12,12 @@ describe("Settings Store", () => {
     beforeEach(() => {
         mockAdapter = {
             init: vi.fn(),
-            getSettings: vi.fn().mockResolvedValue({ theme: "dark" } as Settings),
+            getSettings: vi.fn().mockResolvedValue(createTestSettings({ theme: "dark" })),
             saveSettings: vi.fn(),
         };
 
-        // Reset the store value (since it's a singleton)
-        // We parse a fresh default object to reset
-        settings.value = SettingsSchema.parse({});
+        // The store is a singleton, so every test starts from fresh defaults.
+        settings.value = createTestSettings();
         settings.isLoaded = false;
 
         vi.mocked(StorageResolver.getSettingsAdapter).mockResolvedValue(mockAdapter);

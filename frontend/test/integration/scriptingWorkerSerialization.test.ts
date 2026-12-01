@@ -1,5 +1,5 @@
 import * as Comlink from "comlink";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, type TestContext } from "vitest";
 
 interface CallbackReceiver {
     receive(message: string): void;
@@ -32,25 +32,26 @@ const api: SerializationApi = {
     },
 };
 
-// No Worker in Node; a MessageChannel has the same structured-clone boundary.
-describe("Comlink serialization boundary", () => {
-    let channel: MessageChannel | null = null;
-
-    function createApi(): Comlink.Remote<SerializationApi> {
-        channel = new MessageChannel();
-        Comlink.expose(api, channel.port1);
-        return Comlink.wrap<SerializationApi>(channel.port2);
-    }
-
-    afterEach(() => {
-        channel?.port1.close();
-        channel?.port2.close();
-        channel = null;
-        vi.restoreAllMocks();
+/**
+ * Wires the API to its own channel, so concurrent tests share no port.
+ * @param onTestFinished - The one from the test's own context, which closes the ports.
+ */
+function createApi(
+    onTestFinished: TestContext["onTestFinished"]
+): Comlink.Remote<SerializationApi> {
+    const channel = new MessageChannel();
+    onTestFinished(() => {
+        channel.port1.close();
+        channel.port2.close();
     });
+    Comlink.expose(api, channel.port1);
+    return Comlink.wrap<SerializationApi>(channel.port2);
+}
 
-    it("accepts structured-clone-safe payloads", async () => {
-        const remote = createApi();
+// No Worker in Node; a MessageChannel has the same structured-clone boundary.
+describe.concurrent("Comlink serialization boundary", () => {
+    it("accepts structured-clone-safe payloads", async ({ onTestFinished }) => {
+        const remote = createApi(onTestFinished);
 
         const msg: SerializationPayload = {
             createdAt: new Date("2026-05-31T00:00:00.000Z"),
@@ -68,14 +69,14 @@ describe("Comlink serialization boundary", () => {
         expect(Array.from(response.items)).toEqual([1, 2, 3]);
     });
 
-    it("rejects function values without Comlink.proxy", async () => {
-        const remote = createApi();
+    it("rejects function values without Comlink.proxy", async ({ onTestFinished }) => {
+        const remote = createApi(onTestFinished);
 
         await expect(remote.echoAnything(() => "nope")).rejects.toThrow();
     });
 
-    it("forwards callbacks through a proxied receiver", async () => {
-        const remote = createApi();
+    it("forwards callbacks through a proxied receiver", async ({ onTestFinished }) => {
+        const remote = createApi(onTestFinished);
         const receive = vi.fn();
 
         await remote.callReceiver(

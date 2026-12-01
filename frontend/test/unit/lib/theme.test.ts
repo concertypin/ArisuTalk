@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { applyTheme } from "@/lib/theme.svelte";
+import { stubGlobalForTest, withoutGlobal } from "@test/utils/globals";
 
 /** The attribute DaisyUI reads to pick a theme. */
 const appliedTheme = () => document.documentElement.getAttribute("data-theme");
@@ -8,7 +9,10 @@ const appliedTheme = () => document.documentElement.getAttribute("data-theme");
 /** Handler shape `applyTheme` registers for `(prefers-color-scheme: dark)` changes. */
 type ChangeListener = (event: { matches: boolean }) => void;
 
-/** Stubs `window.matchMedia` for one test, with a query that can be flipped like an OS switch. */
+/**
+ * Stubs `window.matchMedia` for one test, with a query that can be flipped like an OS switch.
+ * @param prefersDark - Whether the query starts out matching.
+ */
 function stubMatchMedia(prefersDark: boolean) {
     const listeners = new Set<ChangeListener>();
     const query = {
@@ -21,7 +25,7 @@ function stubMatchMedia(prefersDark: boolean) {
         }),
     };
     const matchMedia = vi.fn(() => query);
-    vi.stubGlobal("matchMedia", matchMedia);
+    stubGlobalForTest("matchMedia", matchMedia);
     return {
         matchMedia,
         query,
@@ -34,14 +38,11 @@ function stubMatchMedia(prefersDark: boolean) {
     };
 }
 
-// Each test body is synchronous and sets up its own `matchMedia`, so the tests can run concurrently.
-describe.concurrent("applyTheme", () => {
+// Not concurrent: the tests share `document` and the `matchMedia` global.
+describe("applyTheme", () => {
     afterEach(() => {
-        // Drops a system-preference listener left by the test and the stubbed `matchMedia`.
+        // Drops a system-preference listener left by the test.
         applyTheme("light");
-        vi.unstubAllGlobals();
-        // jsdom has no `matchMedia`; unstubbing may leave the key behind with an undefined value.
-        Reflect.deleteProperty(window, "matchMedia");
         document.documentElement.removeAttribute("data-theme");
         document.documentElement.style.colorScheme = "";
     });
@@ -130,7 +131,8 @@ describe.concurrent("applyTheme", () => {
         });
 
         test("falls back to night when the browser has no matchMedia", () => {
-            Reflect.deleteProperty(window, "matchMedia");
+            // The source checks `"matchMedia" in window`, so the key must be absent, not undefined.
+            withoutGlobal("matchMedia");
 
             applyTheme("system");
 

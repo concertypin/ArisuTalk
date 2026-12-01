@@ -5,15 +5,11 @@ import { fillText } from "@test/utils/user";
 import { renderWithAppContext } from "@test/utils/appContext.svelte";
 import CharacterLayoutTestWrapper from "@test/browser/wrappers/CharacterLayoutTestWrapper.svelte";
 import { chatStore } from "@/features/chat/stores/chatStore.svelte";
+import { resetChatProvider } from "@test/utils/chatEnvironment";
 
 describe("Persona and Chat interactions", () => {
     beforeEach(() => {
-        // Reset chatStore state so each test starts clean
-        if (chatStore["activeProvider"]) {
-            chatStore["activeProvider"].disconnect = vi.fn().mockResolvedValue(undefined);
-        }
-        chatStore["activeProvider"] = null;
-        chatStore.isGenerating = false;
+        resetChatProvider();
     });
     afterEach(() => {
         vi.restoreAllMocks();

@@ -3,33 +3,10 @@ import { screen } from "@testing-library/svelte";
 import { userEvent } from "@testing-library/user-event";
 import { renderWithAppContext } from "@test/utils/appContext.svelte";
 import CharacterSidebarItem from "@/features/character/components/CharacterSidebarItem.svelte";
-import type { Character } from "@arisutalk/character-spec/v0/Character";
+import { createTestCharacter } from "@test/utils/character";
 
 describe("CharacterSidebarItem Component", () => {
-    const mockCharacter = {
-        id: "char-1",
-        specVersion: 0,
-        name: "Test Character",
-        description: "A test character",
-        avatarUrl: undefined,
-        assets: { assets: [] },
-        prompt: {
-            description: "",
-            authorsNote: "",
-            lorebook: { config: { tokenLimit: 0 }, data: [] },
-        },
-        executables: {
-            runtimeSetting: { mem: undefined, timeout: 30000 },
-            replaceHooks: { display: [], input: [], output: [], request: [] },
-        },
-        metadata: {
-            author: undefined,
-            license: "",
-            version: undefined,
-            distributedOn: undefined,
-            additionalInfo: undefined,
-        },
-    } satisfies Character;
+    const mockCharacter = createTestCharacter({ avatarUrl: undefined });
 
     const mockOnClick = vi.fn<() => void>();
 
@@ -40,14 +17,21 @@ describe("CharacterSidebarItem Component", () => {
             onClick: mockOnClick,
         });
 
-        expect(screen.getByText("TE")).toBeInTheDocument();
+        expect(screen.getByText(mockCharacter.name.slice(0, 2))).toBeInTheDocument();
+    });
+
+    test("upper-cases the initials of a Latin name", () => {
+        renderWithAppContext(CharacterSidebarItem, {
+            character: createTestCharacter({ name: "anella", avatarUrl: undefined }),
+            active: false,
+            onClick: mockOnClick,
+        });
+
+        expect(screen.getByText("AN", { exact: true })).toBeInTheDocument();
     });
 
     test("renders avatar image when avatarUrl is provided", () => {
-        const characterWithAvatar = {
-            ...mockCharacter,
-            avatarUrl: "https://example.com/avatar.png",
-        } satisfies Character;
+        const characterWithAvatar = createTestCharacter();
 
         renderWithAppContext(CharacterSidebarItem, {
             character: characterWithAvatar,
@@ -55,9 +39,9 @@ describe("CharacterSidebarItem Component", () => {
             onClick: mockOnClick,
         });
 
-        const image = screen.getByRole("img", { name: "Test Character" });
+        const image = screen.getByRole("img", { name: mockCharacter.name });
         expect(image).toBeInTheDocument();
-        expect(image).toHaveAttribute("src", "https://example.com/avatar.png");
+        expect(image).toHaveAttribute("src", characterWithAvatar.avatarUrl);
     });
 
     test("has correct aria-label", () => {
@@ -67,7 +51,7 @@ describe("CharacterSidebarItem Component", () => {
             onClick: mockOnClick,
         });
 
-        const button = screen.getByLabelText("Test Character");
+        const button = screen.getByLabelText(mockCharacter.name);
         expect(button).toBeInTheDocument();
     });
 
@@ -79,7 +63,7 @@ describe("CharacterSidebarItem Component", () => {
             onClick: mockOnClick,
         });
 
-        const button = screen.getByLabelText("Test Character");
+        const button = screen.getByLabelText(mockCharacter.name);
         await user.click(button);
 
         expect(mockOnClick).toHaveBeenCalledOnce();
@@ -97,7 +81,7 @@ describe("CharacterSidebarItem Component", () => {
         await user.click(screen.getByLabelText("Settings"));
 
         expect(appContext.characterSettingsOpen).toBe(true);
-        expect(appContext.editingCharacter?.id).toBe("char-1");
+        expect(appContext.editingCharacter?.id).toBe(mockCharacter.id);
         expect(onClick).not.toHaveBeenCalled();
     });
 

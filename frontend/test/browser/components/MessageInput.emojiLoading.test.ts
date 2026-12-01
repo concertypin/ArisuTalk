@@ -1,8 +1,8 @@
 import { test, expect, describe, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/svelte";
 import { userEvent } from "@testing-library/user-event";
-import { Logger } from "@common/logger/Logger";
 import MessageInput from "@/components/chat/MessageInput.svelte";
+import { muteLogger } from "@test/utils/logger";
 
 const GRINNING = "😀";
 
@@ -40,7 +40,7 @@ describe("emoji data loading", () => {
     test("a failed load is not cached: reopening the picker attempts it again", async () => {
         const user = userEvent.setup();
         emojiModule.fail = true;
-        const logged = vi.spyOn(Logger, "error").mockImplementation(() => {});
+        const logged = muteLogger("error").error;
         render(MessageInput, { props: { onSubmit: vi.fn() } });
 
         await user.click(screen.getByRole("button", { name: "Pick emoji" }));

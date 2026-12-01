@@ -5,19 +5,17 @@ import { fillText } from "@test/utils/user";
 import { createTestAppContext, renderWithAppContext } from "@test/utils/appContext.svelte";
 import CharacterSettingsModal from "@/features/character/components/CharacterSettingsModal.svelte";
 import { characterStore } from "@/features/character/stores/characterStore.svelte";
-import type { IAssetStorageAdapter } from "@/lib/interfaces";
+import { createMockAssetStorage } from "@test/utils/mock/assetStorage";
 import type { Character } from "@arisutalk/character-spec/v0/Character";
 import { cloneDeep } from "lodash-es";
+import { createTestCharacter } from "@test/utils/character";
 
 // The real store, backed by an adapter the test controls.
-const adapter = vi.hoisted(() => ({
-    init: vi.fn().mockResolvedValue(undefined),
-    getCharactersMetadata: vi.fn().mockResolvedValue([]),
-    getAllCharacters: vi.fn().mockResolvedValue([]),
-    saveCharacter: vi.fn().mockResolvedValue(undefined),
-    deleteCharacter: vi.fn().mockResolvedValue(undefined),
-    getCharacter: vi.fn().mockResolvedValue(undefined),
-}));
+// Hoisted, because the mock factory below runs while the component's imports load.
+const adapter = await vi.hoisted(async () => {
+    const { createMockCharacterAdapter } = await import("@test/utils/mock/characterAdapter");
+    return createMockCharacterAdapter();
+});
 
 vi.mock("@/features/character/stores/characterStore.svelte", async (importOriginal) => {
     const actual =
@@ -25,44 +23,11 @@ vi.mock("@/features/character/stores/characterStore.svelte", async (importOrigin
     return { ...actual, characterStore: new actual.CharacterStore(adapter) };
 });
 
-const mockAssetStorage: IAssetStorageAdapter = {
-    init: vi.fn(async () => {}),
-    saveAsset: vi.fn(async (name: string) => new URL(`local://opfs/${name}`)),
-    getAssetUrl: vi.fn(async () => "blob:unused"),
-    getAssetBlob: vi.fn(async () => new Blob()),
-    deleteAsset: vi.fn(async () => {}),
-};
+const mockAssetStorage = createMockAssetStorage();
 
 vi.mock("@/features/character/adapters/assetStorage/assetStorageResolver", () => ({
     getAssetStorage: () => mockAssetStorage,
 }));
-
-function createCharacter(id: string, name: string): Character {
-    return {
-        id,
-        specVersion: 0,
-        name,
-        description: "",
-        avatarUrl: "",
-        assets: { assets: [] },
-        prompt: {
-            description: "",
-            authorsNote: "",
-            lorebook: { config: { tokenLimit: 0 }, data: [] },
-        },
-        executables: {
-            runtimeSetting: { mem: undefined, timeout: 30000 },
-            replaceHooks: { display: [], input: [], output: [], request: [] },
-        },
-        metadata: {
-            author: "",
-            license: "",
-            version: "1.0.0",
-            distributedOn: "",
-            additionalInfo: "",
-        },
-    };
-}
 
 describe("CharacterSettingsModal removal", () => {
     beforeEach(async () => {
@@ -77,8 +42,8 @@ describe("CharacterSettingsModal removal", () => {
 
     test("an edit shortly before removal neither re-saves the deleted character nor overwrites its neighbour", async () => {
         const user = userEvent.setup();
-        const removed = createCharacter("char-1", "Removed");
-        const neighbour = createCharacter("char-2", "Neighbour");
+        const removed = createTestCharacter({ id: "char-1", name: "Removed" });
+        const neighbour = createTestCharacter({ id: "char-2", name: "Neighbour" });
         const neighbourBefore = cloneDeep(neighbour);
         characterStore.characters = [removed, neighbour];
 

@@ -5,6 +5,7 @@ import { renderWithAppContext } from "@test/utils/appContext.svelte";
 import CharacterSidebar from "@/features/character/components/CharacterSidebar.svelte";
 import { characterStore } from "@/features/character/stores/characterStore.svelte";
 import type { Character } from "@arisutalk/character-spec/v0/Character";
+import { createTestCharacter } from "@test/utils/character";
 
 describe("CharacterSidebar Component", () => {
     let mockCharacters: Character[];
@@ -22,54 +23,8 @@ describe("CharacterSidebar Component", () => {
         mockOnAdd = vi.fn();
         mockOnPersona = vi.fn();
         mockCharacters = [
-            {
-                id: "char-1",
-                specVersion: 0,
-                name: "Character 1",
-                description: "First character",
-                avatarUrl: undefined,
-                assets: { assets: [] },
-                prompt: {
-                    description: "",
-                    authorsNote: "",
-                    lorebook: { config: { tokenLimit: 0 }, data: [] },
-                },
-                executables: {
-                    runtimeSetting: { mem: undefined, timeout: 30000 },
-                    replaceHooks: { display: [], input: [], output: [], request: [] },
-                },
-                metadata: {
-                    author: undefined,
-                    license: "",
-                    version: undefined,
-                    distributedOn: undefined,
-                    additionalInfo: undefined,
-                },
-            },
-            {
-                id: "char-2",
-                specVersion: 0,
-                name: "Character 2",
-                description: "Second character",
-                avatarUrl: undefined,
-                assets: { assets: [] },
-                prompt: {
-                    description: "",
-                    authorsNote: "",
-                    lorebook: { config: { tokenLimit: 0 }, data: [] },
-                },
-                executables: {
-                    runtimeSetting: { mem: undefined, timeout: 30000 },
-                    replaceHooks: { display: [], input: [], output: [], request: [] },
-                },
-                metadata: {
-                    author: undefined,
-                    license: "",
-                    version: undefined,
-                    distributedOn: undefined,
-                    additionalInfo: undefined,
-                },
-            },
+            createTestCharacter({ id: "char-1", name: "아넬라", avatarUrl: undefined }),
+            createTestCharacter({ id: "char-2", name: "아리스", avatarUrl: undefined }),
         ];
 
         // Mock characterStore
@@ -84,8 +39,8 @@ describe("CharacterSidebar Component", () => {
             onPersona: mockOnPersona,
         });
 
-        expect(screen.getByLabelText("Character 1")).toBeInTheDocument();
-        expect(screen.getByLabelText("Character 2")).toBeInTheDocument();
+        expect(screen.getByLabelText(mockCharacters[0].name)).toBeInTheDocument();
+        expect(screen.getByLabelText(mockCharacters[1].name)).toBeInTheDocument();
     });
 
     test("calls onSelect when character is clicked", async () => {
@@ -97,7 +52,7 @@ describe("CharacterSidebar Component", () => {
             onPersona: mockOnPersona,
         });
 
-        await user.click(screen.getByRole("button", { name: "Character 1" }));
+        await user.click(screen.getByRole("button", { name: mockCharacters[0].name }));
 
         expect(mockOnSelect).toHaveBeenCalledWith("char-1");
     });
@@ -236,12 +191,6 @@ describe("CharacterSidebar Component", () => {
     });
 
     test("displays initials for characters without avatars", () => {
-        const charNoAvatar = [
-            { ...mockCharacters[0], avatarUrl: undefined },
-            { ...mockCharacters[1], avatarUrl: undefined },
-        ];
-        characterStore.characters = charNoAvatar;
-
         renderWithAppContext(CharacterSidebar, {
             selectedCharacterId: null,
             onSelect: mockOnSelect,
@@ -249,10 +198,29 @@ describe("CharacterSidebar Component", () => {
             onPersona: mockOnPersona,
         });
 
-        const char1 = screen.getByRole("button", { name: "Character 1" });
-        expect(within(char1).getByText("CH", { exact: true })).toBeInTheDocument();
+        const char1 = screen.getByRole("button", { name: mockCharacters[0].name });
+        expect(
+            within(char1).getByText(mockCharacters[0].name.slice(0, 2), { exact: true })
+        ).toBeInTheDocument();
 
-        const char2 = screen.getByRole("button", { name: "Character 2" });
-        expect(within(char2).getByText("CH", { exact: true })).toBeInTheDocument();
+        const char2 = screen.getByRole("button", { name: mockCharacters[1].name });
+        expect(
+            within(char2).getByText(mockCharacters[1].name.slice(0, 2), { exact: true })
+        ).toBeInTheDocument();
+    });
+
+    test("upper-cases the initials of a Latin name", () => {
+        characterStore.characters = [
+            createTestCharacter({ id: "char-latin", name: "anella", avatarUrl: undefined }),
+        ];
+        renderWithAppContext(CharacterSidebar, {
+            selectedCharacterId: null,
+            onSelect: mockOnSelect,
+            onAdd: mockOnAdd,
+            onPersona: mockOnPersona,
+        });
+
+        const item = screen.getByRole("button", { name: "anella" });
+        expect(within(item).getByText("AN", { exact: true })).toBeInTheDocument();
     });
 });

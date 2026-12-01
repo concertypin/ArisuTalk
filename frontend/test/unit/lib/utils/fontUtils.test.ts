@@ -1,47 +1,18 @@
-import { describe, it, expect, expectTypeOf, vi, beforeEach, afterEach } from "vitest";
-import { SUPPORTED_FONTS, loadFont, type FontDefinition } from "@/lib/utils/fontUtils";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { SUPPORTED_FONTS, loadFont } from "@/lib/utils/fontUtils";
 import { strictMock } from "@test/utils/strictObject";
 
 describe("Font Utilities", () => {
-    describe("SUPPORTED_FONTS", () => {
-        it("is an array", () => {
-            expect(Array.isArray(SUPPORTED_FONTS)).toBe(true);
-        });
+    it("offers the system fonts and the Google fonts the font setting lists", () => {
+        const valuesOf = (type: "system" | "google") =>
+            SUPPORTED_FONTS.filter((font) => font.type === type).map((font) => font.value);
 
-        it("has correct type structure", () => {
-            expectTypeOf(SUPPORTED_FONTS).toEqualTypeOf<FontDefinition[]>();
-        });
-
-        it("contains system fonts", () => {
-            const systemFonts = SUPPORTED_FONTS.filter((f) => f.type === "system");
-            expect(systemFonts.length).toBeGreaterThan(0);
-            expect(systemFonts.some((f) => f.value === "system-ui")).toBe(true);
-            expect(systemFonts.some((f) => f.value === "monospace")).toBe(true);
-            expect(systemFonts.some((f) => f.value === "serif")).toBe(true);
-            expect(systemFonts.some((f) => f.value === "sans-serif")).toBe(true);
-        });
-
-        it("contains Google fonts", () => {
-            const googleFonts = SUPPORTED_FONTS.filter((f) => f.type === "google");
-            expect(googleFonts.length).toBeGreaterThan(0);
-            expect(googleFonts.some((f) => f.value === "Noto Sans KR")).toBe(true);
-            expect(googleFonts.some((f) => f.value === "Roboto")).toBe(true);
-            expect(googleFonts.some((f) => f.value === "Open Sans")).toBe(true);
-            expect(googleFonts.some((f) => f.value === "Lato")).toBe(true);
-            expect(googleFonts.some((f) => f.value === "Montserrat")).toBe(true);
-            expect(googleFonts.some((f) => f.value === "Poppins")).toBe(true);
-        });
-
-        it("each font has name, value, and type", () => {
-            for (const font of SUPPORTED_FONTS) {
-                expect(font).toHaveProperty("name");
-                expect(font).toHaveProperty("value");
-                expect(font).toHaveProperty("type");
-                expect(typeof font.name).toBe("string");
-                expect(typeof font.value).toBe("string");
-                expect(["system", "google"]).toContain(font.type);
-            }
-        });
+        expect(valuesOf("system")).toEqual(
+            expect.arrayContaining(["system-ui", "monospace", "serif", "sans-serif"])
+        );
+        expect(valuesOf("google")).toEqual(
+            expect.arrayContaining(["Noto Sans KR", "Roboto", "Open Sans", "Lato", "Montserrat"])
+        );
     });
 
     describe("loadFont", () => {

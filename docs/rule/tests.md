@@ -245,7 +245,22 @@ Do not write tests that only exercise a library: a zod enum accepts one of its v
 
 ### Fixtures
 
-- Build characters (and other schema types) with `apply(CharacterSchema, {...})` from `@arisutalk/character-spec/utils`, or with a shared fixture such as `createTestCharacter()` in [`test/utils/character.ts`](../../frontend/test/utils/character.ts). Do not hand-write every field of a `Character`: it duplicates the schema defaults and breaks on every schema change. See [Using Schema](./regional.md#using-schema).
+- Build test data with a shared fixture from [`test/utils/`](../../frontend/test/utils/), not by hand. Each one returns a complete, realistic object that a test overrides only where it matters:
+  - `character.ts`: `createTestCharacter` (the model for the others; nested objects in the overrides merge field by field, arrays are replaced, so `createTestCharacter({ prompt: { description } })` keeps the rest of the prompt), `characterEditor.svelte.ts`: `createCharacterEditor` (drives a settings subpage)
+  - `message.ts`: `createTestMessage`, `chat.ts`: `createTestChat`, `persona.ts`: `createTestPersona`
+  - `settings.ts`: `createTestSettings`, `createTestLLMConfig`, `resetSettings`
+  - `promptTemplate.ts`: `createTestPromptTemplate`, `createTestPromptTemplateDraft`, `resetPromptTemplates`
+  - `memory.ts`: `createTestMemory`, `lorebook.ts`: `createTestLoreEntry`, `hook.ts`: `createTestHook`, `asset.ts`: `createTestAsset`
+  - `magicPattern.ts`: `createTestMagicPatternContext` (`history` sets the chat), `imageGen.ts`: `createTestImageGenConfig`
+  - `fixtureTime.ts`: `FIXTURE_TIME` / `FIXTURE_ISO_TIME`, the instant every fixture timestamp uses
+  - `chatList.ts`: `renderChatList`, `promptTemplateManager.ts`: `renderManager`, `useTemplates`, the form helpers
+- Fixture rules:
+  - Every call returns a fresh object, so a test may mutate it.
+  - A collection that changes behavior (lorebook entries, assets, replace hooks, inlays) defaults to empty, and a test asks for the items it needs.
+  - Read fixture text from the fixture (`character.name`) instead of retyping it in an assertion. Pass a value explicitly only when the value is the point of the test.
+  - Fixtures of schema types take `Partial<z.input<typeof Schema>>` overrides and run them through `apply(Schema, ...)`, so schema defaults fill the rest. A fixture may skip the schema when tests need data the schema rejects (`createTestAsset`, `createTestImageGenConfig`).
+  - Do not hand-write a full domain object (`Character`, `LorebookEntry`, `ReplaceHookEntity`, `AssetEntity`, `MemoryEntry`, ...) or a local `make*` / `memory()` builder in a test file. Add the type to `test/utils/` instead. A thin per-file wrapper that only binds a file-specific default (such as a shared history) on top of a fixture is fine.
+  - Use `apply(CharacterSchema, {...})` from `@arisutalk/character-spec/utils` only for a type that has no fixture yet. See [Using Schema](./regional.md#using-schema).
 - A fixture used by several tests in a file is declared once at the top of the file or `describe`, not repeated in each test. This is fine for fixtures that tests only read. When tests mutate it, build a fresh one per test (`beforeEach`, or a factory function).
 - Use Korean for non-ASCII sample text. Do not use Chinese or Japanese. A Hangul syllable is 3 bytes in UTF-8 like a CJK character, so byte-based assertions stay the same.
 
@@ -253,7 +268,9 @@ Do not write tests that only exercise a library: a zod enum accepts one of its v
 
 Use `.concurrent` only for tests that share no state: no global spies or stubs (`vi.spyOn(globalThis, "fetch")`, `vi.stubGlobal`, `localStorage`), no shared stores or singletons, no `let` variable assigned in a `beforeEach`, no module-level mock objects whose calls are asserted. Concurrent tests interleave at every `await`, so any shared state is a race. Put `.concurrent` in one place only: on the `describe`, or on each `test`, not both.
 
-Exception: tests whose bodies are fully synchronous (no `await`) cannot interleave, so they may share state if each test sets up the state it reads at its start (for example `test/unit/lib/theme.test.ts`, which stubs its own `matchMedia`). Drop `.concurrent` as soon as such a test gains an `await`.
+Exception: tests whose bodies are fully synchronous (no `await`) cannot interleave, so they may share state if each test sets up the state it reads at its start. Drop `.concurrent` as soon as such a test gains an `await`.
+
+`beforeEach` and `afterEach` hooks are not part of the synchronous body, so the exception does not cover state set there: all hooks finish first and every body then sees the last one's result, so build such state inside the test (see `test/unit/workers/scripting/IsolatedStorage.test.ts`). In a `.concurrent` test, use the `onTestFinished` from the test context (`it('...', ({ onTestFinished }) => {})`), because the global one cannot tell concurrent tests apart. A test that triggers a dynamic `import()` of a `vi.mock`ed package stays sequential (the LangChain provider tests): concurrent ones loaded the real package and sent real requests.
 
 ### Cleanup
 
@@ -279,6 +296,16 @@ it('does not write the pin list', () => {
     // ...
 });
 ```
+
+Helpers in `test/utils/` do the change and register the cleanup for you, so the test needs no `afterEach`. A global is shared by every test in the file, so these helpers are for tests that run one at a time, not for `.concurrent` tests.
+
+- `globals.ts`: `stubGlobalForTest(name, value)`, `stubLocalStorage()`, `createFailingStorage('setItem')` (a storage method throws, as with blocked site data or a full quota), `stubGlobalGetter('localStorage', () => { throw ... })`, `withoutGlobal('matchMedia')`. Use these, not `Object.defineProperty(window, ...)` or `Reflect.deleteProperty(window, ...)`, which leave the change behind.
+- `localStorageMock.ts`: `createLocalStorageMock()`, the in-memory storage behind `stubLocalStorage()`.
+- `fetch.ts`: `stubFetch()`, `stubPhonebookEnv()`, `requestAt(fetchMock, index)`, `jsonResponse(body, status)`.
+- `logger.ts`: `muteLogger('error', 'warn')` silences expected logs and returns the spies; `captureLogs()` collects what the `Logger` emitted (a muted level is not collected).
+- `dialog.ts`: `stubConfirm(true)` answers `window.confirm`, which `test/setup.ts` bans.
+- `chatEnvironment.ts`: `resetChatProvider()` drops the provider the `chatStore` picked.
+- `mock/`: `vi.mock('comlink', () => import('@test/utils/mock/comlink'))` (or `importComlinkWithoutExpose()` from the same file to keep the rest of comlink real), `createMockChatModel()` with `lastChatModelOptions()` / `resetChatModelOptions()` for the LangChain providers, and `createMockAssetStorage()` / `createMockCharacterAdapter()`.
 
 ## Documentation
 
