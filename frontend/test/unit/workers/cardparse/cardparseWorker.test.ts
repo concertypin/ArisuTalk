@@ -1,5 +1,4 @@
 import { describe, it, expect, vi } from "vitest";
-import { expose } from "comlink";
 import { api } from "@worker/cardparse/main";
 import { readAll } from "@worker/cardparse/shared";
 import type { LogBridgeReceiver } from "@common/logger/LogBridge";
@@ -29,9 +28,15 @@ function recordingReceiver() {
 }
 
 describe("cardparse worker entry point", () => {
-    it("exposes its api over comlink when the module loads", () => {
+    it("exposes its api over comlink when the module loads", async () => {
+        // `expose` runs at import time, and Vitest clears mock calls before each test.
+        // Load a fresh copy of the module (and its mocked comlink) inside the test instead.
+        vi.resetModules();
+        const { expose } = await import("comlink");
+        const { api: freshApi } = await import("@worker/cardparse/main");
+
         expect(expose).toHaveBeenCalledTimes(1);
-        expect(expose).toHaveBeenCalledWith(api);
+        expect(expose).toHaveBeenCalledWith(freshApi);
     });
 
     it("exports and parses a character with binary assets through the exposed api", async () => {
