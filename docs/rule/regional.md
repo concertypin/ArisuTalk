@@ -16,7 +16,7 @@ doSomething(char);
 
 
 // Don't: You should write all default values, not to make compiler error
-import type { Character } from "@arisutalk/character-spec/v0/Character";
+import type { Character } from "@arisutalk/character-spec/v0";
 const char: Character = {
     name: "",
     description: "",
@@ -24,14 +24,14 @@ const char: Character = {
 
 
 // Don't: Schema.parse gets parameter as `any`, not compile-time type-checked & no autocomplete
-import { CharacterSchema } from "@arisutalk/character-spec/v0/Character";
+import { CharacterSchema } from "@arisutalk/character-spec/v0";
 const char = CharacterSchema.parse({
     name: "",
     description: "",
 })
 
 // Do: `apply` function autofills default values, and autocompletes required fields
-import { CharacterSchema } from "@arisutalk/character-spec/v0/Character";
+import { CharacterSchema } from "@arisutalk/character-spec/v0";
 import { apply } from "@arisutalk/character-spec/utils";
 // This will make an error, due to lack of required fields. Good!
 const char = apply(CharacterSchema, {
