@@ -1,6 +1,6 @@
 {
     "name": "ArisuTalk",
-    "version": "1.0.0",    
+    "version": "1.0.0",
     "description": "",
     "private": true,
     "repository": "github:concertypin/ArisuTalk",
@@ -29,7 +29,7 @@
     "devDependencies": {
         "cross-env": "^10.1.0",
         "lint-staged": "^16.2.3",
-        "oxlint": "^1.62.0",
+        "oxlint": "^1.96.0",
         "oxlint-tsgolint": "^0.22.0",
         "simple-git-hooks": "^2.13.1"
     }
