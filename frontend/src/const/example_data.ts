@@ -1,4 +1,4 @@
-import type { Character, Chat, Message } from "@arisutalk/character-spec/v0/Character";
+import type { Character, Chat, Message } from "@arisutalk/character-spec/v0";
 
 const profileImageUrl =
     "https://realm.risuai.net/character/8afaf5416c56343af3223becb70e2f4d0be5fef9abb547efdea8af1758bc5137";

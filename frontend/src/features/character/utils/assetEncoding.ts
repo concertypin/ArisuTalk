@@ -1,4 +1,4 @@
-import type { AssetEntity } from "@arisutalk/character-spec/v0/Character/Assets";
+import type { AssetEntity } from "@arisutalk/character-spec/v0";
 import type { IAssetStorageAdapter } from "@/lib/interfaces";
 import { Logger } from "@common/logger/Logger";
 

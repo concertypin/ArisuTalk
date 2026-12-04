@@ -8,7 +8,7 @@ import {
     appendArrayItem,
     type Identifiable,
 } from "@/lib/utils/characterState";
-import type { Character } from "@arisutalk/character-spec/v0/Character";
+import type { Character } from "@arisutalk/character-spec/v0";
 import { strictObject } from "@test/utils/strictObject";
 import { createTestCharacter } from "@test/utils/character";
 

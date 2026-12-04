@@ -4,7 +4,7 @@ import {
     blobToUint8Array,
     collectTransferableBuffers,
 } from "@/features/character/utils/assetEncoding";
-import type { AssetEntity } from "@arisutalk/character-spec/v0/Character/Assets";
+import type { AssetEntity } from "@arisutalk/character-spec/v0";
 import { createTestAsset } from "@test/utils/asset";
 import { muteLogger } from "@test/utils/logger";
 import { createMockAssetStorage } from "@test/utils/mock/assetStorage";

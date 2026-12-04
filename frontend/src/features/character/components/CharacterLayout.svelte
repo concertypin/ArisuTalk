@@ -9,7 +9,7 @@
     import type { Persona } from "@/features/persona/schema";
     import { characterStore } from "@/features/character/stores/characterStore.svelte";
     import { chatStore } from "@/features/chat/stores/chatStore.svelte";
-    import type { Character } from "@arisutalk/character-spec/v0/Character";
+    import type { Character } from "@arisutalk/character-spec/v0";
     import { Logger } from "@common/logger/Logger";
     import type { Snippet } from "svelte";
     import { cloneDeep } from "lodash-es";

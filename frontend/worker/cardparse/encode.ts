@@ -1,4 +1,4 @@
-import type { Character } from "@arisutalk/character-spec/v0/Character";
+import type { Character } from "@arisutalk/character-spec/v0";
 import { iterableToStream, logger, readAll } from "@worker/cardparse/shared";
 import { encodeAsIterable } from "cbor-x";
 import { transfer } from "comlink";

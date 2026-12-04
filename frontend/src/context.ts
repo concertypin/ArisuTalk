@@ -1,5 +1,5 @@
 import { createContext } from "svelte";
-import type { Character } from "@arisutalk/character-spec/v0/Character";
+import type { Character } from "@arisutalk/character-spec/v0";
 
 /** App-wide UI state shared through Svelte context: which modals are open and what they edit. */
 export type AppContext = {

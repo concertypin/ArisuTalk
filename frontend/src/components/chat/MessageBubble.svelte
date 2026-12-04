@@ -4,7 +4,7 @@
   While editing, the text is replaced by a form with a text area that saves on Enter.
 -->
 <script lang="ts">
-    import type { Message } from "@arisutalk/character-spec/v0/Character/Message";
+    import type { Message } from "@arisutalk/character-spec/v0";
     import MessageActions from "@/components/chat/MessageActions.svelte";
     import TextArea from "@/components/input/TextArea.svelte";
     import SanitizedHtml from "@/components/SanitizedHtml.svelte";

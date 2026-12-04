@@ -2,7 +2,7 @@ import { test, expect, describe } from "vitest";
 import { render, screen } from "@testing-library/svelte";
 import { userEvent } from "@testing-library/user-event";
 import CharacterLorebookSettings from "@/features/character/components/settingsSubpage/CharacterLorebookSettings.svelte";
-import type { LorebookEntry } from "@arisutalk/character-spec/v0/Character/Lorebook";
+import type { LorebookEntry } from "@arisutalk/character-spec/v0";
 import { createCharacterEditor } from "@test/utils/characterEditor.svelte";
 import { createTestCharacter } from "@test/utils/character";
 import { createTestLoreEntry } from "@test/utils/lorebook";

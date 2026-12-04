@@ -1,4 +1,4 @@
-import type { Chat, Message } from "@arisutalk/character-spec/v0/Character";
+import type { Chat, Message } from "@arisutalk/character-spec/v0";
 import { getArisuDB } from "@/lib/adapters/storage/IndexedDBHelper";
 import type { IChatStorageAdapter, LocalChat, ChatType } from "@/lib/interfaces";
 import { cloneDeep } from "lodash-es";

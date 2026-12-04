@@ -2,7 +2,7 @@
 import "fake-indexeddb/auto";
 import { describe, it, expect, beforeEach, onTestFinished, vi } from "vitest";
 import { CharacterStore } from "@/features/character/stores/characterStore.svelte";
-import type { Character } from "@arisutalk/character-spec/v0/Character";
+import type { Character } from "@arisutalk/character-spec/v0";
 import { mockFile } from "@test/utils/mock/file";
 import { createMockCharacterAdapter } from "@test/utils/mock/characterAdapter";
 import { createTestCharacter } from "@test/utils/character";

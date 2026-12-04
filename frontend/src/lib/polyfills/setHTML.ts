@@ -94,6 +94,7 @@ function createSanitizeFn(purifier: Purifier, config: SanitizerConfigDictionary)
         ...allowlists.elementAttributes.keys(),
     ];
     return (html) =>
+        // DOMPurify >=3.5 types the fragment result as nullable; fail closed with an empty fragment.
         purifier.sanitize(html, {
             ALLOWED_TAGS: allowedTags,
             ALLOWED_ATTR: [...allowedAttributes],
@@ -103,7 +104,7 @@ function createSanitizeFn(purifier: Purifier, config: SanitizerConfigDictionary)
             ALLOW_ARIA_ATTR: false,
             KEEP_CONTENT: false,
             RETURN_DOM_FRAGMENT: true,
-        });
+        }) ?? window.document.createDocumentFragment();
 }
 
 /**

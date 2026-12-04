@@ -185,9 +185,9 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3">
             <div class="form-control">
-                <label class="label p-1" for={"provider-" + id}
-                    ><span class="label-text">Provider</span></label
-                >
+                <label class="label p-1" for={"provider-" + id}>
+                    <span class="label-text">Provider</span>
+                </label>
                 <select
                     id={"provider-" + id}
                     class="select select-bordered select-sm"
@@ -264,9 +264,9 @@
 
             <div class="form-control">
                 <label class="label p-1">
-                    <span class="label-text"
-                        >Temperature ({localConfig.generationParameters.temperature ?? "Off"})</span
-                    >
+                    <span class="label-text">
+                        Temperature ({localConfig.generationParameters.temperature ?? "Off"})
+                    </span>
                     <input
                         type="checkbox"
                         class="checkbox checkbox-xs checkbox-primary"
@@ -334,9 +334,9 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-3 pt-2">
                     <div class="form-control">
                         <label class="label p-1">
-                            <span class="label-text"
-                                >Top P ({localConfig.generationParameters.topP ?? "Off"})</span
-                            >
+                            <span class="label-text">
+                                Top P ({localConfig.generationParameters.topP ?? "Off"})
+                            </span>
                             <input
                                 type="checkbox"
                                 class="checkbox checkbox-xs checkbox-primary"
@@ -379,10 +379,10 @@
 
                     <div class="form-control">
                         <label class="label p-1">
-                            <span class="label-text"
-                                >Frequency Penalty ({localConfig.generationParameters
-                                    .frequencyPenalty ?? "Off"})</span
-                            >
+                            <span class="label-text">
+                                Frequency Penalty ({localConfig.generationParameters
+                                    .frequencyPenalty ?? "Off"})
+                            </span>
                             <input
                                 type="checkbox"
                                 class="checkbox checkbox-xs checkbox-primary"
@@ -406,10 +406,10 @@
 
                     <div class="form-control">
                         <label class="label p-1">
-                            <span class="label-text"
-                                >Presence Penalty ({localConfig.generationParameters
-                                    .presencePenalty ?? "Off"})</span
-                            >
+                            <span class="label-text">
+                                Presence Penalty ({localConfig.generationParameters
+                                    .presencePenalty ?? "Off"})
+                            </span>
                             <input
                                 type="checkbox"
                                 class="checkbox checkbox-xs checkbox-primary"

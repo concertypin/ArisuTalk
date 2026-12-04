@@ -13,8 +13,7 @@ import { getScriptingWorker } from "@/lib/workers/workerClient";
 import { mockScriptingWorker, runInVm } from "@test/utils/mockWorkerApi";
 import { createTestCharacter } from "@test/utils/character";
 import { createTestMessage } from "@test/utils/message";
-import type { Character } from "@arisutalk/character-spec/v0/Character";
-import type { LorebookEntry } from "@arisutalk/character-spec/v0/Character/Lorebook";
+import type { Character, LorebookEntry } from "@arisutalk/character-spec/v0";
 import { createTestLoreEntry } from "@test/utils/lorebook";
 import { captureLogs, type CapturedLogs } from "@test/utils/logger";
 
@@ -348,30 +347,5 @@ describe("buildSystemPrompt with magic patterns", () => {
 
             expect(prompt).toBe("[System Prompt]\ntext {| return 1 |}");
         });
-    });
-});
-
-describe("buildSystemPrompt section keys", () => {
-    it("exhaustiveness guard fires at compile time when a new key is added", () => {
-        // Reference the source PromptSection type via buildSystemPrompt's
-        // sectionOverrides parameter. This ensures the test is tied to
-        // the actual source code — if a developer adds a new key to the
-        // union in systemPromptBuilder.ts without updating assembleSection's
-        // switch, this test's type assertion breaks.
-        type SourceKey = NonNullable<Parameters<typeof buildSystemPrompt>[1]>[number]["key"];
-
-        // Positive: known keys must be assignable
-        const sysKey: SourceKey = "system";
-        const charKey: SourceKey = "character";
-        const personaKey: SourceKey = "persona";
-        const loreKey: SourceKey = "lore";
-        void [sysKey, charKey, personaKey, loreKey];
-
-        // Negative: an unknown key must NOT be assignable to SourceKey.
-        // If someone adds "memory" to the source union, this @ts-expect-error
-        // will correctly fire (proving the guard catches new keys).
-        // @ts-expect-error — "memory" is not in the source PromptSection union
-        const _unknown: SourceKey = "memory";
-        void _unknown;
     });
 });

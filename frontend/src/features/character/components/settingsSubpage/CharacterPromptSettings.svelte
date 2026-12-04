@@ -4,7 +4,7 @@
      * AI prompt configuration: description prompt and author's note.
      * Features expandable textarea (small at first, large on click).
      */
-    import type { Character } from "@arisutalk/character-spec/v0/Character";
+    import type { Character } from "@arisutalk/character-spec/v0";
     import CornersOut from "phosphor-svelte/lib/CornersOutIcon";
     import CornersIn from "phosphor-svelte/lib/CornersInIcon";
     import BookOpen from "phosphor-svelte/lib/BookOpenIcon";
@@ -76,16 +76,15 @@
             value={character.prompt.description}
             oninput={(e) => updatePromptField("description", e.currentTarget.value)}
             onfocus={() => (isDescriptionExpanded = true)}
-            placeholder="Full character description for AI context..."
-        ></textarea>
+            placeholder="Full character description for AI context..."></textarea>
         <div class="label">
-            <span class="label-text-alt"
-                >Detailed character description sent to the AI. Include personality, background, and
-                behavior instructions.</span
-            >
-            <span class="label-text-alt badge badge-ghost badge-sm"
-                >~{descriptionTokens} tokens</span
-            >
+            <span class="label-text-alt">
+                Detailed character description sent to the AI. Include personality, background, and
+                behavior instructions.
+            </span>
+            <span class="label-text-alt badge badge-ghost badge-sm">
+                ~{descriptionTokens} tokens
+            </span>
         </div>
     </fieldset>
 
@@ -113,15 +112,14 @@
             value={character.prompt.authorsNote || ""}
             oninput={(e) => updatePromptField("authorsNote", e.currentTarget.value || undefined)}
             onfocus={() => (isAuthorsNoteExpanded = true)}
-            placeholder="Optional author's note..."
-        ></textarea>
+            placeholder="Optional author's note..."></textarea>
         <div class="label">
-            <span class="label-text-alt"
-                >Inserted as a mocked user message. Use for directing the AI's focus or style.</span
-            >
-            <span class="label-text-alt badge badge-ghost badge-sm"
-                >~{authorsNoteTokens} tokens</span
-            >
+            <span class="label-text-alt">
+                Inserted as a mocked user message. Use for directing the AI's focus or style.
+            </span>
+            <span class="label-text-alt badge badge-ghost badge-sm">
+                ~{authorsNoteTokens} tokens
+            </span>
         </div>
     </fieldset>
 

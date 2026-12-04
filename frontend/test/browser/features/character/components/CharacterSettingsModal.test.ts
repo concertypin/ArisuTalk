@@ -5,7 +5,7 @@ import { fillText } from "@test/utils/user";
 import { createTestAppContext, renderWithAppContext } from "@test/utils/appContext.svelte";
 import CharacterSettingsModal from "@/features/character/components/CharacterSettingsModal.svelte";
 import { characterStore } from "@/features/character/stores/characterStore.svelte";
-import type { Character } from "@arisutalk/character-spec/v0/Character";
+import type { Character } from "@arisutalk/character-spec/v0";
 import { Logger } from "@common/logger/Logger";
 import { createTestCharacter } from "@test/utils/character";
 import { createTestLoreEntry } from "@test/utils/lorebook";

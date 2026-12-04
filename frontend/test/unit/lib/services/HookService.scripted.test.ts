@@ -11,11 +11,10 @@ import { HookService } from "@/lib/services/HookService";
 import { getRegexWorker, getScriptingWorker } from "@/lib/workers/workerClient";
 import { api as regexApi } from "@worker/regex/main";
 import { api as scriptingApi } from "@worker/scripting/main";
-import type { Character } from "@arisutalk/character-spec/v0/Character";
+import type { Character, ReplaceHookEntity } from "@arisutalk/character-spec/v0";
 import { createTestPersona } from "@test/utils/persona";
 import { mockScriptingWorker, mockWorkerApi, runInVm } from "@test/utils/mockWorkerApi";
 import { captureLogs, type CapturedLogs } from "@test/utils/logger";
-import type { ReplaceHookEntity } from "@arisutalk/character-spec/v0/Executables";
 import { createTestCharacter } from "@test/utils/character";
 import { createTestHook } from "@test/utils/hook";
 

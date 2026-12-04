@@ -1,4 +1,4 @@
-import type { Chat, Character } from "@arisutalk/character-spec/v0/Character";
+import type { Chat, Character } from "@arisutalk/character-spec/v0";
 import type { Settings } from "@/lib/types/IDataModel";
 /**
  * Interface for the storage adapter.

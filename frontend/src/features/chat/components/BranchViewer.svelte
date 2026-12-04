@@ -169,9 +169,9 @@
                             {node.role === "user" ? "You" : "AI"}
                         </span>
                         <span class="text-xs truncate">{truncate(node.content)}</span>
-                        <span class="text-[10px] text-base-content/40 shrink-0"
-                            >{formatTime(node.timestamp)}</span
-                        >
+                        <span class="text-[10px] text-base-content/40 shrink-0">
+                            {formatTime(node.timestamp)}
+                        </span>
                     </div>
                     <button
                         class="btn btn-ghost btn-xs btn-square shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
@@ -195,9 +195,9 @@
                                     {child.role === "user" ? "You" : "AI"}
                                 </span>
                                 <span class="text-xs truncate">{truncate(child.content)}</span>
-                                <span class="text-[10px] text-base-content/40 shrink-0"
-                                    >{formatTime(child.timestamp)}</span
-                                >
+                                <span class="text-[10px] text-base-content/40 shrink-0">
+                                    {formatTime(child.timestamp)}
+                                </span>
                             </div>
                             {#if child.branchFromId}
                                 <span class="badge badge-xs badge-info gap-1 shrink-0">

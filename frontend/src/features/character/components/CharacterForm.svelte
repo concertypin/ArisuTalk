@@ -1,7 +1,7 @@
 <script lang="ts">
     import CloudArrowUp from "phosphor-svelte/lib/CloudArrowUpIcon";
     import { characterStore } from "../stores/characterStore.svelte";
-    import { type Character } from "@arisutalk/character-spec/v0/Character";
+    import { type Character } from "@arisutalk/character-spec/v0";
 
     type Props = {
         character?: Character;
@@ -132,14 +132,13 @@
                             id="char_desc"
                             bind:value={description}
                             class="textarea h-32 w-full"
-                            placeholder="Character description..."
-                        ></textarea>
+                            placeholder="Character description..."></textarea>
                     </fieldset>
 
                     <div class="modal-action mt-6">
-                        <button type="button" class="btn btn-neutral" onclick={onCancel}
-                            >Cancel</button
-                        >
+                        <button type="button" class="btn btn-neutral" onclick={onCancel}>
+                            Cancel
+                        </button>
                         <button type="submit" class="btn btn-primary px-8">Save Character</button>
                     </div>
                 </form>

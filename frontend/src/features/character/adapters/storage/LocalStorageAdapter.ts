@@ -1,4 +1,4 @@
-import type { Chat, Character } from "@arisutalk/character-spec/v0/Character";
+import type { Chat, Character } from "@arisutalk/character-spec/v0";
 import { type Settings, SettingsSchema } from "@/lib/types/IDataModel";
 import { Logger } from "@common/logger/Logger";
 

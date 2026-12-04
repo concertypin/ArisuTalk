@@ -10,8 +10,7 @@
  * or completely removed by the user.
  */
 
-import type { Character } from "@arisutalk/character-spec/v0/Character";
-import type { Message } from "@arisutalk/character-spec/v0/Character/Message";
+import type { Character, Message } from "@arisutalk/character-spec/v0";
 import { Logger } from "@common/logger/Logger";
 
 // ---------------------------------------------------------------------------

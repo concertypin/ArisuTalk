@@ -4,7 +4,7 @@
      * Lorebook configuration: token limit and lore entries.
      * Each entry has name, content, conditions, priority, and enabled toggle.
      */
-    import type { Character } from "@arisutalk/character-spec/v0/Character";
+    import type { Character } from "@arisutalk/character-spec/v0";
     import Plus from "phosphor-svelte/lib/PlusIcon";
     import Trash from "phosphor-svelte/lib/TrashIcon";
     import CaretDown from "phosphor-svelte/lib/CaretDownIcon";
@@ -81,6 +81,8 @@
             always: "Always",
             plain_text_match: "Plain Text Match",
             regex_match: "Regex Match",
+            // Plugin-defined condition; the editor cannot create it, but it can show one loaded from a card.
+            custom: "Custom",
         };
         return labels[type];
     }
@@ -155,8 +157,10 @@
                                 <fieldset class="fieldset">
                                     <label
                                         for="entry-name-{entry.id}"
-                                        class="fieldset-legend text-sm">Name</label
+                                        class="fieldset-legend text-sm"
                                     >
+                                        Name
+                                    </label>
                                     <input
                                         type="text"
                                         id="entry-name-{entry.id}"
@@ -169,8 +173,10 @@
                                 <fieldset class="fieldset">
                                     <label
                                         for="entry-priority-{entry.id}"
-                                        class="fieldset-legend text-sm">Priority</label
+                                        class="fieldset-legend text-sm"
                                     >
+                                        Priority
+                                    </label>
                                     <input
                                         type="number"
                                         id="entry-priority-{entry.id}"
@@ -187,23 +193,26 @@
                             <fieldset class="fieldset">
                                 <label
                                     for="entry-content-{entry.id}"
-                                    class="fieldset-legend text-sm">Content</label
+                                    class="fieldset-legend text-sm"
                                 >
+                                    Content
+                                </label>
                                 <textarea
                                     id="entry-content-{entry.id}"
                                     class="textarea w-full h-24"
                                     value={entry.content}
                                     oninput={(e) =>
                                         updateEntry(entry.id, { content: e.currentTarget.value })}
-                                    placeholder="Lore content to inject..."
-                                ></textarea>
+                                    placeholder="Lore content to inject..."></textarea>
                             </fieldset>
 
                             <fieldset class="fieldset">
                                 <label
                                     for="entry-condition-{entry.id}"
-                                    class="fieldset-legend text-sm">Condition</label
+                                    class="fieldset-legend text-sm"
                                 >
+                                    Condition
+                                </label>
                                 <select
                                     id="entry-condition-{entry.id}"
                                     class="select select-sm w-full"

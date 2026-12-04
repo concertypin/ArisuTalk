@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { Message } from "@arisutalk/character-spec/v0/Character/Message";
+    import type { Message } from "@arisutalk/character-spec/v0";
     import MessageBubble from "@/components/chat/MessageBubble.svelte";
     import { chatStore } from "@/features/chat/stores/chatStore.svelte";
     import { toastStore } from "@/lib/stores/toast.svelte";

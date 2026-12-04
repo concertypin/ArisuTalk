@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import type { Character, Chat } from "@arisutalk/character-spec/v0/Character";
+import type { Character, Chat } from "@arisutalk/character-spec/v0";
 import { exampleChatData } from "@/const/example_data";
 import { LocalStorageAdapter } from "@/features/character/adapters/storage/LocalStorageAdapter";
 import { cloneDeep } from "lodash-es";

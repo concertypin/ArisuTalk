@@ -5,7 +5,7 @@ import { renderWithAppContext } from "@test/utils/appContext.svelte";
 import CharacterLayoutTestWrapper from "@test/browser/wrappers/CharacterLayoutTestWrapper.svelte";
 import { characterStore } from "@/features/character/stores/characterStore.svelte";
 import { createTestCharacter } from "@test/utils/character";
-import type { Character } from "@arisutalk/character-spec/v0/Character";
+import type { Character } from "@arisutalk/character-spec/v0";
 
 describe("Character Sidebar Verification", () => {
     let mockCharacters: Character[];

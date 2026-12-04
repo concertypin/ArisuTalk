@@ -173,49 +173,46 @@
 
                 <!-- System prompt -->
                 <fieldset class="fieldset">
-                    <label class="fieldset-label" for="template-system"
-                        >Character Description Prompt</label
-                    >
+                    <label class="fieldset-label" for="template-system">
+                        Character Description Prompt
+                    </label>
                     <textarea
                         id="template-system"
                         class="textarea w-full h-24"
                         placeholder="System prompt / character description..."
-                        bind:value={formPrompts.system}
-                    ></textarea>
-                    <span class="label-text-alt badge badge-ghost badge-xs"
-                        >~{formSystemTokens} tokens</span
-                    >
+                        bind:value={formPrompts.system}></textarea>
+                    <span class="label-text-alt badge badge-ghost badge-xs">
+                        ~{formSystemTokens} tokens
+                    </span>
                 </fieldset>
 
                 <!-- Generation prompt -->
                 <fieldset class="fieldset">
-                    <label class="fieldset-label" for="template-generation"
-                        >Generation / Instruction Prompt</label
-                    >
+                    <label class="fieldset-label" for="template-generation">
+                        Generation / Instruction Prompt
+                    </label>
                     <textarea
                         id="template-generation"
                         class="textarea w-full h-20"
-                        bind:value={formPrompts.generation}
-                    ></textarea>
-                    <span class="label-text-alt badge badge-ghost badge-xs"
-                        >~{formGenerationTokens} tokens</span
-                    >
+                        bind:value={formPrompts.generation}></textarea>
+                    <span class="label-text-alt badge badge-ghost badge-xs">
+                        ~{formGenerationTokens} tokens
+                    </span>
                 </fieldset>
 
                 <!-- Lore / Author's note -->
                 <fieldset class="fieldset">
-                    <label class="fieldset-label" for="template-lore"
-                        >Lore / Author's Note (optional)</label
-                    >
+                    <label class="fieldset-label" for="template-lore">
+                        Lore / Author's Note (optional)
+                    </label>
                     <textarea
                         id="template-lore"
                         class="textarea w-full h-16"
                         placeholder="Optional lore entries or author's note..."
-                        bind:value={formPrompts.lore}
-                    ></textarea>
-                    <span class="label-text-alt badge badge-ghost badge-xs"
-                        >~{formLoreTokens} tokens</span
-                    >
+                        bind:value={formPrompts.lore}></textarea>
+                    <span class="label-text-alt badge badge-ghost badge-xs">
+                        ~{formLoreTokens} tokens
+                    </span>
                 </fieldset>
             </div>
 
@@ -268,15 +265,15 @@
                                     </p>
                                 {/if}
                                 <div class="flex flex-wrap gap-2 mt-2 text-xs text-base-content/50">
-                                    <span title="Has character description prompt"
-                                        >system: {template.prompts.system ? "✓" : "—"}</span
-                                    >
-                                    <span title="Has generation prompt"
-                                        >generation: {template.prompts.generation ? "✓" : "—"}</span
-                                    >
-                                    <span title="Has lore/author's note"
-                                        >lore: {template.prompts.lore ? "✓" : "—"}</span
-                                    >
+                                    <span title="Has character description prompt">
+                                        system: {template.prompts.system ? "✓" : "—"}
+                                    </span>
+                                    <span title="Has generation prompt">
+                                        generation: {template.prompts.generation ? "✓" : "—"}
+                                    </span>
+                                    <span title="Has lore/author's note">
+                                        lore: {template.prompts.lore ? "✓" : "—"}
+                                    </span>
                                 </div>
                             </div>
 
@@ -365,9 +362,9 @@
                 {/if}
 
                 <div>
-                    <span class="text-sm font-medium text-base-content/70"
-                        >Character / System Prompt</span
-                    >
+                    <span class="text-sm font-medium text-base-content/70">
+                        Character / System Prompt
+                    </span>
                     {#if previewingTemplate.prompts.system}
                         <pre
                             class="mt-1 p-3 bg-base-300 rounded-lg text-sm whitespace-pre-wrap max-h-48 overflow-y-auto">{previewingTemplate
@@ -381,9 +378,9 @@
                 </div>
 
                 <div>
-                    <span class="text-sm font-medium text-base-content/70"
-                        >Generation / Instruction Prompt</span
-                    >
+                    <span class="text-sm font-medium text-base-content/70">
+                        Generation / Instruction Prompt
+                    </span>
                     {#if previewingTemplate.prompts.generation}
                         <pre
                             class="mt-1 p-3 bg-base-300 rounded-lg text-sm whitespace-pre-wrap max-h-32 overflow-y-auto">{previewingTemplate
@@ -398,9 +395,9 @@
 
                 {#if previewingTemplate.prompts.lore}
                     <div>
-                        <span class="text-sm font-medium text-base-content/70"
-                            >Lore / Author's Note</span
-                        >
+                        <span class="text-sm font-medium text-base-content/70">
+                            Lore / Author's Note
+                        </span>
                         <pre
                             class="mt-1 p-3 bg-base-300 rounded-lg text-sm whitespace-pre-wrap max-h-32 overflow-y-auto">{previewingTemplate
                                 .prompts.lore}</pre>

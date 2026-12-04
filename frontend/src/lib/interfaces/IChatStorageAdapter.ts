@@ -1,5 +1,4 @@
-import type { Message } from "@arisutalk/character-spec/v0/Character/Message";
-import type { Chat } from "@arisutalk/character-spec/v0/Character";
+import type { Chat, Message } from "@arisutalk/character-spec/v0";
 
 /** Type of chat session. */
 export type ChatType = "direct" | "group" | "open";

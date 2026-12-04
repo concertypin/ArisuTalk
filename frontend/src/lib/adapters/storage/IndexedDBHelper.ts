@@ -1,6 +1,5 @@
 import Dexie, { type Table } from "dexie";
-import type { Chat, Character } from "@arisutalk/character-spec/v0/Character";
-import type { Message } from "@arisutalk/character-spec/v0/Character/Message";
+import type { Character, Chat, Message } from "@arisutalk/character-spec/v0";
 import type { StickerPack } from "@/lib/types/sticker";
 import type { MemoryEntry } from "@/lib/types/memory";
 import type { Settings } from "@/lib/types/IDataModel";

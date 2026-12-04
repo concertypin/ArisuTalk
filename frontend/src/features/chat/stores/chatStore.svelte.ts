@@ -15,7 +15,7 @@ import type {
     ChatType,
     ChatMessage,
 } from "@/lib/interfaces";
-import { MessageSchema, type Message } from "@arisutalk/character-spec/v0/Character/Message";
+import { MessageSchema, type Message } from "@arisutalk/character-spec/v0";
 import type { LLMConfig } from "@/lib/types/IDataModel";
 import { StorageResolver } from "@/lib/adapters/storage/storageResolver";
 import { MockChatProvider } from "@/lib/providers/chat/MockChatProvider";
@@ -32,7 +32,7 @@ import { characterStore } from "@/features/character/stores/characterStore.svelt
 import { personaStore } from "@/features/persona/stores/personaStore.svelte";
 import { Logger } from "@common/logger/Logger";
 import type { Persona } from "@/features/persona/schema";
-import type { Character } from "@arisutalk/character-spec/types/v0/index";
+import type { Character } from "@arisutalk/character-spec/v0";
 import { buildSystemPrompt } from "@/lib/prompts/systemPromptBuilder";
 
 export class ChatStore {

@@ -4,7 +4,7 @@ import { userEvent } from "@testing-library/user-event";
 import { renderWithAppContext } from "@test/utils/appContext.svelte";
 import CharacterSidebar from "@/features/character/components/CharacterSidebar.svelte";
 import { characterStore } from "@/features/character/stores/characterStore.svelte";
-import type { Character } from "@arisutalk/character-spec/v0/Character";
+import type { Character } from "@arisutalk/character-spec/v0";
 import { createTestCharacter } from "@test/utils/character";
 
 describe("CharacterSidebar Component", () => {

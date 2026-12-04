@@ -3,10 +3,7 @@
  */
 import type * as z from "zod";
 import { apply } from "@arisutalk/character-spec/utils";
-import {
-    ReplaceHookEntitySchema,
-    type ReplaceHookEntity,
-} from "@arisutalk/character-spec/v0/Executables";
+import { ReplaceHookEntitySchema, type ReplaceHookEntity } from "@arisutalk/character-spec/v0";
 
 /**
  * Builds a case-insensitive string hook that turns a greeting into a reply. A regex hook is

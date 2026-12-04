@@ -9,13 +9,13 @@
     import { getAssetStorage } from "@/features/character/adapters/assetStorage/assetStorageResolver";
     import { Logger } from "@common/logger/Logger";
     import { IfNotExistBehavior, type IAssetStorageAdapter } from "@/lib/interfaces";
-    import type { Character } from "@arisutalk/character-spec/v0/Character";
+    import type { Character } from "@arisutalk/character-spec/v0";
     import { merge } from "lodash-es";
     import { toastStore } from "@/lib/stores/toast.svelte";
     import { isComposing } from "@/lib/utils/keyboard";
     import WarningIcon from "phosphor-svelte/lib/WarningIcon";
     import { characterStore } from "@/features/character/stores/characterStore.svelte";
-    import type { AssetEntity } from "@arisutalk/character-spec/v0/Character";
+    import type { AssetEntity } from "@arisutalk/character-spec/v0";
     import CharacterSettings from "@/features/character/components/settingsSubpage/CharacterSettings.svelte";
     import type { TContext, TProps } from "@/features/character/components/settingsSubpage/types";
 
@@ -176,12 +176,11 @@
             class="textarea h-24 w-full"
             value={character.description}
             oninput={(e) => updateField("description", e.currentTarget.value)}
-            placeholder="A short description visible to users..."
-        ></textarea>
+            placeholder="A short description visible to users..."></textarea>
         <div class="label">
-            <span class="label-text-alt"
-                >Short user-visible description. Not used in AI prompts.</span
-            >
+            <span class="label-text-alt">
+                Short user-visible description. Not used in AI prompts.
+            </span>
         </div>
     </fieldset>
 
@@ -267,9 +266,9 @@
             </div>
             <div class="collapse-content space-y-4">
                 <div class="fieldset">
-                    <label for="char-avatar-url" class="fieldset-legend"
-                        >Avatar External URL / Storage Key</label
-                    >
+                    <label for="char-avatar-url" class="fieldset-legend">
+                        Avatar External URL / Storage Key
+                    </label>
                     <input
                         type="text"
                         id="char-avatar-url"
@@ -280,9 +279,9 @@
                         placeholder="e.g. https://example.com/image.png or local:..."
                     />
                     <div class="label">
-                        <span class="label-text-alt"
-                            >Directly specify the avatar source. Useful for external links.</span
-                        >
+                        <span class="label-text-alt">
+                            Directly specify the avatar source. Useful for external links.
+                        </span>
                     </div>
                 </div>
             </div>

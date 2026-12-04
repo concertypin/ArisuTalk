@@ -148,8 +148,7 @@ Image generation panel with prompt input, generation settings, preview, and save
             <textarea
                 class="textarea textarea-bordered h-24 w-full resize-y"
                 placeholder="Describe the image you want to generate..."
-                bind:value={prompt}
-            ></textarea>
+                bind:value={prompt}></textarea>
 
             <!-- Error Display -->
             {#if imageGenStore.error}

@@ -2,7 +2,7 @@ import { test, expect, describe, vi, beforeEach, type Mock } from "vitest";
 import { render, screen, waitFor } from "@testing-library/svelte";
 import { userEvent } from "@testing-library/user-event";
 import CharacterAssetsSettings from "@/features/character/components/settingsSubpage/CharacterAssetsSettings.svelte";
-import type { Character } from "@arisutalk/character-spec/v0/Character";
+import type { Character } from "@arisutalk/character-spec/v0";
 import { createTestCharacter } from "@test/utils/character";
 import { createTestAsset } from "@test/utils/asset";
 import { createMockAssetStorage } from "@test/utils/mock/assetStorage";

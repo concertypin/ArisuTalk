@@ -3,7 +3,7 @@
      * @component CharacterMetadataSettings
      * Metadata fields: author, license (with autocomplete), version, distribution URL.
      */
-    import type { Character } from "@arisutalk/character-spec/v0/Character";
+    import type { Character } from "@arisutalk/character-spec/v0";
     import CharacterSettings from "@/features/character/components/settingsSubpage/CharacterSettings.svelte";
 
     import type { TContext, TProps } from "@/features/character/components/settingsSubpage/types";
@@ -70,9 +70,9 @@
             {/each}
         </datalist>
         <div class="label">
-            <span class="label-text-alt"
-                >Type to see suggestions (ARR, CC-BY, etc.) or enter a custom license.</span
-            >
+            <span class="label-text-alt">
+                Type to see suggestions (ARR, CC-BY, etc.) or enter a custom license.
+            </span>
         </div>
     </fieldset>
 
@@ -113,8 +113,7 @@
             class="textarea h-24 w-full"
             value={character.metadata?.additionalInfo || ""}
             oninput={(e) => updateMetadata("additionalInfo", e.currentTarget.value || undefined)}
-            placeholder="Any other notes or credits..."
-        ></textarea>
+            placeholder="Any other notes or credits..."></textarea>
         <div class="label">
             <span class="label-text-alt">Extra information, credits, or notes.</span>
         </div>

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { Character } from "@arisutalk/character-spec/v0/Character";
+    import type { Character } from "@arisutalk/character-spec/v0";
     import PencilSimple from "phosphor-svelte/lib/PencilSimpleIcon";
     import PushPin from "phosphor-svelte/lib/PushPinIcon";
     import { opfsAdapter } from "@/features/character/adapters/assetStorage/OpFSAssetStorageAdapter";

@@ -12,7 +12,7 @@
 import { post, get, setTokenProvider } from "@/lib/api/client";
 import { characterStore } from "@/features/character/stores/characterStore.svelte";
 import { Logger } from "@common/logger/Logger";
-import type { Character } from "@arisutalk/character-spec/v0/Character";
+import type { Character } from "@arisutalk/character-spec/v0";
 
 // ---------------------------------------------------------------------------
 // Types

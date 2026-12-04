@@ -117,9 +117,9 @@
                     <div class="bg-base-100 p-8 rounded-xl shadow-xl border border-error/20">
                         <h3 class="font-bold text-lg mb-2">Error Loading Settings</h3>
                         <p>{String(error)}</p>
-                        <button class="btn btn-sm btn-ghost mt-4" onclick={closeAppSettings}
-                            >Close</button
-                        >
+                        <button class="btn btn-sm btn-ghost mt-4" onclick={closeAppSettings}>
+                            Close
+                        </button>
                     </div>
                 </div>
             {/await}

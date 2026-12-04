@@ -5,7 +5,7 @@ import { fillText } from "@test/utils/user";
 import { createTestCharacter } from "@test/utils/character";
 import { createTestHook } from "@test/utils/hook";
 import CharacterHooksSettings from "@/features/character/components/settingsSubpage/CharacterHooksSettings.svelte";
-import type { Character } from "@arisutalk/character-spec/v0/Character";
+import type { Character } from "@arisutalk/character-spec/v0";
 
 describe("CharacterHooksSettings Component", () => {
     let mockCharacter: Character;

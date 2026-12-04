@@ -109,8 +109,7 @@
                 id="p_desc"
                 bind:value={description}
                 class="textarea h-32 w-full"
-                placeholder="Describe this persona for the AI..."
-            ></textarea>
+                placeholder="Describe this persona for the AI..."></textarea>
         </fieldset>
 
         <fieldset class="fieldset w-full">
@@ -121,8 +120,7 @@
                 id="p_note"
                 bind:value={note}
                 class="textarea h-20 w-full"
-                placeholder="Personal notes (not sent to AI)..."
-            ></textarea>
+                placeholder="Personal notes (not sent to AI)..."></textarea>
         </fieldset>
 
         <fieldset class="fieldset w-full">
@@ -138,9 +136,9 @@
                 />
                 <div class="flex flex-col">
                     <span class="text-sm font-medium">Allow script network access</span>
-                    <span class="text-xs opacity-60"
-                        >Grant permission for character scripts to make network requests.</span
-                    >
+                    <span class="text-xs opacity-60">
+                        Grant permission for character scripts to make network requests.
+                    </span>
                 </div>
             </div>
         </fieldset>

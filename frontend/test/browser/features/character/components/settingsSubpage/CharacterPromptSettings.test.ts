@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/svelte";
 import { userEvent } from "@testing-library/user-event";
 import CharacterPromptSettings from "@/features/character/components/settingsSubpage/CharacterPromptSettings.svelte";
 import { promptTemplateStore } from "@/features/promptTemplate/stores/promptTemplateStore.svelte";
-import type { Character } from "@arisutalk/character-spec/v0/Character";
+import type { Character } from "@arisutalk/character-spec/v0";
 import { createCharacterEditor } from "@test/utils/characterEditor.svelte";
 import { createTestCharacter } from "@test/utils/character";
 import { createTestPromptTemplateDraft } from "@test/utils/promptTemplate";

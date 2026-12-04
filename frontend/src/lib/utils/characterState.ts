@@ -7,7 +7,7 @@
  */
 
 import { cloneDeep } from "lodash-es";
-import type { Character } from "@arisutalk/character-spec/v0/Character";
+import type { Character } from "@arisutalk/character-spec/v0";
 
 /**
  * Creates a deep clone of the character and applies a mutator function.

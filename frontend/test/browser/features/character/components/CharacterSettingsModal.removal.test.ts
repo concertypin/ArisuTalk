@@ -6,7 +6,7 @@ import { createTestAppContext, renderWithAppContext } from "@test/utils/appConte
 import CharacterSettingsModal from "@/features/character/components/CharacterSettingsModal.svelte";
 import { characterStore } from "@/features/character/stores/characterStore.svelte";
 import { createMockAssetStorage } from "@test/utils/mock/assetStorage";
-import type { Character } from "@arisutalk/character-spec/v0/Character";
+import type { Character } from "@arisutalk/character-spec/v0";
 import { cloneDeep } from "lodash-es";
 import { createTestCharacter } from "@test/utils/character";
 

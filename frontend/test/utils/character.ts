@@ -2,7 +2,7 @@
  * @fileoverview Shared character fixture for tests that need a valid `Character`.
  */
 import type * as z from "zod";
-import { CharacterSchema, type Character } from "@arisutalk/character-spec/v0/Character";
+import { CharacterSchema, type Character } from "@arisutalk/character-spec/v0";
 
 /** `T` with every field of its plain objects optional, so a test can override one nested field. */
 type DeepPartial<T> = T extends readonly unknown[]
