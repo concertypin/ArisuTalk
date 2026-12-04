@@ -4,7 +4,7 @@
      * Asset management: upload, preview, naming, delete, and reorder.
      */
     import { SvelteMap } from "svelte/reactivity";
-    import type { AssetEntity } from "@arisutalk/character-spec/v0/Character/Assets";
+    import type { AssetEntity } from "@arisutalk/character-spec/v0";
     import { merge } from "lodash-es";
     import UploadSimple from "phosphor-svelte/lib/UploadSimpleIcon";
     import Trash from "phosphor-svelte/lib/TrashIcon";

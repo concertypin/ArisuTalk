@@ -9,7 +9,7 @@
  * retrieval) can swap this out or layer their own plugin alongside it.
  */
 
-import type { Character } from "@arisutalk/character-spec/v0/Character";
+import type { Character } from "@arisutalk/character-spec/v0";
 import type { CharacterPlugin, PluginMeta } from "@/lib/plugins/types";
 import { memoryStore } from "@/features/memory/stores/memoryStore.svelte";
 import { Logger } from "@common/logger/Logger";

@@ -3,7 +3,7 @@ import { render, screen, waitFor, fireEvent } from "@testing-library/svelte";
 import { userEvent } from "@testing-library/user-event";
 import { fillText } from "@test/utils/user";
 import CharacterBasicSettings from "@/features/character/components/settingsSubpage/CharacterBasicSettings.svelte";
-import type { Character } from "@arisutalk/character-spec/v0/Character";
+import type { Character } from "@arisutalk/character-spec/v0";
 import { createTestCharacter } from "@test/utils/character";
 import { createTestAsset } from "@test/utils/asset";
 import { createMockAssetStorage } from "@test/utils/mock/assetStorage";

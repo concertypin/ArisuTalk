@@ -4,7 +4,7 @@
      * Advanced settings: runtime configuration and replace hooks.
      * Fully editable hooks for display, input, output, request.
      */
-    import type { Character } from "@arisutalk/character-spec/v0/Character";
+    import type { Character } from "@arisutalk/character-spec/v0";
     import Plus from "phosphor-svelte/lib/PlusIcon";
     import Trash from "phosphor-svelte/lib/TrashIcon";
     import CaretDown from "phosphor-svelte/lib/CaretDownIcon";

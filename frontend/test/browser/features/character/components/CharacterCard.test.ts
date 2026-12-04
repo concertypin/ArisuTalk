@@ -2,7 +2,7 @@ import { test, expect, describe, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/svelte";
 import { userEvent } from "@testing-library/user-event";
 import CharacterCard from "@/features/character/components/CharacterCard.svelte";
-import type { Character } from "@arisutalk/character-spec/v0/Character";
+import type { Character } from "@arisutalk/character-spec/v0";
 import { createTestCharacter } from "@test/utils/character";
 
 // Mock the opfsAdapter

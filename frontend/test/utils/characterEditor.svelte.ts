@@ -6,7 +6,7 @@
  * after an edit, and can also read every character the subpage reported.
  */
 import { vi } from "vitest";
-import type { Character } from "@arisutalk/character-spec/v0/Character";
+import type { Character } from "@arisutalk/character-spec/v0";
 import type { TContext } from "@/features/character/components/settingsSubpage/types";
 
 /** An editor driving a settings subpage with a real, replaceable character. */

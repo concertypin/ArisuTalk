@@ -4,7 +4,7 @@
      * Lorebook configuration: token limit and lore entries.
      * Each entry has name, content, conditions, priority, and enabled toggle.
      */
-    import type { Character } from "@arisutalk/character-spec/v0/Character";
+    import type { Character } from "@arisutalk/character-spec/v0";
     import Plus from "phosphor-svelte/lib/PlusIcon";
     import Trash from "phosphor-svelte/lib/TrashIcon";
     import CaretDown from "phosphor-svelte/lib/CaretDownIcon";
@@ -81,6 +81,8 @@
             always: "Always",
             plain_text_match: "Plain Text Match",
             regex_match: "Regex Match",
+            // Plugin-defined condition; the editor cannot create it, but it can show one loaded from a card.
+            custom: "Custom",
         };
         return labels[type];
     }

@@ -2,7 +2,7 @@
  * @fileoverview Shared chat fixture for tests that need a valid `LocalChat`.
  */
 import { apply } from "@arisutalk/character-spec/utils";
-import { ChatSchema } from "@arisutalk/character-spec/v0/Character/Chat";
+import { ChatSchema } from "@arisutalk/character-spec/v0";
 import type { LocalChat } from "@/lib/interfaces";
 import { FIXTURE_TIME } from "@test/utils/fixtureTime";
 

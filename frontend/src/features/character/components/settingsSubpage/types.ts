@@ -1,4 +1,4 @@
-import type { Character } from "@arisutalk/character-spec/v0/Character";
+import type { Character } from "@arisutalk/character-spec/v0";
 
 /** What the character settings modal hands to each subpage. */
 export type TContext = {

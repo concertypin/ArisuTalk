@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { ChatStore } from "@/features/chat/stores/chatStore.svelte";
-import type { Character } from "@arisutalk/character-spec/v0/Character";
+import type { Character } from "@arisutalk/character-spec/v0";
 import type { Persona } from "@/features/persona/schema";
 import type { IChatStorageAdapter } from "@/lib/interfaces";
 import { createTestChat } from "@test/utils/chat";

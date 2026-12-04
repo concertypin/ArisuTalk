@@ -16,9 +16,8 @@
  * persona, and chat history context.
  */
 
-import type { Character } from "@arisutalk/character-spec/v0/Character";
+import type { Character, Message } from "@arisutalk/character-spec/v0";
 import { Logger } from "@common/logger/Logger";
-import type { Message } from "@arisutalk/character-spec/v0/Character/Message";
 import { parseMagicPatterns } from "@/lib/parsers/magicPatternParser";
 
 /** Regex matching the opening of a magic pattern (for quick pre-check). */

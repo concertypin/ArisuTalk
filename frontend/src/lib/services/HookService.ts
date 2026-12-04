@@ -1,7 +1,7 @@
 import { getRegexWorker, getScriptingWorker } from "@/lib/workers/workerClient";
-import { MessageSchema } from "@arisutalk/character-spec/v0/Character/Message";
+import { MessageSchema } from "@arisutalk/character-spec/v0";
 import type { Persona } from "@/features/persona/schema";
-import type { Character } from "@arisutalk/character-spec/v0/Character";
+import type { Character } from "@arisutalk/character-spec/v0";
 import { apply } from "@arisutalk/character-spec/utils";
 import type { ScriptContext } from "@worker/scripting/types";
 import { Logger } from "@common/logger/Logger";

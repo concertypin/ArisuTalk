@@ -1,4 +1,4 @@
-import { CharacterSchema, type Character } from "@arisutalk/character-spec/v0/Character";
+import { CharacterSchema, type Character } from "@arisutalk/character-spec/v0";
 import { logger, readAll, type ParseResult } from "@worker/cardparse/shared";
 import { decode } from "cbor-x";
 import { transfer } from "comlink";

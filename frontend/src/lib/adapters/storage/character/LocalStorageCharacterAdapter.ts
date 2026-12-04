@@ -1,5 +1,5 @@
 import type { ICharacterStorageAdapter, CharacterMetadata } from "@/lib/interfaces";
-import type { Character } from "@arisutalk/character-spec/v0/Character";
+import type { Character } from "@arisutalk/character-spec/v0";
 import { Logger } from "@common/logger/Logger";
 
 /**

@@ -1,5 +1,5 @@
 import type { IChatStorageAdapter, LocalChat } from "@/lib/interfaces";
-import type { Message } from "@arisutalk/character-spec/v0/Character/Message";
+import type { Message } from "@arisutalk/character-spec/v0";
 import { Logger } from "@common/logger/Logger";
 
 /**

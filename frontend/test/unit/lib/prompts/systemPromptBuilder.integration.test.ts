@@ -13,8 +13,7 @@ import { getScriptingWorker } from "@/lib/workers/workerClient";
 import { mockScriptingWorker, runInVm } from "@test/utils/mockWorkerApi";
 import { createTestCharacter } from "@test/utils/character";
 import { createTestMessage } from "@test/utils/message";
-import type { Character } from "@arisutalk/character-spec/v0/Character";
-import type { LorebookEntry } from "@arisutalk/character-spec/v0/Character/Lorebook";
+import type { Character, LorebookEntry } from "@arisutalk/character-spec/v0";
 import { createTestLoreEntry } from "@test/utils/lorebook";
 import { captureLogs, type CapturedLogs } from "@test/utils/logger";
 

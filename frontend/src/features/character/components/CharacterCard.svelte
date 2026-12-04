@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { Character } from "@arisutalk/character-spec/v0/Character";
+    import type { Character } from "@arisutalk/character-spec/v0";
     import Trash from "phosphor-svelte/lib/TrashIcon";
     import PencilSimple from "phosphor-svelte/lib/PencilSimpleIcon";
     import DownloadSimple from "phosphor-svelte/lib/DownloadSimpleIcon";

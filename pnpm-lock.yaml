@@ -76,8 +76,8 @@ importers:
   frontend:
     dependencies:
       '@arisutalk/character-spec':
-        specifier: 0.0.17
-        version: 0.0.17(zod@4.6.7)
+        specifier: 0.0.18
+        version: 0.0.18(zod@4.6.7)
       '@langchain/anthropic':
         specifier: ^1.6.7
         version: 1.6.7(@langchain/core@1.5.2(@opentelemetry/api@1.10.0)(openai@7.69.0(@aws-sdk/credential-provider-node@3.972.59)(@smithy/signature-v4@5.6.0)(undici@8.13.1)(ws@8.21.0)(zod@4.6.7))(ws@8.21.0))
@@ -251,8 +251,8 @@ packages:
       zod:
         optional: true
 
-  '@arisutalk/character-spec@0.0.17':
-    resolution: {integrity: sha512-uRA3DAt2+ohOkbjTPUAwLcKbNd90kTEF2+wtWJhF4O7ey/7dMkS+Lzj3KrBOVktDrdXYbT0meujMZc6/R4GrOw==}
+  '@arisutalk/character-spec@0.0.18':
+    resolution: {integrity: sha512-ssP14jKoJhC7HdxhFTScGSqphlxe+Y72k5vmxsRUcBLhqMlDTa5GLXnZnpYzz+xv/mcB6KSGdI2JD1EwGtwTaw==}
     engines: {node: '>=22'}
     peerDependencies:
       zod: ^4.1.13
@@ -3798,7 +3798,7 @@ snapshots:
     optionalDependencies:
       zod: 4.6.7
 
-  '@arisutalk/character-spec@0.0.17(zod@4.6.7)':
+  '@arisutalk/character-spec@0.0.18(zod@4.6.7)':
     dependencies:
       zod: 4.6.7
 

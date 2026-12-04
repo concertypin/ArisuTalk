@@ -1,7 +1,7 @@
 /**
  * @fileoverview Shared asset fixture.
  */
-import type { AssetEntity } from "@arisutalk/character-spec/v0/Character/Assets";
+import type { AssetEntity } from "@arisutalk/character-spec/v0";
 
 /**
  * Builds a PNG asset stored in OPFS. This is a plain typed object, not schema-parsed, so tests can

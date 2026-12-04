@@ -3,10 +3,7 @@
  */
 import type * as z from "zod";
 import { apply } from "@arisutalk/character-spec/utils";
-import {
-    LorebookEntrySchema,
-    type LorebookEntry,
-} from "@arisutalk/character-spec/v0/Character/Lorebook";
+import { LorebookEntrySchema, type LorebookEntry } from "@arisutalk/character-spec/v0";
 
 /**
  * Builds an enabled lorebook entry that is always active. `name` and `content` follow the `id` in

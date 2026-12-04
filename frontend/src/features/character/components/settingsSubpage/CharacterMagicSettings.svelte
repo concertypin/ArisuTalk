@@ -6,7 +6,7 @@
      * Allows testing {| javascript code |} patterns against the current
      * character and persona context without leaving the settings modal.
      */
-    import type { Message } from "@arisutalk/character-spec/v0/Character/Message";
+    import type { Message } from "@arisutalk/character-spec/v0";
     import { parseMagicPatterns } from "@/lib/parsers/magicPatternParser";
     import Play from "phosphor-svelte/lib/PlayIcon";
     import Warning from "phosphor-svelte/lib/WarningIcon";

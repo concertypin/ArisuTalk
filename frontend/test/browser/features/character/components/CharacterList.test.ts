@@ -3,7 +3,7 @@ import { render, screen, waitFor } from "@testing-library/svelte";
 import { userEvent } from "@testing-library/user-event";
 import CharacterList from "@/features/character/components/CharacterList.svelte";
 import { characterStore } from "@/features/character/stores/characterStore.svelte";
-import type { AssetEntity, Character } from "@arisutalk/character-spec/v0/Character";
+import type { AssetEntity, Character } from "@arisutalk/character-spec/v0";
 import type * as comlink from "comlink";
 import { createTestCharacter } from "@test/utils/character";
 // Mock the worker and dependencies

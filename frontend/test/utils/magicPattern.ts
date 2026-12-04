@@ -1,7 +1,7 @@
 /**
  * @fileoverview Shared context fixture for the magic pattern parser tests.
  */
-import type { Message } from "@arisutalk/character-spec/v0/Character/Message";
+import type { Message } from "@arisutalk/character-spec/v0";
 import type { MagicPatternContext } from "@/lib/parsers/magicPatternParser";
 import { createTestCharacter } from "@test/utils/character";
 import { createTestMessage } from "@test/utils/message";

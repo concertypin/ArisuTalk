@@ -1,7 +1,7 @@
 <script lang="ts">
     import CloudArrowUp from "phosphor-svelte/lib/CloudArrowUpIcon";
     import { characterStore } from "../stores/characterStore.svelte";
-    import { type Character } from "@arisutalk/character-spec/v0/Character";
+    import { type Character } from "@arisutalk/character-spec/v0";
 
     type Props = {
         character?: Character;

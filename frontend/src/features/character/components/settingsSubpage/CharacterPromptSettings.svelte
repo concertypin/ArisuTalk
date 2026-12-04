@@ -4,7 +4,7 @@
      * AI prompt configuration: description prompt and author's note.
      * Features expandable textarea (small at first, large on click).
      */
-    import type { Character } from "@arisutalk/character-spec/v0/Character";
+    import type { Character } from "@arisutalk/character-spec/v0";
     import CornersOut from "phosphor-svelte/lib/CornersOutIcon";
     import CornersIn from "phosphor-svelte/lib/CornersInIcon";
     import BookOpen from "phosphor-svelte/lib/BookOpenIcon";

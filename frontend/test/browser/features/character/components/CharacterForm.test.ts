@@ -4,7 +4,7 @@ import { userEvent } from "@testing-library/user-event";
 import { fillText } from "@test/utils/user";
 import CharacterForm from "@/features/character/components/CharacterForm.svelte";
 import { characterStore } from "@/features/character/stores/characterStore.svelte";
-import type { Character } from "@arisutalk/character-spec/v0/Character";
+import type { Character } from "@arisutalk/character-spec/v0";
 import { createTestCharacter } from "@test/utils/character";
 
 // Mock the characterStore

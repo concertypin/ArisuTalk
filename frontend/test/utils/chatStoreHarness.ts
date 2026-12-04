@@ -11,7 +11,7 @@
  * early for text without `{|`, so fixtures must not contain patterns or the tests would need a worker.
  */
 import { vi, beforeAll, beforeEach, afterEach, onTestFinished } from "vitest";
-import type { Message } from "@arisutalk/character-spec/v0/Character/Message";
+import type { Message } from "@arisutalk/character-spec/v0";
 import { ChatStore } from "@/features/chat/stores/chatStore.svelte";
 import { characterStore } from "@/features/character/stores/characterStore.svelte";
 import { personaStore } from "@/features/persona/stores/personaStore.svelte";

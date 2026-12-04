@@ -10,7 +10,7 @@
 import { cloneDeep } from "lodash-es";
 import type { IChatStorageAdapter, LocalChat, ChatType } from "@/lib/interfaces";
 import { createTestChat } from "@test/utils/chat";
-import type { Message } from "@arisutalk/character-spec/v0/Character/Message";
+import type { Message } from "@arisutalk/character-spec/v0";
 
 /** In-memory chat storage for tests. Chats and messages are exposed for direct assertions. */
 export class InMemoryChatAdapter implements IChatStorageAdapter {

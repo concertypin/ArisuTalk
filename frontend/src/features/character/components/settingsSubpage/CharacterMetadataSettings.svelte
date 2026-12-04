@@ -3,7 +3,7 @@
      * @component CharacterMetadataSettings
      * Metadata fields: author, license (with autocomplete), version, distribution URL.
      */
-    import type { Character } from "@arisutalk/character-spec/v0/Character";
+    import type { Character } from "@arisutalk/character-spec/v0";
     import CharacterSettings from "@/features/character/components/settingsSubpage/CharacterSettings.svelte";
 
     import type { TContext, TProps } from "@/features/character/components/settingsSubpage/types";

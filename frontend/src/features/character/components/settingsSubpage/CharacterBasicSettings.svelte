@@ -9,13 +9,13 @@
     import { getAssetStorage } from "@/features/character/adapters/assetStorage/assetStorageResolver";
     import { Logger } from "@common/logger/Logger";
     import { IfNotExistBehavior, type IAssetStorageAdapter } from "@/lib/interfaces";
-    import type { Character } from "@arisutalk/character-spec/v0/Character";
+    import type { Character } from "@arisutalk/character-spec/v0";
     import { merge } from "lodash-es";
     import { toastStore } from "@/lib/stores/toast.svelte";
     import { isComposing } from "@/lib/utils/keyboard";
     import WarningIcon from "phosphor-svelte/lib/WarningIcon";
     import { characterStore } from "@/features/character/stores/characterStore.svelte";
-    import type { AssetEntity } from "@arisutalk/character-spec/v0/Character";
+    import type { AssetEntity } from "@arisutalk/character-spec/v0";
     import CharacterSettings from "@/features/character/components/settingsSubpage/CharacterSettings.svelte";
     import type { TContext, TProps } from "@/features/character/components/settingsSubpage/types";
 

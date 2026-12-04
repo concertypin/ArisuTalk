@@ -1,5 +1,5 @@
 import { getCardParseWorker } from "@/lib/workers/workerClient";
-import type { Character } from "@arisutalk/character-spec/v0/Character";
+import type { Character } from "@arisutalk/character-spec/v0";
 import { StorageResolver } from "@/lib/adapters/storage/storageResolver";
 import type { ICharacterStorageAdapter } from "@/lib/interfaces";
 import { Logger } from "@common/logger/Logger";

@@ -16,7 +16,7 @@ import { createTestMessage } from "@test/utils/message";
 import { createTestCharacter } from "@test/utils/character";
 import { createTestMagicPatternContext } from "@test/utils/magicPattern";
 import { captureLogs, type CapturedLogs } from "@test/utils/logger";
-import type { Message } from "@arisutalk/character-spec/v0/Character/Message";
+import type { Message } from "@arisutalk/character-spec/v0";
 
 vi.mock("comlink", () => import("@test/utils/mock/comlink"));
 vi.mock("@/lib/workers/workerClient", () => ({

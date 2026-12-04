@@ -3,7 +3,7 @@
  */
 import type * as z from "zod";
 import { apply } from "@arisutalk/character-spec/utils";
-import { MessageSchema, type Message } from "@arisutalk/character-spec/v0/Character/Message";
+import { MessageSchema, type Message } from "@arisutalk/character-spec/v0";
 import { FIXTURE_TIME } from "@test/utils/fixtureTime";
 
 /**
