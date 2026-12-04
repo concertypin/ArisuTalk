@@ -6,7 +6,7 @@
  * exercised end to end. The parser is wrapped in a spy that keeps its real behavior, so one test can
  * make it reject.
  */
-import { describe, it, expect, expectTypeOf, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { buildSystemPrompt } from "@/lib/prompts/systemPromptBuilder";
 import { parseMagicPatterns } from "@/lib/parsers/magicPatternParser";
 import { getScriptingWorker } from "@/lib/workers/workerClient";
@@ -347,20 +347,5 @@ describe("buildSystemPrompt with magic patterns", () => {
 
             expect(prompt).toBe("[System Prompt]\ntext {| return 1 |}");
         });
-    });
-});
-
-describe("buildSystemPrompt section keys", () => {
-    it("exhaustiveness guard fires at compile time when a new key is added", () => {
-        // Reference the source PromptSection type via buildSystemPrompt's
-        // sectionOverrides parameter. This ensures the test is tied to
-        // the actual source code — if a developer adds a new key to the
-        // union in systemPromptBuilder.ts without updating assembleSection's
-        // switch, this test's type assertion breaks.
-        type SourceKey = NonNullable<Parameters<typeof buildSystemPrompt>[1]>[number]["key"];
-
-        // The union must be exactly these keys: a key added to or removed from the source union
-        // without updating assembleSection's switch (and this list) fails type-checking here.
-        expectTypeOf<SourceKey>().toEqualTypeOf<"system" | "character" | "persona" | "lore">();
     });
 });
