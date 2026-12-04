@@ -1,11 +1,12 @@
-# Use the official Node.js 22 image
-FROM node:22-slim AS builder
+# Use the official Node.js 26 image
+FROM node:26-slim AS builder
 
 # Install pnpm globally
 # https://pnpm.io/docker
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
-RUN corepack enable
+# Node 25+ no longer bundles corepack, so install it first.
+RUN npm install -g corepack && corepack enable
 
 # Set the working directory in the container
 WORKDIR /app

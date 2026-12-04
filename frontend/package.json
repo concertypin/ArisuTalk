@@ -25,7 +25,7 @@
     "author": "",
     "license": "Apache-2.0",
     "engines": {
-        "node": ">=22.18.0 <23.0.0 || >=23.6.0"
+        "node": ">=26.0.0"
     },
     "dependencies": {
         "@arisutalk/character-spec": "0.0.17",
@@ -57,7 +57,7 @@
         "@testing-library/svelte": "^5.4.2",
         "@testing-library/user-event": "^14.6.14",
         "@types/lodash-es": "^4.17.12",
-        "@types/node": "^25.6.0",
+        "@types/node": "^26.6.11",
         "@typescript/native-preview": "7.0.0-dev.20260501.1",
         "@vitest/coverage-v8": "^5.1.2",
         "@vitest/ui": "^5.1.2",
