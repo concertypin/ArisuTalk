@@ -6,17 +6,19 @@
      * Allows testing {| javascript code |} patterns against the current
      * character and persona context without leaving the settings modal.
      */
-    import type { Character } from "@arisutalk/character-spec/v0/Character";
     import type { Message } from "@arisutalk/character-spec/v0/Character/Message";
     import { parseMagicPatterns } from "@/lib/parsers/magicPatternParser";
     import Play from "phosphor-svelte/lib/PlayIcon";
     import Warning from "phosphor-svelte/lib/WarningIcon";
+    import CharacterSettings from "@/features/character/components/settingsSubpage/CharacterSettings.svelte";
 
-    type Props = {
-        character: Character;
-    };
+    import type { TContext, TProps } from "@/features/character/components/settingsSubpage/types";
 
-    let { character }: Props = $props();
+    let { context }: TProps<TContext> = $props();
+
+    let { getCharacter } = $derived(context());
+
+    let character = $derived(getCharacter());
 
     let testInput = $state("Hello {| return character.name |}!");
     let testOutput = $state("");
@@ -24,11 +26,22 @@
     let isTesting = $state(false);
 
     const examples = [
-        { label: "Character name", code: "{| return character.name |}" },
+        { label: "Character name", code: "{| return char |}" },
         { label: "Character description", code: "{| return character.description |}" },
-        { label: "Persona name", code: "{| return persona.name |}" },
+        { label: "Persona name", code: "{| return user |}" },
         { label: "Expression (math)", code: "The answer is {| return 21 + 21 |}." },
     ] as const;
+
+    const syntaxReference = [
+        { pattern: "{| return char |}", result: "The character's name (same as character.name)" },
+        { pattern: "{| return character.description |}", result: "The character's description" },
+        { pattern: "{| return user |}", result: "The persona's name (same as persona.name)" },
+        { pattern: "{| return chat(0, 0)[0]?.content |}", result: "The newest message" },
+        { pattern: "{| return 21 + 21 |}", result: "42" },
+        { pattern: "{| 21 + 21 |}", result: "Empty: without return nothing is inserted" },
+    ] as const;
+
+    const inputPlaceholder = "Enter text with {| return … |} patterns";
 
     async function runTest() {
         isTesting = true;
@@ -59,21 +72,22 @@
     }
 </script>
 
-<div class="space-y-6">
-    <h3 class="text-lg font-semibold">Magic Patterns</h3>
-
+<CharacterSettings subpageName="Magic Patterns">
     <div class="alert bg-base-200/70 border border-base-300/50">
         <Warning size={20} class="shrink-0 text-warning" />
         <div class="text-sm space-y-1">
             <p>
-                Magic patterns let you embed JavaScript expressions in prompt text using <code
-                    class="kbd kbd-xs">&lcub;| code |&rcub;</code
-                > syntax.
+                Magic patterns put JavaScript in prompt text as <code class="kbd kbd-xs"
+                    >&lcub;| code |&rcub;</code
+                >. A pattern must <code class="kbd kbd-xs">return</code> the value to insert.
             </p>
             <p>
-                Available variables: <code class="kbd kbd-xs">character</code>,
+                Available: <code class="kbd kbd-xs">character</code>,
+                <code class="kbd kbd-xs">char</code>,
                 <code class="kbd kbd-xs">persona</code>,
-                <code class="kbd kbd-xs">chat(a, b)</code>
+                <code class="kbd kbd-xs">user</code>,
+                <code class="kbd kbd-xs">chat(a, b)</code>,
+                <code class="kbd kbd-xs">storage</code>
             </p>
         </div>
     </div>
@@ -100,8 +114,11 @@
         <textarea
             class="textarea textarea-bordered h-24 w-full font-mono text-sm"
             bind:value={testInput}
-            placeholder="Enter text with &#123; magic patterns &#125;..."
+            placeholder={inputPlaceholder}
         ></textarea>
+        <p class="label text-xs">
+            The test has no chat history, so chat() is empty, and user is always "User".
+        </p>
     </fieldset>
 
     <!-- Run Button -->
@@ -143,8 +160,8 @@
         <summary class="collapse-title text-sm font-medium">Syntax Reference</summary>
         <div class="collapse-content text-sm space-y-2">
             <p>
-                Magic patterns are evaluated inside a <strong>QuickJS sandbox</strong> — no network or
-                filesystem access is available.
+                Patterns run in an isolated sandbox without network access. A pattern that throws or
+                takes longer than 5 seconds is left in the text unchanged.
             </p>
             <div class="overflow-x-auto">
                 <table class="table table-sm">
@@ -155,36 +172,15 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <tr>
-                            <td><code class="kbd kbd-xs">&#123; character.name &#125;</code></td>
-                            <td>The character's display name</td>
-                        </tr>
-                        <tr>
-                            <td
-                                ><code class="kbd kbd-xs">&#123; character.description &#125;</code
-                                ></td
-                            >
-                            <td>The character's description text</td>
-                        </tr>
-                        <tr>
-                            <td><code class="kbd kbd-xs">&#123; persona.name &#125;</code></td>
-                            <td>The user/persona name</td>
-                        </tr>
-                        <tr>
-                            <td><code class="kbd kbd-xs">&#123; 42 &#125;</code></td>
-                            <td>Literal expression → "42"</td>
-                        </tr>
-                        <tr>
-                            <td
-                                ><code class="kbd kbd-xs"
-                                    >&#123; return character.name + " says hi" &#125;</code
-                                ></td
-                            >
-                            <td>Statement with return</td>
-                        </tr>
+                        {#each syntaxReference as row (row.pattern)}
+                            <tr>
+                                <td><code class="kbd kbd-xs">{row.pattern}</code></td>
+                                <td>{row.result}</td>
+                            </tr>
+                        {/each}
                     </tbody>
                 </table>
             </div>
         </div>
     </details>
-</div>
+</CharacterSettings>

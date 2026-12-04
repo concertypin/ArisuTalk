@@ -8,15 +8,17 @@
     import CornersOut from "phosphor-svelte/lib/CornersOutIcon";
     import CornersIn from "phosphor-svelte/lib/CornersInIcon";
     import BookOpen from "phosphor-svelte/lib/BookOpenIcon";
-    import { merge } from "lodash-es";
     import PromptTemplateManager from "@/features/promptTemplate/components/PromptTemplateManager.svelte";
     import { estimateTokens } from "@/lib/utils/tokenCounter";
-    type Props = {
-        character: Character;
-        onChange: (character: Character) => void;
-    };
+    import CharacterSettings from "@/features/character/components/settingsSubpage/CharacterSettings.svelte";
 
-    let { character, onChange }: Props = $props();
+    import type { TContext, TProps } from "@/features/character/components/settingsSubpage/types";
+
+    let { context }: TProps<TContext> = $props();
+
+    let { getCharacter, onCharacterChange } = $derived(context());
+
+    let character = $derived(getCharacter());
 
     let descriptionTokens = $derived(estimateTokens(character.prompt.description));
     let authorsNoteTokens = $derived(estimateTokens(character.prompt.authorsNote ?? ""));
@@ -25,14 +27,15 @@
     let showTemplateManager = $state(false);
 
     function onApplyTemplate(prompts: { system: string; generation: string; lore?: string }) {
-        onChange(
-            merge({}, character, {
-                prompt: {
-                    description: prompts.system,
-                    authorsNote: prompts.lore || undefined,
-                },
-            })
-        );
+        // Not a deep merge: merging skips `undefined`, so a template without lore would keep the old note.
+        onCharacterChange({
+            ...character,
+            prompt: {
+                ...character.prompt,
+                description: prompts.system,
+                authorsNote: prompts.lore || undefined,
+            },
+        });
     }
     let isAuthorsNoteExpanded = $state(false);
 
@@ -40,17 +43,15 @@
         field: K,
         value: Character["prompt"][K]
     ) {
-        onChange(
-            merge({}, character, {
-                prompt: { [field]: value },
-            })
-        );
+        // Not a deep merge: merging skips `undefined`, so a cleared field would keep its old value.
+        onCharacterChange({
+            ...character,
+            prompt: { ...character.prompt, [field]: value },
+        });
     }
 </script>
 
-<div class="space-y-6">
-    <h3 class="text-lg font-semibold">Prompt Configuration</h3>
-
+<CharacterSettings subpageName="Prompt Configuration">
     <fieldset class="fieldset w-full">
         <div class="flex items-center justify-between">
             <label for="prompt-desc" class="fieldset-legend">Character Prompt Description</label>
@@ -145,4 +146,4 @@
         <BookOpen size={16} />
         {showTemplateManager ? "Hide Templates" : "Load Template"}
     </button>
-</div>
+</CharacterSettings>

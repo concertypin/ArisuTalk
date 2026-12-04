@@ -2,6 +2,7 @@ import * as Comlink from "comlink";
 import defFunc from "define-function";
 import type { ScriptingWorkerApi, ExecutionOptions, ExecutionResult, ScriptContext } from "./types";
 import { IsolatedStorage } from "./IsolatedStorage";
+import { toScriptFunctionBody } from "./scriptBody";
 import { createLogBridgeSender, type LogBridgeReceiver } from "@common/logger/LogBridge";
 
 /**
@@ -106,24 +107,13 @@ async function execute<ResultType = unknown>(
         });
 
         try {
-            // Smart code wrapping:
-            // If code contains statements (semicolons) or explicit return, use as function body
-            // Otherwise wrap as expression for convenience
-            const hasStatements = /[;]|^\s*return\s+/.test(code);
+            // Smart code wrapping: statements are a function body, an expression is returned.
+            const fn: Promise<() => ResultType> = ctx.def(toScriptFunctionBody(code), {
+                timeout: options?.timeout ?? SCRIPT_TIMEOUT_MS,
+            });
 
-            let fn: Promise<() => ResultType>;
-
-            if (hasStatements) {
-                // Code has statements - use as-is as function body
-                fn = ctx.def(code, { timeout: options?.timeout ?? SCRIPT_TIMEOUT_MS });
-            } else {
-                // Simple expression - wrap with return for convenience
-                fn = ctx.def(`return (${code});`, {
-                    timeout: options?.timeout ?? SCRIPT_TIMEOUT_MS,
-                });
-            }
-
-            const result: ResultType = (await fn)();
+            // Await the invocation: it may return a promise when the script is waiting on a host call.
+            const result: ResultType = await (await fn)();
 
             // Extract modified context if it was mutated
             let modifiedContext: ScriptContext | undefined = undefined;

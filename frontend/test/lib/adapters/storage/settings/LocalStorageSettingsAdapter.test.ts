@@ -1,7 +1,8 @@
-// @vitest-environment happy-dom
+// @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { LocalStorageSettingsAdapter } from "@/lib/adapters/storage/settings/LocalStorageSettingsAdapter";
 import { SettingsSchema } from "@/lib/types/IDataModel";
+import { createTestSettings } from "@test/utils/settings";
 
 describe("LocalStorageSettingsAdapter", () => {
     let adapter: LocalStorageSettingsAdapter;
@@ -17,10 +18,7 @@ describe("LocalStorageSettingsAdapter", () => {
     });
 
     it("should save and retrieve settings", async () => {
-        const settings = SettingsSchema.parse({
-            theme: "dark",
-            user_name: "Test User",
-        });
+        const settings = createTestSettings({ theme: "dark" });
 
         await adapter.saveSettings(settings);
 

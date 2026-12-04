@@ -47,6 +47,8 @@ export class ChatStore {
     activeConfigId = $state<string | null>(null);
     private adapter!: IChatStorageAdapter;
     private activeProvider: ChatProvider<ProviderType> | null = null;
+    /** Stops the settings watch started in the constructor. */
+    private readonly stopSettingsWatch: () => void;
     public readonly initPromise: Promise<void>;
     /** Resolved context for the currently active chat. */
     private get activeChatContext(): ActiveChatContext {
@@ -79,7 +81,7 @@ export class ChatStore {
 
         // Watch for settings changes and reload provider
         // Use $effect.root() to create effect context in class
-        $effect.root(() => {
+        this.stopSettingsWatch = $effect.root(() => {
             $effect(() => {
                 // Track dependencies (prefixed with _ to indicate intentional for reactivity)
                 const _activeId = settings.value.activeLLMConfigId;
@@ -92,6 +94,17 @@ export class ChatStore {
                 void this.loadProviderFromSettings();
             });
         });
+    }
+
+    /**
+     * Stops reacting to settings changes.
+     *
+     * Note: test-only. The app keeps its one store for the whole session and never calls this; tests
+     * call it as `store["destroy"]()` to drop the stores they created. It is private so it stays out
+     * of the app API.
+     */
+    private destroy(): void {
+        this.stopSettingsWatch();
     }
 
     private async initialize(adapter?: IChatStorageAdapter) {
@@ -461,6 +474,10 @@ export class ChatStore {
     private async finalizeMessage(chatId: string, message: Message, content: string) {
         message.content = { type: "text", data: content };
         await this.adapter.addMessage(chatId, message);
+        // `message` is the raw object behind the reactive entry, so mutating it alone does not notify
+        // the UI. Write the final (hook-processed) content through the reactive list as well.
+        const index = this.activeMessages.findIndex((m) => m.id === message.id);
+        if (index !== -1) this.activeMessages[index].content = message.content;
         this.updateChatTimestamps(chatId);
     }
 
@@ -738,7 +755,10 @@ export class ChatStore {
         if (this.activeChatId) {
             const chat = this.chats.find((c) => c.id === this.activeChatId);
             if (chat) {
-                const existingAffection = chat.affection ?? [];
+                // Attach the list to the reactive chat first, so entries of other characters
+                // survive the next update and `getAffection` sees the stored values.
+                chat.affection ??= [];
+                const existingAffection = chat.affection;
                 const existingIndex = existingAffection.findIndex(
                     (a) => a.characterId === characterId
                 );

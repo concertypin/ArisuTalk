@@ -1,18 +1,12 @@
-/// <reference types="vitest/browser" />
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { Logger } from "@common/logger/Logger";
+import { describe, it, expect, beforeEach } from "vitest";
+import { muteLogger, type LoggerSpies } from "@test/utils/logger";
 import "@/lib/services/telemetry"; // This should register the event listeners
 
-type Mocked<T> = ReturnType<typeof vi.mocked<T>>;
 describe("Telemetry Service", () => {
-    let mockStructured: Mocked<typeof Logger.structured>;
+    let mockStructured: LoggerSpies<"structured">["structured"];
 
     beforeEach(() => {
-        mockStructured = vi.spyOn(Logger, "structured").mockImplementation(() => {});
-    });
-
-    afterEach(() => {
-        mockStructured.mockRestore();
+        mockStructured = muteLogger("structured").structured;
     });
 
     it("should register global error listener and log error.uncaught", () => {
@@ -35,9 +29,12 @@ describe("Telemetry Service", () => {
 
     it("should register global unhandledrejection listener and log error.uncaught", () => {
         const reason = new Error("Test promise rejection");
+        const promise = Promise.reject(reason);
+        // Handle the real rejection so the run does not report it; the event is dispatched by hand.
+        promise.catch(() => undefined);
         const event = new PromiseRejectionEvent("unhandledrejection", {
             reason,
-            promise: Promise.reject(reason),
+            promise,
         });
 
         window.dispatchEvent(event);

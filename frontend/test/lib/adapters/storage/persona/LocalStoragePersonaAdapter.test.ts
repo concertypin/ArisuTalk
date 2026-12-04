@@ -1,25 +1,16 @@
-import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { LocalStoragePersonaAdapter } from "@/lib/adapters/storage/persona/LocalStoragePersonaAdapter";
-import { PersonaSchema, type Persona } from "@/features/persona/schema";
-import { apply } from "@arisutalk/character-spec/utils";
-import { createLocalStorageMock } from "@test/utils/localStorageMock";
+import { createTestPersona } from "@test/utils/persona";
+import { stubLocalStorage } from "@test/utils/globals";
 
 describe("LocalStoragePersonaAdapter", () => {
     let adapter: LocalStoragePersonaAdapter;
-    const testPersona: Persona = apply(PersonaSchema, {
-        id: "persona-1",
-        name: "Arisu",
-        description: "A test persona",
-        allowLowLevelAccess: false,
-    });
+    const testPersona = createTestPersona();
 
     beforeEach(() => {
         // create localStorage mock
-        vi.stubGlobal("localStorage", createLocalStorageMock(vi));
+        stubLocalStorage();
         adapter = new LocalStoragePersonaAdapter();
-    });
-    afterEach(() => {
-        vi.unstubAllGlobals();
     });
 
     it("should initialize", async () => {

@@ -1,30 +1,11 @@
 import "vitest/config";
 import { type UserConfig } from "vite";
-import { playwright } from "@vitest/browser-playwright";
+import { svelteTesting } from "@testing-library/svelte/vite";
 import type { TestProjectInlineConfiguration as TestProject } from "vitest/config";
 type Presence<T> = T extends undefined ? never : T;
 
 type TestConfig = Presence<UserConfig["test"]>;
 
-const browserTestConfig: TestConfig["browser"] = {
-    enabled: true,
-    provider: playwright(),
-    instances: [
-        {
-            hideSkippedTests: true,
-            browser: "chromium",
-            testTimeout: 20 * 1000,
-            expect: {
-                poll: {
-                    timeout: 500,
-                },
-            },
-        },
-    ],
-
-    headless: true,
-    screenshotFailures: false, // Speed up by not taking screenshots
-};
 const coverage: TestConfig["coverage"] & { provider: "v8" } = {
     provider: "v8",
     reporter: ["html", "text", "json-summary"],
@@ -41,6 +22,14 @@ const coverage: TestConfig["coverage"] & { provider: "v8" } = {
         // Example worker is a template reference, not actual production code.
         // Kept as a reference for creating new workers; excluded from coverage.
         "worker/example/**",
+        // Deprecated sticker code, removed together with stickers. The image generation store and panel
+        // save results into sticker packs and are rewritten to save chat inlays at the same time.
+        // Remove these entries when those files are deleted or rewritten.
+        "src/features/sticker/components/StickerPackManager.svelte",
+        "src/features/sticker/stores/stickerStore.svelte.ts",
+        "src/lib/adapters/storage/sticker/IDBStickerAdapter.ts",
+        "src/features/imagegen/components/ImageGenerator.svelte",
+        "src/features/imagegen/stores/imageGenStore.svelte.ts",
     ],
     enabled: true,
 };
@@ -65,13 +54,17 @@ export const testConfig: TestConfig = {
 
     projects: [
         {
+            // Svelte component tests in jsdom with Testing Library (no Chromium).
+            plugins: [
+                // Adds auto cleanup and the `browser` condition (Svelte's client build, with `mount`).
+                // Scoped here so the Node-based unit tests keep the default resolution.
+                svelteTesting(),
+            ],
             test: {
                 name: "browser",
-                browser: browserTestConfig,
+                environment: "jsdom",
                 include: ["test/browser/**/*.test.ts"],
-                env: {
-                    VITEST_BROWSER_MODE: "true",
-                },
+                setupFiles: ["./test/setup.browser.ts"],
                 sequence: {
                     groupOrder: 0,
                 },

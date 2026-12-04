@@ -1,9 +1,11 @@
-/// <reference types="vitest/browser" />
-import { test, expect, describe, vi, beforeEach } from "vitest";
-import { render } from "vitest-browser-svelte";
+import { assert, test, expect, describe, vi, beforeEach } from "vitest";
+import { render, screen, waitFor, within } from "@testing-library/svelte";
+import { userEvent } from "@testing-library/user-event";
+import { fillText } from "@test/utils/user";
 import CharacterForm from "@/features/character/components/CharacterForm.svelte";
 import { characterStore } from "@/features/character/stores/characterStore.svelte";
 import type { Character } from "@arisutalk/character-spec/v0/Character";
+import { createTestCharacter } from "@test/utils/character";
 
 // Mock the characterStore
 vi.mock("@/features/character/stores/characterStore.svelte", () => {
@@ -31,165 +33,174 @@ describe("CharacterForm Component", () => {
         mockOnCancel.mockClear();
         mockOnSubmit.mockClear();
 
-        mockCharacter = {
-            id: "char-1",
-            specVersion: 0,
-            name: "Test Character",
-            description: "A test character",
-            avatarUrl: "https://example.com/avatar.png",
-            assets: { assets: [] },
-            prompt: {
-                description: "",
-                authorsNote: "",
-                lorebook: { config: { tokenLimit: 0 }, data: [] },
-            },
-            executables: {
-                runtimeSetting: { mem: undefined, timeout: 30000 },
-                replaceHooks: { display: [], input: [], output: [], request: [] },
-            },
-            metadata: {
-                author: undefined,
-                license: "",
-                version: undefined,
-                distributedOn: undefined,
-                additionalInfo: undefined,
-            },
-        };
+        mockCharacter = createTestCharacter();
 
         characterStore.characters = [];
-        characterStore.importCharacter = vi.fn();
+        vi.mocked(characterStore.importCharacter).mockReset();
     });
 
-    test("renders create form when no character is provided", async () => {
-        const { getByLabelText } = render(CharacterForm, {
-            onSave: mockOnSave,
-            onCancel: mockOnCancel,
+    test("renders create form when no character is provided", () => {
+        render(CharacterForm, {
+            props: {
+                onSave: mockOnSave,
+                onCancel: mockOnCancel,
+            },
         });
 
-        await expect.element(getByLabelText(/Name/i)).toBeVisible();
-        await expect.element(getByLabelText(/Description/i)).toBeVisible();
+        screen.getByRole("textbox", { name: /Name/i });
+        screen.getByRole("textbox", { name: /Description/i });
     });
 
-    test("renders edit form when character is provided", async () => {
-        const { getByLabelText } = render(CharacterForm, {
-            character: mockCharacter,
-            onSave: mockOnSave,
-            onCancel: mockOnCancel,
+    test("renders edit form when character is provided", () => {
+        render(CharacterForm, {
+            props: {
+                character: mockCharacter,
+                onSave: mockOnSave,
+                onCancel: mockOnCancel,
+            },
         });
 
-        await expect.element(getByLabelText(/Name/i)).toHaveValue("Test Character");
-        await expect.element(getByLabelText(/Description/i)).toHaveValue("A test character");
+        expect(screen.getByRole("textbox", { name: /Name/i })).toHaveValue(mockCharacter.name);
+        expect(screen.getByRole("textbox", { name: /Description/i })).toHaveValue(
+            mockCharacter.description
+        );
     });
 
     test("calls onSubmit when form is submitted", async () => {
-        const { getByRole } = render(CharacterForm, {
-            character: mockCharacter,
-            onSubmit: mockOnSubmit,
-            onSave: mockOnSave,
+        const user = userEvent.setup();
+        render(CharacterForm, {
+            props: {
+                character: mockCharacter,
+                onSubmit: mockOnSubmit,
+                onSave: mockOnSave,
+            },
         });
 
-        const submitButton = getByRole("button", { name: /Save/i });
-        await submitButton.click();
+        const submitButton = screen.getByRole("button", { name: /Save/i });
+        await user.click(submitButton);
 
         expect(mockOnSubmit).toHaveBeenCalledWith(
             expect.objectContaining({
-                name: "Test Character",
-                description: "A test character",
+                name: mockCharacter.name,
+                description: mockCharacter.description,
             })
         );
     });
 
     test("shows error message when name is empty", async () => {
-        const { getByLabelText, getByText, container } = render(CharacterForm, {
-            onCancel: mockOnCancel,
+        const user = userEvent.setup();
+        render(CharacterForm, {
+            props: {
+                onCancel: mockOnCancel,
+            },
         });
 
-        const nameInput = getByLabelText(/Name/i);
-        await nameInput.fill(""); // Clear name
+        const nameInput = screen.getByRole("textbox", { name: /Name/i });
+        await fillText(user, nameInput, ""); // Clear name
 
-        const submitButton = getByText(/Save/i);
-        await submitButton.click();
+        const submitButton = screen.getByRole("button", { name: /Save/i });
+        await user.click(submitButton);
 
-        const errorMessage = container.querySelector(".alert-error");
-        expect(errorMessage).toBeTruthy();
-        expect(errorMessage?.textContent).toContain("Name is required");
+        // The form repeats its error above the tabs and in the import panel.
+        screen.getAllByText(/Name is required/);
     });
 
     test("calls onCancel when cancel button is clicked", async () => {
-        const { getByRole } = render(CharacterForm, {
-            onCancel: mockOnCancel,
+        const user = userEvent.setup();
+        render(CharacterForm, {
+            props: {
+                onCancel: mockOnCancel,
+            },
         });
 
         // Click cancel button in the active tab (Create New)
-        const cancelButton = getByRole("button", { name: /Cancel/i }).first();
-        await cancelButton.click();
+        const cancelButton = screen.getAllByRole("button", { name: /Cancel/i })[0];
+        await user.click(cancelButton);
 
         expect(mockOnCancel).toHaveBeenCalledOnce();
     });
 
     test("has file upload input for importing", async () => {
-        const { getByLabelText } = render(CharacterForm, {
-            onSave: mockOnSave,
-            onCancel: mockOnCancel,
+        const user = userEvent.setup();
+        render(CharacterForm, {
+            props: {
+                onSave: mockOnSave,
+                onCancel: mockOnCancel,
+            },
         });
 
         // Switch to the Import Card tab first, file input is inside that tab panel
-        const importTab = getByLabelText("Import Card");
-        await importTab.click();
+        const importTab = screen.getByRole("radio", { name: "Import Card" });
+        await user.click(importTab);
 
-        const fileInput = getByLabelText("Character file input");
-        await expect.element(fileInput).toBeVisible();
+        expect(importTab).toBeChecked();
+        // DaisyUI shows the panel after the checked tab with CSS, which jsdom lacks.
+        expect(importTab.nextElementSibling).toContainElement(
+            screen.getByLabelText("Character file input")
+        );
     });
 
     test("handles character import", async () => {
-        characterStore.importCharacter = vi.fn().mockResolvedValue({
-            success: true,
-            character: mockCharacter,
-        });
+        const user = userEvent.setup();
+        vi.mocked(characterStore.importCharacter).mockResolvedValue({ success: true });
 
-        const { getByLabelText } = render(CharacterForm, {
-            onSave: mockOnSave,
-            onCancel: mockOnCancel,
+        render(CharacterForm, {
+            props: {
+                onSave: mockOnSave,
+                onCancel: mockOnCancel,
+            },
         });
 
         // Switch to the Import Card tab first
-        const importTab = getByLabelText("Import Card");
-        await importTab.click();
+        const importTab = screen.getByRole("radio", { name: "Import Card" });
+        await user.click(importTab);
 
-        const fileInput = getByLabelText("Character file input");
-        await fileInput.upload(
+        const fileInput = screen.getByLabelText("Character file input");
+        await user.upload(
+            fileInput,
             new File(['{"name":"Imported Char","specVersion":0}'], "character.arisc", {
                 type: "application/json",
             })
         );
 
-        await vi.waitFor(() => {
-            expect(characterStore.importCharacter).toHaveBeenCalled();
-        });
+        await waitFor(() => expect(mockOnSave).toHaveBeenCalledOnce());
+        expect(characterStore.importCharacter).toHaveBeenCalledOnce();
+        const importedFile = vi.mocked(characterStore.importCharacter).mock.calls[0]?.[0];
+        expect(importedFile?.name).toBe("character.arisc");
+        expect(screen.queryByText(/Import failed|Invalid file format/)).not.toBeInTheDocument();
     });
 
     test("shows import error when import fails", async () => {
-        characterStore.importCharacter = vi.fn().mockResolvedValue({
+        const user = userEvent.setup();
+        vi.mocked(characterStore.importCharacter).mockResolvedValue({
             success: false,
             error: "Invalid file format",
         });
 
-        const { getByLabelText } = render(CharacterForm, {
-            onSave: mockOnSave,
-            onCancel: mockOnCancel,
+        render(CharacterForm, {
+            props: {
+                onSave: mockOnSave,
+                onCancel: mockOnCancel,
+            },
         });
 
         // Switch to the Import Card tab first
-        const importTab = getByLabelText("Import Card");
-        await importTab.click();
+        const importTab = screen.getByRole("radio", { name: "Import Card" });
+        await user.click(importTab);
 
-        const fileInput = getByLabelText("Character file input");
-        await fileInput.upload(
+        const fileInput = screen.getByLabelText("Character file input");
+        await user.upload(
+            fileInput,
             new File(['{"name":"Bad Char"}'], "bad.arisc", { type: "application/json" })
         );
 
-        await vi.waitFor(() => {
-            expect(characterStore.importCharacter).toHaveBeenCalled();
-        });
+        // The error is also rendered in the Import Card panel, next to the file input.
+        const importPanel = screen
+            .getAllByRole("tabpanel")
+            .find((panel) => within(panel).queryByLabelText("Character file input"));
+        assert(importPanel, "import panel expected");
+        expect(await within(importPanel).findByText("Invalid file format")).toBeInTheDocument();
+        expect(characterStore.importCharacter).toHaveBeenCalledOnce();
+        expect(mockOnSave).not.toHaveBeenCalled();
     });
 });

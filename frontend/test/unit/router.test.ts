@@ -1,7 +1,8 @@
-// @vitest-environment happy-dom
-import { describe, it, expect, beforeEach, beforeAll, expectTypeOf, vi } from "vitest";
+// @vitest-environment jsdom
+import { describe, it, expect, beforeEach, beforeAll, expectTypeOf } from "vitest";
 import { navigate, getCurrentPath, isActive, initRouter } from "@/lib/router.svelte";
 import { Logger } from "@common/logger/Logger";
+import { muteLogger } from "@test/utils/logger";
 
 describe("Router", () => {
     beforeAll(() => {
@@ -28,7 +29,7 @@ describe("Router", () => {
         // Reset reactive state by navigating to root and waiting
         navigate("/");
         await new Promise((r) => setTimeout(r, 0));
-        vi.spyOn(Logger, "structured").mockImplementation(() => {});
+        muteLogger("structured");
     });
 
     it("should log page.view on navigation", async () => {

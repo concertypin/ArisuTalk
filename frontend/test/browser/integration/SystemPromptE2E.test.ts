@@ -7,27 +7,36 @@
  * Regression defense for the system prompt builder integration.
  */
 
-/// <reference types="vitest/browser" />
 import { test, expect, describe, vi, afterEach, beforeEach } from "vitest";
-import { render } from "vitest-browser-svelte";
-import { apply } from "@arisutalk/character-spec/utils";
+import { render, screen } from "@testing-library/svelte";
+import { userEvent } from "@testing-library/user-event";
+import { fillText } from "@test/utils/user";
+import { renderWithAppContext } from "@test/utils/appContext.svelte";
 import type { BaseMessage } from "@langchain/core/messages";
-import CharacterLayoutTestWrapper from "../wrappers/CharacterLayoutTestWrapper.svelte";
+import CharacterLayoutTestWrapper from "@test/browser/wrappers/CharacterLayoutTestWrapper.svelte";
+import { SystemMessage } from "@langchain/core/messages";
+import { chatStore } from "@/features/chat/stores/chatStore.svelte";
+import { resetChatProvider } from "@test/utils/chatEnvironment";
+import { characterStore } from "@/features/character/stores/characterStore.svelte";
+import { personaStore } from "@/features/persona/stores/personaStore.svelte";
+import { createTestPersona } from "@test/utils/persona";
+import { createTestCharacter } from "@test/utils/character";
+import { settings } from "@/lib/stores/settings.svelte";
+import PromptSettings from "@/components/settingSubpage/PromptSettings.svelte";
+import { buildSystemPrompt } from "@/lib/prompts/systemPromptBuilder";
 
 // Capture what the chat store passes to the provider
 let capturedMessages: BaseMessage[] = [];
 describe("System Prompt E2E", () => {
-    let chatStore: Awaited<typeof import("@/features/chat/stores/chatStore.svelte")>["chatStore"];
-
     beforeEach(async () => {
         capturedMessages = [];
-        chatStore = (await import("@/features/chat/stores/chatStore.svelte")).chatStore;
         await chatStore.initPromise;
 
         // Set up a mock provider that captures the messages it receives
         await chatStore.setProvider("MOCK", {
-            mockDelay: 50,
-            responses: ["I am Arisu the maid. 御主人様, how can I help?"],
+            // No per-character stream delay, so replies render within the findBy timeout.
+            mockDelay: 0,
+            responses: ["I am Arisu the maid. 주인님, how can I help?"],
             generationParameters: {},
         });
 
@@ -42,133 +51,95 @@ describe("System Prompt E2E", () => {
     });
     afterEach(() => {
         vi.restoreAllMocks();
-        vi.useRealTimers();
-        // Reset chatStore singleton state to prevent leaking to next test
-        if (chatStore && chatStore["activeProvider"]) {
-            chatStore["activeProvider"].disconnect = vi.fn().mockResolvedValue(undefined);
-        }
-        if (chatStore) {
-            chatStore["activeProvider"] = null;
-            chatStore.isGenerating = false;
-        }
+        resetChatProvider();
     });
     test("system prompt includes character, persona, and generation prompt", async () => {
-        // Import stores
-        // chatStore is used in beforeEach via module import
-        await import("@/features/chat/stores/chatStore.svelte");
-        const { characterStore } =
-            await import("@/features/character/stores/characterStore.svelte");
-        const { personaStore } = await import("@/features/persona/stores/personaStore.svelte");
-        const { settings } = await import("@/lib/stores/settings.svelte");
-
+        const user = userEvent.setup();
         // Set up a character with a system prompt
-        const testChar = apply(
-            (await import("@arisutalk/character-spec/v0/Character")).CharacterSchema,
-            {
-                id: "char-e2e",
-                name: "Arisu",
-                description: "A maid",
-                specVersion: 0,
-                prompt: {
-                    description: "You are Arisu, a loyal maid. Call the user 御主人様.",
-                    authorsNote: "",
-                    lorebook: { config: {}, data: [] },
-                },
-                executables: {
-                    runtimeSetting: { timeout: 30000 },
-                    replaceHooks: { display: [], input: [], output: [], request: [] },
-                },
-                assets: { assets: [] },
-            }
-        );
+        const testChar = createTestCharacter({
+            id: "char-e2e",
+            prompt: {
+                description: "당신은 아넬라, 충직한 메이드입니다. 사용자를 주인님이라고 부르세요.",
+            },
+        });
         characterStore.characters = [testChar];
 
         // Set up a persona
-        const testPersona = {
-            id: "persona-e2e",
-            name: "メスガキ",
-            description: "Bratty girl. Call user ザコ♡.",
-        };
+        const testPersona = createTestPersona({
+            name: "꼬마 악당",
+            description: "버릇없는 꼬마 소녀. 사용자를 허접이라고 부른다.",
+        });
         personaStore.personas = [testPersona];
-        personaStore.activePersonaId = "persona-e2e";
+        personaStore.activePersonaId = testPersona.id;
 
         // Set generation prompt
         settings.value.prompt.generationPrompt = "You are a helpful assistant.";
 
         // Create a chat for the character
-        vi.useFakeTimers();
-        const { getByLabelText, getByText, getByRole } = render(CharacterLayoutTestWrapper);
+        renderWithAppContext(CharacterLayoutTestWrapper, {});
 
         // Select the character
-        const charBtn = getByRole("button", { name: "Arisu" });
-        await expect.element(charBtn).toBeVisible();
-        await charBtn.click();
+        const charBtn = screen.getByRole("button", { name: testChar.name });
+        expect(charBtn).toBeInTheDocument();
+        await user.click(charBtn);
         // Create a new chat
-        const newChatBtn = getByLabelText("New Direct Chat");
-        await expect.element(newChatBtn).toBeVisible();
-        await newChatBtn.click();
+        const newChatBtn = screen.getByLabelText("New Direct Chat");
+        expect(newChatBtn).toBeInTheDocument();
+        await user.click(newChatBtn);
 
         // Send a message
-        const input = getByRole("textbox", { name: "Type a message..." });
-        await expect.element(input).toBeVisible();
-        await input.fill("Hello");
+        const input = screen.getByPlaceholderText("Type a message...");
+        expect(input).toBeInTheDocument();
+        await fillText(user, input, "Hello");
 
-        const sendBtn = getByRole("button", { name: "Send" });
-        await sendBtn.click();
-
-        // Advance timers for the mock response
-        await vi.advanceTimersByTimeAsync(200);
+        const sendBtn = screen.getByRole("button", { name: "Send" });
+        await user.click(sendBtn);
 
         // Verify the user message appears
-        const userMsg = getByText("Hello");
-        await expect.element(userMsg).toBeVisible();
+        const userMsg = await screen.findByText("Hello");
+        expect(userMsg).toBeInTheDocument();
 
-        // Verify the AI response appears
-        await vi.advanceTimersByTimeAsync(2000);
-        const aiResponse = getByText("御主人様");
-        await expect.element(aiResponse).toBeVisible();
+        // Verify the AI response appears (real timers; findBy polls until it renders)
+        const aiResponse = await screen.findByText(/주인님/, {}, { timeout: 5000 });
+        expect(aiResponse).toBeInTheDocument();
 
         // Verify the system prompt was assembled correctly
         // The first message should be a SystemMessage containing all sections
         expect(capturedMessages.length).toBeGreaterThanOrEqual(2);
 
-        const { SystemMessage } = await import("@langchain/core/messages");
         const systemMsg = capturedMessages[0];
         // Use instanceof check (avoids deprecated _getType)
         expect(systemMsg).toBeInstanceOf(SystemMessage);
 
         // System prompt should contain all sections
         expect(systemMsg.content).toContain("You are a helpful assistant."); // generation prompt
-        expect(systemMsg.content).toContain("御主人様"); // character prompt
-        expect(systemMsg.content).toContain("Bratty girl"); // persona description
+        expect(systemMsg.content).toContain("주인님"); // character prompt
+        expect(systemMsg.content).toContain(testPersona.description);
     });
 
     test("toggling a section in PromptSettings updates settings.value.prompt.promptSections", async () => {
+        const user = userEvent.setup();
         // Render PromptSettings directly and toggle the "Character" section off.
         // Verifies the UI → settings store flow (replaces the prior tautological
         // direct buildSystemPrompt call).
-        const { settings } = await import("@/lib/stores/settings.svelte");
-        const PromptSettings = (await import("@/components/settingSubpage/PromptSettings.svelte"))
-            .default;
-
         // Reset settings to a known state
         settings.value.prompt.promptSections = [];
 
-        const { getByRole } = render(PromptSettings);
+        render(PromptSettings);
 
         // Find the Character section toggle (aria-label="Character")
-        const characterToggle = getByRole("checkbox", { name: "Character" });
-        await expect.element(characterToggle).toBeVisible();
+        const characterToggle = screen.getByRole("checkbox", { name: "Character" });
+        expect(characterToggle).toBeInTheDocument();
 
         // Initially enabled (default)
-        const initialEl = characterToggle.element();
+        const initialEl = characterToggle;
         if (!(initialEl instanceof HTMLInputElement)) {
             throw new Error("Expected HTMLInputElement for checkbox toggle");
         }
         expect(initialEl.checked).toBe(true);
 
         // Click to disable
-        await characterToggle.click();
+        await user.click(characterToggle);
 
         // After clicking, the settings store should reflect the toggle
         const characterOverride = settings.value.prompt.promptSections?.find(
@@ -187,27 +158,12 @@ describe("System Prompt E2E", () => {
         // the settings store override actually excludes the character section.
         // This catches integration bugs where chatStore reads overrides from
         // a stale copy of settings.
-        const { buildSystemPrompt } = await import("@/lib/prompts/systemPromptBuilder");
         const result = await buildSystemPrompt(
             {
                 generationPrompt: "Base prompt.",
-                character: {
-                    id: "c1",
-                    name: "TestChar",
-                    description: "A test character",
-                    specVersion: 0,
-                    metadata: { license: "" },
-                    prompt: {
-                        description: "You are TestChar with a unique marker XYZ123.",
-                        authorsNote: "",
-                        lorebook: { config: {}, data: [] },
-                    },
-                    executables: {
-                        runtimeSetting: { timeout: 30000 },
-                        replaceHooks: { display: [], input: [], output: [], request: [] },
-                    },
-                    assets: { assets: [] },
-                },
+                character: createTestCharacter({
+                    prompt: { description: "당신은 아넬라입니다. 고유 표식 XYZ123을 가집니다." },
+                }),
                 persona: { name: "Test Persona", description: "Test persona desc" },
             },
             settings.value.prompt.promptSections

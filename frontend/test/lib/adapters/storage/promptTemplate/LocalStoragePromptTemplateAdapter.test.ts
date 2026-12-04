@@ -1,0 +1,134 @@
+import { describe, it, expect, beforeEach } from "vitest";
+import { LocalStoragePromptTemplateAdapter } from "@/lib/adapters/storage/promptTemplate/LocalStoragePromptTemplateAdapter";
+import { stubLocalStorage } from "@test/utils/globals";
+import { createTestPromptTemplate } from "@test/utils/promptTemplate";
+
+const STORAGE_KEY = "arisutalk_prompt_templates";
+
+describe("LocalStoragePromptTemplateAdapter", () => {
+    let adapter: LocalStoragePromptTemplateAdapter;
+    let storage: Storage;
+
+    beforeEach(() => {
+        storage = stubLocalStorage();
+        adapter = new LocalStoragePromptTemplateAdapter();
+    });
+
+    describe("getAll", () => {
+        it("returns an empty list when nothing is stored", async () => {
+            expect(await adapter.getAll()).toEqual([]);
+        });
+
+        it("returns the stored templates", async () => {
+            const template = createTestPromptTemplate();
+            storage.setItem(STORAGE_KEY, JSON.stringify([template]));
+
+            expect(await adapter.getAll()).toEqual([template]);
+        });
+
+        it("returns an empty list when the stored value is not valid JSON", async () => {
+            storage.setItem(STORAGE_KEY, "{not json");
+
+            expect(await adapter.getAll()).toEqual([]);
+        });
+
+        it("returns an empty list when the stored JSON is not an array", async () => {
+            storage.setItem(STORAGE_KEY, JSON.stringify({ id: "tpl-1", name: "x" }));
+
+            expect(await adapter.getAll()).toEqual([]);
+        });
+
+        it("drops entries that lack a string id or name but keeps valid ones", async () => {
+            const valid = createTestPromptTemplate({ id: "valid" });
+            storage.setItem(
+                STORAGE_KEY,
+                JSON.stringify([
+                    null,
+                    "text",
+                    42,
+                    { name: "no id" },
+                    { id: "no name" },
+                    { id: 1, name: "numeric id" },
+                    { id: "numeric name", name: 2 },
+                    valid,
+                ])
+            );
+
+            expect(await adapter.getAll()).toEqual([valid]);
+        });
+    });
+
+    describe("get", () => {
+        it("returns the template with the matching id", async () => {
+            const first = createTestPromptTemplate({ id: "a", name: "First" });
+            const second = createTestPromptTemplate({ id: "b", name: "Second" });
+            storage.setItem(STORAGE_KEY, JSON.stringify([first, second]));
+
+            expect(await adapter.get("b")).toEqual(second);
+        });
+
+        it("returns undefined for an unknown id", async () => {
+            await adapter.save(createTestPromptTemplate({ id: "a" }));
+
+            expect(await adapter.get("missing")).toBeUndefined();
+        });
+    });
+
+    describe("save", () => {
+        it("appends a template with a new id", async () => {
+            await adapter.save(createTestPromptTemplate({ id: "a" }));
+            await adapter.save(createTestPromptTemplate({ id: "b" }));
+
+            const ids = (await adapter.getAll()).map((t) => t.id);
+            expect(ids).toEqual(["a", "b"]);
+        });
+
+        it("overwrites the template with the same id in place instead of duplicating it", async () => {
+            await adapter.save(createTestPromptTemplate({ id: "a", name: "Old" }));
+            await adapter.save(createTestPromptTemplate({ id: "b", name: "Other" }));
+
+            await adapter.save(createTestPromptTemplate({ id: "a", name: "New" }));
+
+            const all = await adapter.getAll();
+            expect(all.map((t) => [t.id, t.name])).toEqual([
+                ["a", "New"],
+                ["b", "Other"],
+            ]);
+        });
+
+        it("persists to localStorage as JSON under the templates key", async () => {
+            const template = createTestPromptTemplate();
+
+            await adapter.save(template);
+
+            expect(JSON.parse(storage.getItem(STORAGE_KEY) ?? "null")).toEqual([template]);
+        });
+    });
+
+    describe("delete", () => {
+        it("removes only the template with the given id", async () => {
+            await adapter.save(createTestPromptTemplate({ id: "a" }));
+            await adapter.save(createTestPromptTemplate({ id: "b" }));
+
+            await adapter.delete("a");
+
+            expect((await adapter.getAll()).map((t) => t.id)).toEqual(["b"]);
+        });
+
+        it("leaves an empty array in storage after deleting the last template", async () => {
+            await adapter.save(createTestPromptTemplate({ id: "a" }));
+
+            await adapter.delete("a");
+
+            expect(storage.getItem(STORAGE_KEY)).toBe("[]");
+        });
+
+        it("is a no-op for an unknown id", async () => {
+            await adapter.save(createTestPromptTemplate({ id: "a" }));
+
+            await adapter.delete("missing");
+
+            expect((await adapter.getAll()).map((t) => t.id)).toEqual(["a"]);
+        });
+    });
+});

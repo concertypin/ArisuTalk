@@ -9,29 +9,40 @@
     import Trash from "phosphor-svelte/lib/TrashIcon";
     import CaretDown from "phosphor-svelte/lib/CaretDownIcon";
     import CaretUp from "phosphor-svelte/lib/CaretUpIcon";
-    import { merge } from "lodash-es";
+    import CharacterSettings from "@/features/character/components/settingsSubpage/CharacterSettings.svelte";
 
     type LorebookEntry = Character["prompt"]["lorebook"]["data"][number];
     type ConditionType = LorebookEntry["condition"][number]["type"];
 
-    type Props = {
-        character: Character;
-        onChange: (character: Character) => void;
-    };
+    import type { TContext, TProps } from "@/features/character/components/settingsSubpage/types";
 
-    let { character, onChange }: Props = $props();
+    let { context }: TProps<TContext> = $props();
+
+    let { getCharacter, onCharacterChange } = $derived(context());
+
+    let character = $derived(getCharacter());
 
     let expandedEntryId = $state<string | null>(null);
 
+    /**
+     * Builds the character with a replaced lorebook.
+     * Not a deep merge: merging arrays works by index, so a shorter list (a deleted entry) or an entry
+     * with fewer fields (a changed condition) would keep the stale items and fields.
+     * @param lorebook - Fields of the lorebook to replace.
+     */
+    function withLorebook(lorebook: Partial<Character["prompt"]["lorebook"]>): Character {
+        return {
+            ...character,
+            prompt: {
+                ...character.prompt,
+                lorebook: { ...character.prompt.lorebook, ...lorebook },
+            },
+        };
+    }
+
     function updateTokenLimit(limit: number) {
-        onChange(
-            merge({}, character, {
-                prompt: {
-                    lorebook: {
-                        config: { tokenLimit: limit },
-                    },
-                },
-            })
+        onCharacterChange(
+            withLorebook({ config: { ...character.prompt.lorebook.config, tokenLimit: limit } })
         );
     }
 
@@ -45,40 +56,20 @@
             enabled: true,
             priority: 0,
         };
-        onChange(
-            merge({}, character, {
-                prompt: {
-                    lorebook: {
-                        data: [...character.prompt.lorebook.data, newEntry],
-                    },
-                },
-            })
-        );
+        onCharacterChange(withLorebook({ data: [...character.prompt.lorebook.data, newEntry] }));
         expandedEntryId = newEntry.id;
     }
 
     function updateEntry(entryId: string, updates: Partial<LorebookEntry>) {
         const data = character.prompt.lorebook.data.map((e) =>
-            e.id === entryId ? merge({}, e, updates) : e
+            e.id === entryId ? { ...e, ...updates } : e
         );
-        onChange(
-            merge({}, character, {
-                prompt: {
-                    lorebook: { data },
-                },
-            })
-        );
+        onCharacterChange(withLorebook({ data }));
     }
 
     function deleteEntry(entryId: string) {
         const data = character.prompt.lorebook.data.filter((e) => e.id !== entryId);
-        onChange(
-            merge({}, character, {
-                prompt: {
-                    lorebook: { data },
-                },
-            })
-        );
+        onCharacterChange(withLorebook({ data }));
     }
 
     function toggleExpand(entryId: string) {
@@ -95,9 +86,7 @@
     }
 </script>
 
-<div class="space-y-6">
-    <h3 class="text-lg font-semibold">Lorebook</h3>
-
+<CharacterSettings subpageName="Lorebook">
     <fieldset class="fieldset w-full">
         <label for="lorebook-token-limit" class="fieldset-legend">Token Limit</label>
         <input
@@ -267,4 +256,4 @@
             {/each}
         </div>
     {/if}
-</div>
+</CharacterSettings>

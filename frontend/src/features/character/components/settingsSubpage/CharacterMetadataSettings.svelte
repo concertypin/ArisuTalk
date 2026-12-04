@@ -4,14 +4,15 @@
      * Metadata fields: author, license (with autocomplete), version, distribution URL.
      */
     import type { Character } from "@arisutalk/character-spec/v0/Character";
-    import { merge } from "lodash-es";
+    import CharacterSettings from "@/features/character/components/settingsSubpage/CharacterSettings.svelte";
 
-    type Props = {
-        character: Character;
-        onChange: (character: Character) => void;
-    };
+    import type { TContext, TProps } from "@/features/character/components/settingsSubpage/types";
 
-    let { character, onChange }: Props = $props();
+    let { context }: TProps<TContext> = $props();
+
+    let { getCharacter, onCharacterChange } = $derived(context());
+
+    let character = $derived(getCharacter());
 
     /** Common license options for autocomplete */
     const licenseOptions = [
@@ -28,17 +29,15 @@
         field: K,
         value: NonNullable<Character["metadata"]>[K]
     ) {
-        onChange(
-            merge({}, character, {
-                metadata: { [field]: value },
-            })
-        );
+        // Not a deep merge: merging skips `undefined`, so a cleared field would keep its old value.
+        onCharacterChange({
+            ...character,
+            metadata: { ...character.metadata, [field]: value },
+        });
     }
 </script>
 
-<div class="space-y-6">
-    <h3 class="text-lg font-semibold">Metadata</h3>
-
+<CharacterSettings subpageName="Metadata">
     <fieldset class="fieldset w-full">
         <label for="meta-author" class="fieldset-legend">Author</label>
         <input
@@ -120,4 +119,4 @@
             <span class="label-text-alt">Extra information, credits, or notes.</span>
         </div>
     </fieldset>
-</div>
+</CharacterSettings>
