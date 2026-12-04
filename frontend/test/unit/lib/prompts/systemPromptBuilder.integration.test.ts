@@ -6,7 +6,7 @@
  * exercised end to end. The parser is wrapped in a spy that keeps its real behavior, so one test can
  * make it reject.
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, expectTypeOf, vi, beforeEach, afterEach } from "vitest";
 import { buildSystemPrompt } from "@/lib/prompts/systemPromptBuilder";
 import { parseMagicPatterns } from "@/lib/parsers/magicPatternParser";
 import { getScriptingWorker } from "@/lib/workers/workerClient";
@@ -359,14 +359,8 @@ describe("buildSystemPrompt section keys", () => {
         // switch, this test's type assertion breaks.
         type SourceKey = NonNullable<Parameters<typeof buildSystemPrompt>[1]>[number]["key"];
 
-        // Positive: known keys must be assignable
-        const knownKeys: SourceKey[] = ["system", "character", "persona", "lore"];
-        expect(knownKeys).toHaveLength(4);
-
-        // Negative: an unknown key must NOT be assignable to SourceKey.
-        // If someone adds "memory" to the source union, this @ts-expect-error
-        // will correctly fire (proving the guard catches new keys).
-        // @ts-expect-error — "memory" is not in the source PromptSection union
-        const _unknown: SourceKey = "memory";
+        // The union must be exactly these keys: a key added to or removed from the source union
+        // without updating assembleSection's switch (and this list) fails type-checking here.
+        expectTypeOf<SourceKey>().toEqualTypeOf<"system" | "character" | "persona" | "lore">();
     });
 });
