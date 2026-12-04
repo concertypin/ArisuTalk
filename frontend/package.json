@@ -68,7 +68,7 @@
         "eslint-plugin-oxlint": "^1.96.0",
         "eslint-plugin-phosphor-svelte": "^0.0.2",
         "eslint-plugin-svelte": "^3.24.1",
-        "eslint-plugin-zod": "^3.12.0",
+        "eslint-plugin-zod": "^5.4.0",
         "fake-indexeddb": "^6.2.8",
         "globals": "^17.15.0",
         "jsdom": "^31.0.1",
