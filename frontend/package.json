@@ -25,7 +25,7 @@
     "author": "",
     "license": "Apache-2.0",
     "engines": {
-        "node": ">=26.0.0"
+        "node": ">=26.0.0 <27.0.0"
     },
     "dependencies": {
         "@arisutalk/character-spec": "0.0.18",
