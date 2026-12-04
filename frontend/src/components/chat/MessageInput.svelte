@@ -71,8 +71,10 @@
         <button
             type="submit"
             class="btn btn-primary shadow-md hover:shadow-lg transition-shadow"
-            disabled={!canSend}>Send</button
+            disabled={!canSend}
         >
+            Send
+        </button>
     </form>
 
     {#if showEmojiPicker}

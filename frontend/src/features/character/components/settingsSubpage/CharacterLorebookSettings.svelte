@@ -155,8 +155,10 @@
                                 <fieldset class="fieldset">
                                     <label
                                         for="entry-name-{entry.id}"
-                                        class="fieldset-legend text-sm">Name</label
+                                        class="fieldset-legend text-sm"
                                     >
+                                        Name
+                                    </label>
                                     <input
                                         type="text"
                                         id="entry-name-{entry.id}"
@@ -169,8 +171,10 @@
                                 <fieldset class="fieldset">
                                     <label
                                         for="entry-priority-{entry.id}"
-                                        class="fieldset-legend text-sm">Priority</label
+                                        class="fieldset-legend text-sm"
                                     >
+                                        Priority
+                                    </label>
                                     <input
                                         type="number"
                                         id="entry-priority-{entry.id}"
@@ -187,23 +191,26 @@
                             <fieldset class="fieldset">
                                 <label
                                     for="entry-content-{entry.id}"
-                                    class="fieldset-legend text-sm">Content</label
+                                    class="fieldset-legend text-sm"
                                 >
+                                    Content
+                                </label>
                                 <textarea
                                     id="entry-content-{entry.id}"
                                     class="textarea w-full h-24"
                                     value={entry.content}
                                     oninput={(e) =>
                                         updateEntry(entry.id, { content: e.currentTarget.value })}
-                                    placeholder="Lore content to inject..."
-                                ></textarea>
+                                    placeholder="Lore content to inject..."></textarea>
                             </fieldset>
 
                             <fieldset class="fieldset">
                                 <label
                                     for="entry-condition-{entry.id}"
-                                    class="fieldset-legend text-sm">Condition</label
+                                    class="fieldset-legend text-sm"
                                 >
+                                    Condition
+                                </label>
                                 <select
                                     id="entry-condition-{entry.id}"
                                     class="select select-sm w-full"

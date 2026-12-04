@@ -76,9 +76,9 @@
         <!-- Font Size -->
         <div class="form-control w-full">
             <div class="label pt-0">
-                <label for="font-size" class="label-text"
-                    >Font Size ({settings.value.fontSize}px)</label
-                >
+                <label for="font-size" class="label-text">
+                    Font Size ({settings.value.fontSize}px)
+                </label>
             </div>
             <input
                 id="font-size"

@@ -75,5 +75,4 @@
     {placeholder}
     {enterkeyhint}
     onkeydown={onKeyDown}
-    {disabled}
-></textarea>
+    {disabled}></textarea>

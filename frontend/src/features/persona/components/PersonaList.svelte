@@ -71,8 +71,9 @@
                                     class="w-full h-full object-cover"
                                 />
                             {:else}
-                                <span class="text-xs">{persona.name.slice(0, 2).toUpperCase()}</span
-                                >
+                                <span class="text-xs">
+                                    {persona.name.slice(0, 2).toUpperCase()}
+                                </span>
                             {/if}
                         {:catch}
                             <span class="text-xs">{persona.name.slice(0, 2).toUpperCase()}</span>

@@ -100,8 +100,7 @@
         <textarea
             class="textarea textarea-bordered w-full h-20"
             bind:value={newContent}
-            placeholder="Store a fact about this character..."
-        ></textarea>
+            placeholder="Store a fact about this character..."></textarea>
         <div class="flex items-center gap-4">
             <fieldset class="fieldset flex-1">
                 <label for="fact-importance" class="fieldset-legend text-xs">Importance</label>
@@ -135,20 +134,28 @@
         <div class="tabs tabs-box tabs-sm">
             <button
                 class="tab {activeTab === 'all' ? 'tab-active' : ''}"
-                onclick={() => (activeTab = "all")}>All ({memoryStore.memoryCount})</button
+                onclick={() => (activeTab = "all")}
             >
+                All ({memoryStore.memoryCount})
+            </button>
             <button
                 class="tab {activeTab === 'fact' ? 'tab-active' : ''}"
-                onclick={() => (activeTab = "fact")}>Facts</button
+                onclick={() => (activeTab = "fact")}
             >
+                Facts
+            </button>
             <button
                 class="tab {activeTab === 'conversation' ? 'tab-active' : ''}"
-                onclick={() => (activeTab = "conversation")}>Conversation</button
+                onclick={() => (activeTab = "conversation")}
             >
+                Conversation
+            </button>
             <button
                 class="tab {activeTab === 'summary' ? 'tab-active' : ''}"
-                onclick={() => (activeTab = "summary")}>Summaries</button
+                onclick={() => (activeTab = "summary")}
             >
+                Summaries
+            </button>
         </div>
         <button class="btn btn-sm btn-ghost gap-1" onclick={handleSummarize}>
             <ClockClockwise size={16} /> Summarize Old

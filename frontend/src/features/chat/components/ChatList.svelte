@@ -261,8 +261,10 @@
                 <form method="dialog">
                     <button
                         class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
-                        onclick={() => (showBranchViewer = false)}>✕</button
+                        onclick={() => (showBranchViewer = false)}
                     >
+                        ✕
+                    </button>
                 </form>
                 <h3 class="font-bold text-lg mb-4">Branch Viewer</h3>
                 <BranchViewer chatId={selectedChatId} onClose={() => (showBranchViewer = false)} />

@@ -64,14 +64,13 @@
             id="prompt-system"
             class="textarea h-32 w-full"
             bind:value={settings.value.prompt.generationPrompt}
-            placeholder="You are a helpful assistant..."
-        ></textarea>
+            placeholder="You are a helpful assistant..."></textarea>
         <div class="label">
-            <span class="label-text-alt"
-                >This is the default system prompt used for new chats. Supports magic pattern syntax <code
-                    >{"{| ... |}"}</code
-                >.</span
-            >
+            <span class="label-text-alt">
+                This is the default system prompt used for new chats. Supports magic pattern syntax <code>
+                    {"{| ... |}"}
+                </code>.
+            </span>
         </div>
     </fieldset>
 

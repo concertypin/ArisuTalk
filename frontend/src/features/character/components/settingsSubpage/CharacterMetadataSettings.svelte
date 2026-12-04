@@ -70,9 +70,9 @@
             {/each}
         </datalist>
         <div class="label">
-            <span class="label-text-alt"
-                >Type to see suggestions (ARR, CC-BY, etc.) or enter a custom license.</span
-            >
+            <span class="label-text-alt">
+                Type to see suggestions (ARR, CC-BY, etc.) or enter a custom license.
+            </span>
         </div>
     </fieldset>
 
@@ -113,8 +113,7 @@
             class="textarea h-24 w-full"
             value={character.metadata?.additionalInfo || ""}
             oninput={(e) => updateMetadata("additionalInfo", e.currentTarget.value || undefined)}
-            placeholder="Any other notes or credits..."
-        ></textarea>
+            placeholder="Any other notes or credits..."></textarea>
         <div class="label">
             <span class="label-text-alt">Extra information, credits, or notes.</span>
         </div>

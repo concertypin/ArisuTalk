@@ -100,9 +100,9 @@
 <CharacterSettings subpageName="Advanced Settings">
     <div class="alert alert-warning">
         <Warning size={18} />
-        <span
-            >These are advanced settings. Incorrect configuration may affect character behavior.</span
-        >
+        <span>
+            These are advanced settings. Incorrect configuration may affect character behavior.
+        </span>
     </div>
 
     <!-- Runtime Settings -->
@@ -200,9 +200,9 @@
                     {#if expandedHookIndex === index}
                         <div class="p-4 space-y-4 border-t border-base-300">
                             <fieldset class="fieldset">
-                                <label for="hook-input-{index}" class="fieldset-legend text-sm"
-                                    >Input Pattern</label
-                                >
+                                <label for="hook-input-{index}" class="fieldset-legend text-sm">
+                                    Input Pattern
+                                </label>
                                 <input
                                     type="text"
                                     id="hook-input-{index}"
@@ -217,9 +217,9 @@
                             </fieldset>
 
                             <fieldset class="fieldset">
-                                <label for="hook-output-{index}" class="fieldset-legend text-sm"
-                                    >Replacement</label
-                                >
+                                <label for="hook-output-{index}" class="fieldset-legend text-sm">
+                                    Replacement
+                                </label>
                                 <input
                                     type="text"
                                     id="hook-output-{index}"
@@ -235,9 +235,9 @@
 
                             <div class="grid grid-cols-2 gap-4">
                                 <fieldset class="fieldset">
-                                    <label for="hook-type-{index}" class="fieldset-legend text-sm"
-                                        >Type</label
-                                    >
+                                    <label for="hook-type-{index}" class="fieldset-legend text-sm">
+                                        Type
+                                    </label>
                                     <select
                                         id="hook-type-{index}"
                                         class="select select-sm w-full"
@@ -272,8 +272,10 @@
                                 <fieldset class="fieldset">
                                     <label
                                         for="hook-priority-{index}"
-                                        class="fieldset-legend text-sm">Priority</label
+                                        class="fieldset-legend text-sm"
                                     >
+                                        Priority
+                                    </label>
                                     <input
                                         type="number"
                                         id="hook-priority-{index}"

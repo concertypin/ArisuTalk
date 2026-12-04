@@ -77,9 +77,9 @@
         <Warning size={20} class="shrink-0 text-warning" />
         <div class="text-sm space-y-1">
             <p>
-                Magic patterns put JavaScript in prompt text as <code class="kbd kbd-xs"
-                    >&lcub;| code |&rcub;</code
-                >. A pattern must <code class="kbd kbd-xs">return</code> the value to insert.
+                Magic patterns put JavaScript in prompt text as <code class="kbd kbd-xs">
+                    &lcub;| code |&rcub;
+                </code>. A pattern must <code class="kbd kbd-xs">return</code> the value to insert.
             </p>
             <p>
                 Available: <code class="kbd kbd-xs">character</code>,
@@ -114,8 +114,7 @@
         <textarea
             class="textarea textarea-bordered h-24 w-full font-mono text-sm"
             bind:value={testInput}
-            placeholder={inputPlaceholder}
-        ></textarea>
+            placeholder={inputPlaceholder}></textarea>
         <p class="label text-xs">
             The test has no chat history, so chat() is empty, and user is always "User".
         </p>

@@ -457,9 +457,9 @@ importing emoji or uploading custom images, and reordering stickers.
                             >
                                 <PlusIcon size={16} /> Create
                             </button>
-                            <button class="btn btn-ghost btn-sm" onclick={cancelCreate}
-                                >Cancel</button
-                            >
+                            <button class="btn btn-ghost btn-sm" onclick={cancelCreate}>
+                                Cancel
+                            </button>
                         </div>
                     </div>
                 {:else if selectedPack}

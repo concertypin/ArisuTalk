@@ -176,12 +176,11 @@
             class="textarea h-24 w-full"
             value={character.description}
             oninput={(e) => updateField("description", e.currentTarget.value)}
-            placeholder="A short description visible to users..."
-        ></textarea>
+            placeholder="A short description visible to users..."></textarea>
         <div class="label">
-            <span class="label-text-alt"
-                >Short user-visible description. Not used in AI prompts.</span
-            >
+            <span class="label-text-alt">
+                Short user-visible description. Not used in AI prompts.
+            </span>
         </div>
     </fieldset>
 
@@ -267,9 +266,9 @@
             </div>
             <div class="collapse-content space-y-4">
                 <div class="fieldset">
-                    <label for="char-avatar-url" class="fieldset-legend"
-                        >Avatar External URL / Storage Key</label
-                    >
+                    <label for="char-avatar-url" class="fieldset-legend">
+                        Avatar External URL / Storage Key
+                    </label>
                     <input
                         type="text"
                         id="char-avatar-url"
@@ -280,9 +279,9 @@
                         placeholder="e.g. https://example.com/image.png or local:..."
                     />
                     <div class="label">
-                        <span class="label-text-alt"
-                            >Directly specify the avatar source. Useful for external links.</span
-                        >
+                        <span class="label-text-alt">
+                            Directly specify the avatar source. Useful for external links.
+                        </span>
                     </div>
                 </div>
             </div>
