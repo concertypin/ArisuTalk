@@ -3,7 +3,7 @@ const pnpmExecFrontend = `pnpm --filter ./frontend `;
 const pnpmExecBackend = `pnpm --filter ./backend `;
 const prettierWrite = "exec prettier --write ";
 const prettierCache =
-  " --cache --cache-location ./node_modules/.cache/prettier ";
+  " --cache --cache-location ./node_modules/.cache/prettier/ ";
 /**
  * @type {import("lint-staged").Configuration}
  */
