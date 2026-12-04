@@ -314,6 +314,8 @@ describe("CharacterBasicSettings Component", () => {
 
         test.each<{ browser: string; init: KeyboardEventInit }>([
             { browser: "Chrome and Firefox (isComposing)", init: { isComposing: true } },
+            // Safari reports an IME-confirming Enter only through the legacy `keyCode` (229), so the test needs it.
+            // oxlint-disable-next-line typescript/no-deprecated
             { browser: "Safari (keyCode 229 after compositionend)", init: { keyCode: 229 } },
         ])(
             "does not remove on the Enter that commits an IME composition in $browser",

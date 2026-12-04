@@ -131,7 +131,6 @@ function assembleSection(key: PromptSection["key"], ctx: SystemPromptContext): s
     }
     // Exhaustiveness check — add new section keys above and update this line
     const _exhaustive: never = key;
-    void _exhaustive;
     return null;
 }
 

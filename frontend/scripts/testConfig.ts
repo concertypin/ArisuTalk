@@ -36,7 +36,7 @@ const coverage: TestConfig["coverage"] & { provider: "v8" } = {
 const noPluginTiming: TestProject["build"] = {
     rolldownOptions: {
         checks: {
-            pluginTimings: false,
+            bundlerTimings: false,
         },
     },
 };

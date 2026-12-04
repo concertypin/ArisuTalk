@@ -30,7 +30,7 @@
         "cross-env": "^10.1.0",
         "lint-staged": "^17.6.3",
         "oxlint": "^1.96.0",
-        "oxlint-tsgolint": "^0.22.0",
+        "oxlint-tsgolint": "^7.0.2009",
         "simple-git-hooks": "^2.14.0"
     }
 }

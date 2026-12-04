@@ -1,5 +1,6 @@
 /// <reference types="vitest/config" />
 import { svelte } from "@sveltejs/vite-plugin-svelte";
+import { svelteDevtools } from "@sveltejs/vite-devtools-svelte";
 import { type PluginOption, type UserConfig, defineConfig } from "vite";
 import { testConfig } from "./scripts/testConfig";
 import path from "path";
@@ -20,9 +21,12 @@ export default defineConfig(async (ctx) => {
             compilerOptions: {
                 dev: mode !== "production",
             },
-            inspector: process.env.VITEST ? false : undefined,
         }),
     ];
+    // Svelte DevTools (component tree, reactivity, and the click-to-source inspector) run inside
+    // Vite DevTools. Dev server only: Vitest also loads this config in serve mode, so skip it there.
+    const useDevtools = mode !== "production" && !process.env.VITEST;
+    if (useDevtools) plugin.unshift(svelteDevtools());
     /*
     // Requirements for vite's env
     // oxlint-disable-next-line typescript/no-explicit-any
@@ -31,6 +35,7 @@ export default defineConfig(async (ctx) => {
 
     const define: Record<string, string> = {};
     const baseConfig: UserConfig = {
+        devtools: useDevtools ? { apply: "serve" } : undefined,
         optimizeDeps: {
             include: [
                 "cbor-x",
@@ -40,7 +45,7 @@ export default defineConfig(async (ctx) => {
             ],
             rolldownOptions: {
                 checks: {
-                    pluginTimings: false,
+                    bundlerTimings: false,
                 },
             },
         },
@@ -75,7 +80,7 @@ export default defineConfig(async (ctx) => {
             rolldownOptions: {
                 checks: {
                     circularDependency: true,
-                    pluginTimings: false,
+                    bundlerTimings: false,
                 },
                 output: {
                     sourcemapIgnoreList(relativeSourcePath: string) {

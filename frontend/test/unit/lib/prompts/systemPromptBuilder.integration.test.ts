@@ -360,17 +360,13 @@ describe("buildSystemPrompt section keys", () => {
         type SourceKey = NonNullable<Parameters<typeof buildSystemPrompt>[1]>[number]["key"];
 
         // Positive: known keys must be assignable
-        const sysKey: SourceKey = "system";
-        const charKey: SourceKey = "character";
-        const personaKey: SourceKey = "persona";
-        const loreKey: SourceKey = "lore";
-        void [sysKey, charKey, personaKey, loreKey];
+        const knownKeys: SourceKey[] = ["system", "character", "persona", "lore"];
+        expect(knownKeys).toHaveLength(4);
 
         // Negative: an unknown key must NOT be assignable to SourceKey.
         // If someone adds "memory" to the source union, this @ts-expect-error
         // will correctly fire (proving the guard catches new keys).
         // @ts-expect-error — "memory" is not in the source PromptSection union
         const _unknown: SourceKey = "memory";
-        void _unknown;
     });
 });
