@@ -9,6 +9,8 @@ Test should cover:
 - unexpected states
 - TypeScript's type check, via Vitest's type assertion features. See [more](https://vitest.dev/guide/testing-types) and [more](https://github.com/mmkal/expect-type)
 
+Write test cases with `it`, not `test`. They are the same function, and one name reads the same everywhere.
+
 ### Mocks
 
 When using mocks, prefer `vi.mocked()` over direct casting to `any` for better type safety.
@@ -244,6 +246,8 @@ To prevent degrading UX and blocking the browser main thread, native blocking di
 Do not write tests that only exercise a library: a zod enum accepts one of its values, a schema field exists, a value in range parses back, DOMPurify strips a `<script>`. Those fail only when the library breaks, and they say nothing about our code. Test what we decided: defaults, the bounds we chose (a value just outside is rejected, a boundary value is accepted), id formats, and that our code calls the library with the right arguments (wiring).
 
 ### Fixtures
+
+Why: a test built from a fixture shows only what it overrides, so a reviewer sees at a glance which fields the test depends on, instead of scanning 30 hand-written fields for the one that matters. When a schema changes, one fixture changes, not every test that built the object by hand, and the data stays valid because it goes through the schema.
 
 - Build test data with a shared fixture from [`test/utils/`](../../frontend/test/utils/), not by hand. Each one returns a complete, realistic object that a test overrides only where it matters:
   - `character.ts`: `createTestCharacter` (the model for the others; nested objects in the overrides merge field by field, arrays are replaced, so `createTestCharacter({ prompt: { description } })` keeps the rest of the prompt), `characterEditor.svelte.ts`: `createCharacterEditor` (drives a settings subpage)

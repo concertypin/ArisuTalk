@@ -39,21 +39,13 @@
         const end = textArea?.selectionEnd ?? inputValue.length;
 
         inputValue = inputValue.slice(0, start) + emoji + inputValue.slice(end);
-        closeEmojiPicker();
+        showEmojiPicker = false;
 
         const caret = start + emoji.length;
         requestAnimationFrame(() => {
             textArea?.focus();
             textArea?.setSelectionRange(caret, caret);
         });
-    }
-
-    function openEmojiPicker() {
-        showEmojiPicker = true;
-    }
-
-    function closeEmojiPicker() {
-        showEmojiPicker = false;
     }
 </script>
 
@@ -69,7 +61,7 @@
         <button
             type="button"
             class="btn btn-ghost btn-sm btn-square hover:bg-base-300/50"
-            onclick={openEmojiPicker}
+            onclick={() => (showEmojiPicker = true)}
             {disabled}
             aria-label="Pick emoji"
             title="Emoji"
@@ -84,6 +76,6 @@
     </form>
 
     {#if showEmojiPicker}
-        <StickerPicker onSelect={handleEmojiSelect} onClose={closeEmojiPicker} />
+        <StickerPicker onSelect={handleEmojiSelect} onClose={() => (showEmojiPicker = false)} />
     {/if}
 </footer>

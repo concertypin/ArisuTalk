@@ -13,9 +13,11 @@ vi.mock("@/components/ChatArea.svelte", async (importOriginal) => {
 // Load the layout and ChatArea's children up front, so opening the gate does not wait on a cold
 // transform of the app's largest module graph. ChatArea itself stays behind the gate.
 beforeAll(async () => {
-    await import("@/features/character/components/CharacterLayout.svelte");
-    await import("@/components/chat/MessageContainer.svelte");
-    await import("@/components/chat/MessageInput.svelte");
+    await Promise.all([
+        import("@/features/character/components/CharacterLayout.svelte"),
+        import("@/components/chat/MessageContainer.svelte"),
+        import("@/components/chat/MessageInput.svelte"),
+    ]);
 });
 
 // Keep this the only test here: Home caches its lazy components in module scope, so an earlier render

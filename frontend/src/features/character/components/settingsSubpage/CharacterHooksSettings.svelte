@@ -11,7 +11,6 @@
     import CaretUp from "phosphor-svelte/lib/CaretUpIcon";
     import Warning from "phosphor-svelte/lib/WarningIcon";
     import { merge, cloneDeep } from "lodash-es";
-    import type { AssertNever } from "@/lib/types/assert";
     import CharacterSettings from "@/features/character/components/settingsSubpage/CharacterSettings.svelte";
     import type { TContext, TProps } from "@/features/character/components/settingsSubpage/types";
 
@@ -39,8 +38,10 @@
         { type: "request", label: "Request", description: "Transform text before sending to AI" },
     ] as const satisfies { type: HookType; label: string; description: string }[];
 
-    const _hookTypesCovered: AssertNever<Exclude<HookType, (typeof hookTypes)[number]["type"]>> =
-        true;
+    /** Never called: it only fails to compile when `hookTypes` misses a hook type. */
+    function _hookTypesCovered(missing: Exclude<HookType, (typeof hookTypes)[number]["type"]>) {
+        missing satisfies never;
+    }
 
     let activeHookDescription = $derived(
         hookTypes.find((hookType) => hookType.type === activeHookType)?.description

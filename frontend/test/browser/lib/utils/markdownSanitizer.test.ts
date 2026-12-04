@@ -1,4 +1,4 @@
-import { describe, test, expect, beforeEach, onTestFinished } from "vitest";
+import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { within } from "@testing-library/svelte";
 import type { SanitizerConfigDictionary } from "@/lib/types/sanitizer";
 import { MARKDOWN_SANITIZER } from "@/lib/utils/markdownSanitizer";
@@ -6,31 +6,42 @@ import { parseMarkdown } from "@/lib/utils/markdown";
 import {
     callSetHTML,
     hasNativeSetHTML,
-    withNativeSetHTML,
-    withPolyfilledSetHTML,
+    installNativeSetHTML,
+    installPolyfilledSetHTML,
 } from "@test/utils/setHTML";
+
+/** Holds the elements the tests render into, while this file runs. */
+const container = document.createElement("div");
+beforeAll(() => {
+    document.body.append(container);
+    return () => container.remove();
+});
 
 /** Runs `html` through `setHTML` and returns the element that received it. */
 function renderSanitized(html: string, sanitizer: SanitizerConfigDictionary = MARKDOWN_SANITIZER) {
     const host = document.createElement("div");
-    document.body.append(host);
-    onTestFinished(() => host.remove());
+    container.append(host);
     callSetHTML(host, html, { sanitizer });
     return host;
 }
 
 // The same expectations run on the polyfill and on the native sanitizer, so the two stay in
-// agreement. The tests replace `Element.prototype.setHTML`, so they must stay serial.
-describe.each<{ name: string; prepare: () => void | Promise<void>; supported: boolean }>([
-    { name: "polyfilled", prepare: withPolyfilledSetHTML, supported: true },
-    { name: "native", prepare: withNativeSetHTML, supported: hasNativeSetHTML },
-])("markdown allowlist on the $name setHTML", ({ prepare, supported }) => {
-    beforeEach(async ({ skip }) => {
+// agreement. Each group swaps `Element.prototype.setHTML` once, before its tests. The test bodies
+// are synchronous and render into their own element, so they can run concurrently.
+describe.concurrent.each<{
+    name: string;
+    install: () => (() => void) | Promise<() => void>;
+    supported: boolean;
+}>([
+    { name: "polyfilled", install: installPolyfilledSetHTML, supported: true },
+    { name: "native", install: installNativeSetHTML, supported: hasNativeSetHTML },
+])("markdown allowlist on the $name setHTML", ({ install, supported }) => {
+    beforeAll(async () => (supported ? await install() : undefined));
+    beforeEach(({ skip }) => {
         if (!supported) skip("this environment has no native setHTML");
-        await prepare();
     });
 
-    test("keeps an image with its src, alt and title", () => {
+    it("keeps an image with its src, alt and title", () => {
         const host = renderSanitized(`<img src="/a.png" alt="a cat" title="Tom">`);
 
         const image = within(host).getByRole("img", { name: "a cat" });
@@ -39,7 +50,7 @@ describe.each<{ name: string; prepare: () => void | Promise<void>; supported: bo
         expect(image).toHaveAttribute("title", "Tom");
     });
 
-    test("keeps blob: and data: image URLs", () => {
+    it("keeps blob: and data: image URLs", () => {
         const blobUrl = "blob:https://arisutalk.test/0b1c9a52";
         const dataUrl = "data:image/png;base64,iVBORw0KGgo=";
         const host = renderSanitized(
@@ -52,7 +63,7 @@ describe.each<{ name: string; prepare: () => void | Promise<void>; supported: bo
         expect(root.getByRole("img", { name: "data" })).toHaveAttribute("src", dataUrl);
     });
 
-    test("keeps task-list checkboxes with their checked and disabled state", () => {
+    it("keeps task-list checkboxes with their checked and disabled state", () => {
         const host = renderSanitized(
             `<ul><li><input checked="" disabled="" type="checkbox"> done</li>` +
                 `<li><input disabled="" type="checkbox"> todo</li></ul>`
@@ -66,7 +77,7 @@ describe.each<{ name: string; prepare: () => void | Promise<void>; supported: bo
         expect(lastBox).toBeDisabled();
     });
 
-    test("keeps link, list-start and table-alignment attributes", () => {
+    it("keeps link, list-start and table-alignment attributes", () => {
         const host = renderSanitized(
             `<a href="https://example.com" title="Example">site</a>` +
                 `<ol start="3"><li>three</li></ol>` +
@@ -83,7 +94,7 @@ describe.each<{ name: string; prepare: () => void | Promise<void>; supported: bo
         expect(root.getByRole("cell")).toHaveAttribute("align", "right");
     });
 
-    test("drops class and style, so untrusted text cannot borrow the app's styling", () => {
+    it("drops class and style, so untrusted text cannot borrow the app's styling", () => {
         const host = renderSanitized(
             `<p class="fixed inset-0 z-50 bg-base-100" style="position:fixed">overlay</p>` +
                 `<img src="/a.png" alt="pic" class="fixed" style="width:9999px">`
@@ -99,7 +110,7 @@ describe.each<{ name: string; prepare: () => void | Promise<void>; supported: bo
         expect(image).not.toHaveAttribute("style");
     });
 
-    test("keeps an attribute only on the elements that list it", () => {
+    it("keeps an attribute only on the elements that list it", () => {
         const host = renderSanitized(
             `<a href="https://example.com" src="/a.png">link</a>` +
                 `<p href="https://example.com" align="left">para</p>` +
@@ -119,7 +130,7 @@ describe.each<{ name: string; prepare: () => void | Promise<void>; supported: bo
         expect(image).not.toHaveAttribute("href");
     });
 
-    test("removes elements that are not on the list together with their content", () => {
+    it("removes elements that are not on the list together with their content", () => {
         const host = renderSanitized(
             `<p>kept</p><form action="/steal"><button>send</button></form>` +
                 `<style>body { display: none }</style><iframe src="/frame"></iframe>`
@@ -128,14 +139,14 @@ describe.each<{ name: string; prepare: () => void | Promise<void>; supported: bo
         expect(host.innerHTML).toBe("<p>kept</p>");
     });
 
-    test("removes data attributes and comments", () => {
+    it("removes data attributes and comments", () => {
         const host = renderSanitized(`<p data-role="admin">text<!-- secret --></p>`);
 
         expect(within(host).getByText("text")).not.toHaveAttribute("data-role");
         expect(host.innerHTML).not.toContain("secret");
     });
 
-    test("removes scripts, event handlers and javascript: URLs even when listed", () => {
+    it("removes scripts, event handlers and javascript: URLs even when listed", () => {
         const permissive = {
             elements: ["script", "iframe", "img", { name: "a", attributes: ["href"] }],
             attributes: ["src", "alt", "onerror", "onclick"],
@@ -158,7 +169,7 @@ describe.each<{ name: string; prepare: () => void | Promise<void>; supported: bo
     });
 
     describe("with parseMarkdown output", () => {
-        test("keeps the link and the image", () => {
+        it("keeps the link and the image", () => {
             const host = renderSanitized(
                 parseMarkdown("[site](https://example.com) ![a cat](/a.png)")
             );
@@ -172,7 +183,7 @@ describe.each<{ name: string; prepare: () => void | Promise<void>; supported: bo
             expect(root.getByRole("img", { name: "a cat" })).toHaveAttribute("src", "/a.png");
         });
 
-        test("keeps the task-list checkboxes", () => {
+        it("keeps the task-list checkboxes", () => {
             const host = renderSanitized(parseMarkdown("- [x] done\n- [ ] todo"));
 
             const [firstBox, lastBox] = within(host).getAllByRole("checkbox");
@@ -181,7 +192,7 @@ describe.each<{ name: string; prepare: () => void | Promise<void>; supported: bo
             expect(lastBox).not.toBeChecked();
         });
 
-        test("keeps the table column alignment", () => {
+        it("keeps the table column alignment", () => {
             const host = renderSanitized(parseMarkdown("| a | b |\n|:--|--:|\n| 1 | 2 |"));
 
             const root = within(host);
@@ -190,7 +201,7 @@ describe.each<{ name: string; prepare: () => void | Promise<void>; supported: bo
             expect(root.getByRole("cell", { name: "2" })).toHaveAttribute("align", "right");
         });
 
-        test("keeps headings and strikethrough", () => {
+        it("keeps headings and strikethrough", () => {
             const host = renderSanitized(parseMarkdown("# Title\n\n~~gone~~"));
 
             const root = within(host);
@@ -199,13 +210,13 @@ describe.each<{ name: string; prepare: () => void | Promise<void>; supported: bo
             expect(root.getByRole("deletion")).toHaveTextContent("gone");
         });
 
-        test("shows an unknown tag as text instead of swallowing it", () => {
+        it("shows an unknown tag as text instead of swallowing it", () => {
             const host = renderSanitized(parseMarkdown("<thinking>plan</thinking>"));
 
             expect(within(host).getByText("<thinking>plan</thinking>")).toBeVisible();
         });
 
-        test("shows generic type arguments as text", () => {
+        it("shows generic type arguments as text", () => {
             const host = renderSanitized(
                 parseMarkdown("A `Vec<T>` holds items, and so does Vec<T>.")
             );

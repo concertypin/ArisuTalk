@@ -11,24 +11,30 @@ It describes TypeScript rules for the project for readability.
   - [Lazy Dog Than The Quick Brown Fox](#lazy-dog-than-the-quick-brown-fox)
   - [Brain Can StackOverflow](#brain-can-stackoverflow)
   - [Constants Keep Their Shape](#constants-keep-their-shape)
-  - [Leave No Case Behind](#leave-no-case-behind)
-  - [Declare Functions, Don't Assign Them](#declare-functions-dont-assign-them)
+  - [Gone with Cases](#gone-with-cases)
+  - [`function` Means Function](#function-means-function)
   - [Comments](#comments)
 
 ## TL;DR
 
-- Use `import type` when importing only types. [^1]
 - Use alias imports (`@/` for `src/`, `@test/` for `test/`, `@worker/`, `@common/`) instead of relative paths. [^1] "../../../some.ts" is hard to read.
 - [Write JSDoc comments for all exported functions and classes!](#write-essay-for-code)
 - [Use `type` instead of `interface` where possible. `type` means type, `interface` means sometimes interface and sometimes type.](#interface-is-not-interface-but-interface)
-- [Avoid using `any` type.](#anyone-dislikes-any-as-much-as-anyone)
-- [Do not use `as` to make a type error go away. Annotate, fix the source type, narrow, or parse instead.](#anyone-dislikes-any-as-much-as-anyone)
 - [Use `await import()`](#lazy-dog-than-the-quick-brown-fox) to lazy-load large modules.
 - [Use named types instead of inline types on destructured parameters.](#brain-can-stackoverflow)
 - [Write constant maps and lists with `as const satisfies T`, not a type annotation.](#constants-keep-their-shape)
-- [Close `if`/`else` chains over a union with `x satisfies never`. Prefer `Record<Union, ...>` with `satisfies` over a list, and use `AssertNever` only when a list or its order matters.](#leave-no-case-behind)
-- [Use `function` declarations for named functions, not arrow-function constants.](#declare-functions-dont-assign-them)
+- [Close `if`/`else` chains over a union with `x satisfies never`. Prefer `Record<Union, ...>` with `satisfies` over a list, and a never-called `(missing: Missing) => { missing satisfies never }` only when a list or its order matters.](#gone-with-cases)
+- [Use `function` declarations for named functions, not arrow-function constants.](#function-means-function)
 - [Use `/** */` for comments on declarations, no bold markup in JSDoc, and no thinking aloud in comments.](#comments)
+
+<details>
+<summary>Enforced by oxlint, so the linter tells you: <code>import type</code>, no <code>any</code>, no <code>as</code>.</summary>
+
+- Use `import type` when importing only types (`consistent-type-imports`). [^1]
+- [Avoid using `any` type](#anyone-dislikes-any-as-much-as-anyone) (`no-explicit-any`).
+- [Do not use `as` to make a type error go away. Annotate, fix the source type, narrow, or parse instead](#anyone-dislikes-any-as-much-as-anyone) (`consistent-type-assertions`).
+
+</details>
 
 ## Detail
 
@@ -111,6 +117,9 @@ type User = {
 
 ### Anyone Dislikes `Any` as Much `as any`one
 
+<details>
+<summary>Enforced by oxlint (<code>no-explicit-any</code>, <code>consistent-type-assertions</code>). Expand for what to write instead.</summary>
+
 Who knows what it really is? It's a mystery! Using `any` defeats the purpose of TypeScript, which is to provide type safety. Instead of `any`, use `unknown` when the type is not known at compile time. This forces you to perform type checks before using the value, enhancing code safety.
 Also, `as` defeats the purpose of TypeScript's type safety: it tells the compiler to stop checking. Instead of casting, make the compiler verify the type:
 
@@ -146,6 +155,8 @@ const parsed = SomeSchema.parse(JSON.parse(text));
 // Do(Object literal: `satisfies` checks it and keeps the literal types.)
 const options = { value: "a" } satisfies SomeType;
 ```
+
+</details>
 
 ### Lazy Dog Than The Quick Brown Fox
 
@@ -265,9 +276,9 @@ const alertClass = {
 } as const satisfies Record<string, string>;
 ```
 
-### Leave No Case Behind
+### Gone with Cases
 
-When code branches over every member of a union, make the compiler tell you when a new member shows up. End the `if`/`else` chain with `x satisfies never;`: it compiles only when all members were handled. oxlint and eslint accept it as a bare statement. Don't use `as never` or `as` anywhere here.
+When code branches over every member of a union, make the compiler tell you when a new member shows up. End the `if`/`else` chain with `x satisfies never;`: it compiles only when all members were handled. oxlint and eslint accept it as a bare statement. Don't use `as never` there: it would silence the very error you want.
 
 ```ts
 type Page = { type: "none" } | { type: "markdown"; text: string } | { type: "static" };
@@ -301,11 +312,9 @@ const hookLabel = {
 } as const satisfies Record<HookType, string>;
 ```
 
-Use `AssertNever` only when a list, or the order of its items, is what matters (e.g. a list of tabs for every hook type, shown in that order). `satisfies` on a list does not do it, since it accepts a list that misses members. `AssertNever` comes from [`@/lib/types/assert`](../../frontend/src/lib/types/assert.ts): give it the members the list leaves out. It resolves to `true` when there are none, so assigning `true` compiles. Otherwise the error names the missing members. Without a cast, and without a lint-disable comment:
+When a list, or the order of its items, is what matters (e.g. a list of tabs for every hook type, shown in that order), `satisfies` on the list does not do it, since it accepts a list that misses members. Check the members the list leaves out with a function that is never called: its parameter has the missing members as its type, and `missing satisfies never;` compiles only when nothing is missing. The error names what is. It needs no cast, no helper type and no lint-disable comment:
 
 ```ts
-import type { AssertNever } from "@/lib/types/assert";
-
 // `HookType` is the union declared above.
 const hookTypes = [
   { type: "display", label: "Display" },
@@ -314,11 +323,14 @@ const hookTypes = [
   { type: "request", label: "Request" },
 ] as const satisfies { type: HookType; label: string }[];
 
-// Fails with "Type 'true' is not assignable to type '"request"'" when `request` is removed above.
-const _hookTypesCovered: AssertNever<Exclude<HookType, (typeof hookTypes)[number]["type"]>> = true;
+// Fails with "Type '"request"' does not satisfy the expected type 'never'" when `request` is removed above.
+/** Never called: it only fails to compile when `hookTypes` misses a hook type. */
+function _hookTypesCovered(missing: Exclude<HookType, (typeof hookTypes)[number]["type"]>) {
+  missing satisfies never;
+}
 ```
 
-### Declare Functions, Don't Assign Them
+### `function` Means Function
 
 Declare named functions with `function`. They are hoisted, show their name in stack traces and are shorter. Keep arrow functions for inline callbacks.
 

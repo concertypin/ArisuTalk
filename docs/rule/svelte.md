@@ -8,30 +8,27 @@ It describes Svelte rules for the project.
   - [Svelte 5 is alive](#svelte-5-is-alive)
   - [Fly me to the `moon.ts`](#fly-me-to-the-moonts)
   - [Don't Ship Elephant on Bicycle](#dont-ship-elephant-on-bicycle)
-  - [Name Your Props](#name-your-props)
-  - [Module Scripts Are Not Import Lists](#module-scripts-are-not-import-lists)
-  - [Forms Submit Forms](#forms-submit-forms)
-  - [Class Lists](#class-lists)
+  - [`Props`, Say My Name](#props-say-my-name)
+  - [`<script module>` Isn't All You Need](#script-module-isnt-all-you-need)
+  - [Browser Will Never Gonna Give Action Up](#browser-will-never-gonna-give-action-up)
+  - [Too Much `class`room](#too-much-classroom)
   - [Documentation](#documentation)
 
 ## TL;DR
 
 - [Prefer extracting complex logic to `.ts` files to benefit from fast `oxlint` linting.](#fly-me-to-the-moonts)
 - [Components that are not needed immediately (modals, dropdowns, ...) should be loaded with `import()` to reduce the initial bundle size.](#dont-ship-elephant-on-bicycle)
-- [Declare props with a named `Props` type, then destructure `$props()` with it.](#name-your-props)
-- [Don't use `<script module>` only for imports. Imports are already hoisted. Keep it for state shared by all instances or work done once.](#module-scripts-are-not-import-lists)
-- [Inputs that submit on Enter live in a `<form>`.](#forms-submit-forms)
-- [Keep class lists readable: write each condition once instead of a wall of `class:` directives.](#class-lists)
+- [Declare props with a named `Props` type, then destructure `$props()` with it.](#props-say-my-name)
+- [Don't use `<script module>` only for imports. Imports are already hoisted. Keep it for state shared by all instances or work done once.](#script-module-isnt-all-you-need)
+- [Inputs that submit on Enter live in a `<form>`.](#browser-will-never-gonna-give-action-up)
+- [Keep class lists readable: write each condition once instead of a wall of `class:` directives.](#too-much-classroom)
 
 ## Detail
 
 ### Svelte 5 is alive
 
-> [!NOTE]
-> These rules are already enforced by tooling/config.
->
-> - `<script lang="ts">` is enforced by `svelte/block-lang` via [ESLint](../../frontend/eslint.config.ts).
-> - Svelte 4 syntax such as `export let` and `$:` is rejected by `runes: true` in [`svelte.config.js`](../../frontend/svelte.config.js).
+<details>
+<summary>Enforced by tooling: <code>svelte/block-lang</code> (<a href="../../frontend/eslint.config.ts">ESLint</a>) requires <code>&lt;script lang="ts"&gt;</code>, and <code>runes: true</code> (<a href="../../frontend/svelte.config.js"><code>svelte.config.js</code></a>) rejects Svelte 4 syntax. Expand for the why.</summary>
 
 According to version number, Svelte 5 is 1.25 times better than Svelte 4!
 
@@ -59,6 +56,8 @@ According to version number, Svelte 5 is 1.25 times better than Svelte 4!
 </script>
 <h1>{hello}</h1>
 ```
+
+</details>
 
 ### Fly me to the `moon.ts`
 
@@ -168,7 +167,7 @@ Check out the TypeScript's rules [here](./typescript.md#lazy-dog-than-the-quick-
 {/await}
 ```
 
-### Name Your Props
+### `Props`, Say My Name
 
 Declare the props as a `type Props`, then destructure `$props()` with it. The destructuring stays short, and the prop documentation lives on the type, so it shows on IDE hover. This is the Svelte version of [named types for destructured parameters](./typescript.md#brain-can-stackoverflow).
 
@@ -196,7 +195,7 @@ Declare the props as a `type Props`, then destructure `$props()` with it. The de
 </script>
 ```
 
-### Module Scripts Are Not Import Lists
+### `<script module>` Isn't All You Need
 
 Svelte hoists the imports of an instance `<script>` out of the component function, and an ES module is evaluated only once, so imports never run per component instance. A `<script module>` that only holds imports adds nothing but a second script block.
 
@@ -223,7 +222,7 @@ Use `<script module>` for what is really module-level: state shared by all insta
 </script>
 ```
 
-### Forms Submit Forms
+### Browser Will Never Gonna Give Action Up
 
 An input that submits on Enter should be a `<form>` with `onsubmit`, not a bare element with a key handler that does the work. The browser then gives the send button, the Enter key and assistive technology the same path. The `onsubmit` handler calls `event.preventDefault()`, so the browser does not navigate away from the page. For a `<textarea>`, where Enter inserts a new line by default, call `form.requestSubmit()` from the key handler on plain Enter. Shift+Enter keeps the new line, and Enter that commits an IME composition (`event.isComposing`) must not submit.
 
@@ -249,7 +248,7 @@ An input that submits on Enter should be a `<form>` with `onsubmit`, not a bare 
 </form>
 ```
 
-### Class Lists
+### Too Much `class`room
 
 The goal is a class list you can read at a glance. When classes depend on a condition, write the condition once and group the classes it switches, instead of a wall of `class:name={condition}` directives that repeat the same condition per class. Svelte accepts arrays and objects in `class`, which is the simplest way to do this.
 

@@ -8,8 +8,10 @@ describe("Home Component", () => {
     // Load the lazily imported modules up front, so the test does not depend on how long a cold
     // transform of the app's largest module graph takes on a busy machine.
     beforeAll(async () => {
-        await import("@/features/character/components/CharacterLayout.svelte");
-        await import("@/components/ChatArea.svelte");
+        await Promise.all([
+            import("@/features/character/components/CharacterLayout.svelte"),
+            import("@/components/ChatArea.svelte"),
+        ]);
     });
 
     test("loads and renders layout", async () => {

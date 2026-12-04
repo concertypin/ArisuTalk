@@ -15,15 +15,40 @@ const nativeSetHTML =
 export const hasNativeSetHTML = nativeSetHTML !== undefined;
 
 /**
- * Puts `Element.prototype.setHTML` back the way it is now, after the current test.
+ * Sets `Element.prototype.setHTML` to `descriptor`, or removes it when `descriptor` is `undefined`.
  * Property descriptors here, not `vi.spyOn`: jsdom has no `setHTML`, and a spy needs a method to wrap.
+ * @returns A function that puts the previous `setHTML` back.
  */
-function restoreSetHTMLAfterTest() {
+function replaceSetHTML(descriptor: PropertyDescriptor | undefined): () => void {
     const before = Object.getOwnPropertyDescriptor(Element.prototype, "setHTML");
-    onTestFinished(() => {
-        if (before) Object.defineProperty(Element.prototype, "setHTML", before);
+    const set = (value: PropertyDescriptor | undefined) => {
+        if (value) Object.defineProperty(Element.prototype, "setHTML", value);
         else Reflect.deleteProperty(Element.prototype, "setHTML");
-    });
+    };
+    set(descriptor);
+    return () => set(before);
+}
+
+/**
+ * Makes `Element.prototype.setHTML` the browser's own method. For a whole `describe`: call it in
+ * `beforeAll` and return its result, so the previous state comes back after the block.
+ * @returns A function that puts the previous `setHTML` back.
+ * @throws {Error} When the browser has no native `setHTML`.
+ */
+export function installNativeSetHTML(): () => void {
+    if (!nativeSetHTML) throw new Error("This browser has no native setHTML");
+    return replaceSetHTML(nativeSetHTML);
+}
+
+/**
+ * Makes `Element.prototype.setHTML` the polyfill. For a whole `describe`: call it in `beforeAll`
+ * and return its result, so the previous state comes back after the block.
+ * @returns A function that puts the previous `setHTML` back.
+ */
+export async function installPolyfilledSetHTML(): Promise<() => void> {
+    const restore = replaceSetHTML(undefined);
+    await installSetHTMLPolyfill();
+    return restore;
 }
 
 /**
@@ -31,8 +56,7 @@ function restoreSetHTMLAfterTest() {
  * The previous state is restored when the test finishes.
  */
 export function withoutSetHTML() {
-    restoreSetHTMLAfterTest();
-    Reflect.deleteProperty(Element.prototype, "setHTML");
+    onTestFinished(replaceSetHTML(undefined));
 }
 
 /**
@@ -41,27 +65,11 @@ export function withoutSetHTML() {
  * @returns The mock. It writes its input as `sanitized:<html>` so the output is easy to tell apart.
  */
 export function withStubbedSetHTML() {
-    restoreSetHTMLAfterTest();
     const setHTML = vi.fn(function (this: Element, html: string) {
         this.textContent = `sanitized:${html}`;
     });
-    Object.defineProperty(Element.prototype, "setHTML", {
-        configurable: true,
-        writable: true,
-        value: setHTML,
-    });
+    onTestFinished(replaceSetHTML({ configurable: true, writable: true, value: setHTML }));
     return setHTML;
-}
-
-/**
- * Makes `Element.prototype.setHTML` the browser's own method for the current test.
- * The previous state is restored when the test finishes.
- * @throws {Error} When the browser has no native `setHTML`.
- */
-export function withNativeSetHTML() {
-    if (!nativeSetHTML) throw new Error("This browser has no native setHTML");
-    restoreSetHTMLAfterTest();
-    Object.defineProperty(Element.prototype, "setHTML", nativeSetHTML);
 }
 
 /**
@@ -69,8 +77,7 @@ export function withNativeSetHTML() {
  * The previous state is restored when the test finishes.
  */
 export async function withPolyfilledSetHTML() {
-    withoutSetHTML();
-    await installSetHTMLPolyfill();
+    onTestFinished(await installPolyfilledSetHTML());
 }
 
 /**
